@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+<h2 class="fw-bold mb-3">Dashboard Overview</h2>
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Total Users</div><div class="fs-4 fw-bold">@ViewBag.TotalUsers</div></div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Patients</div><div class="fs-4 fw-bold">@ViewBag.TotalPatients</div></div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Admins</div><div class="fs-4 fw-bold">@ViewBag.TotalAdmins</div></div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Tests Recommended</div><div class="fs-4 fw-bold">@ViewBag.TotalRecommendations</div></div></div></div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Symptoms Configured</div><div class="fs-4 fw-bold">@ViewBag.TotalSymptoms</div></div></div></div>
+    <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Tests Configured</div><div class="fs-4 fw-bold">@ViewBag.TotalTests</div></div></div></div>
+    <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Submitted Sessions</div><div class="fs-4 fw-bold">@ViewBag.TotalSubmittedSessions</div></div></div></div>
+</div>
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <h5 class="card-title">Severity Distribution</h5>
+        <table class="table table-sm mb-0"><thead><tr><th>Mild</th><th>Moderate</th><th>Severe</th></tr></thead><tbody><tr><td>@ViewBag.MildCount</td><td>@ViewBag.ModerateCount</td><td>@ViewBag.SevereCount</td></tr></tbody></table>
+    </div>
+</div>
+<p><a asp-controller="Symptoms" asp-action="Index" class="btn btn-outline-primary">Manage Symptoms</a> <a asp-controller="MedicalTests" asp-action="Index" class="btn btn-outline-primary">Manage Tests</a></p>

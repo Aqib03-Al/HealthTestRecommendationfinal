@@ -1,0 +1,6 @@
+@model List<HealthTestRecommendation.Core.Entities.MedicalTest>
+<h2>Manage Medical Tests</h2>
+<p><a asp-action="Create" class="btn btn-primary">Add Test</a></p>
+<table class="table"><thead><tr><th>Name</th><th>Category</th><th>Active</th><th></th></tr></thead><tbody>
+@foreach (var t in Model){<tr><td>@t.Name</td><td>@t.Category</td><td>@(t.IsActive?"Yes":"No")</td><td><a asp-action="Edit" asp-route-id="@t.Id">Edit</a></td></tr>}
+</tbody></table>

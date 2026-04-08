@@ -1,0 +1,16 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Login"; }
+<div class="row justify-content-center py-4">
+  <div class="col-lg-10"><div class="card border-0 shadow-lg rounded-4 overflow-hidden"><div class="row g-0">
+    <div class="col-md-5 d-none d-md-flex bg-primary text-white p-4"><div><h2 class="fw-bold">Welcome back</h2><p class="small">Login to continue.</p></div></div>
+    <div class="col-md-7 p-4 p-lg-5">
+      <h2 class="fw-bold mb-3">Login</h2>
+      <form asp-action="Login" method="post" asp-route-returnUrl="@ViewData["ReturnUrl"]">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+        <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control form-control-lg" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+        <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control form-control-lg" /><span asp-validation-for="Password" class="text-danger small"></span></div>
+        <button class="btn btn-primary">Login</button> <a asp-action="Register" class="small ms-2">Register</a>
+      </form>
+    </div>
+  </div></div></div>
+</div>

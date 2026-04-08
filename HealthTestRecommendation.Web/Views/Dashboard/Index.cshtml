@@ -1,0 +1,30 @@
+@model List<HealthTestRecommendation.Core.Entities.UserSession>
+@{
+    ViewData["Title"] = "Dashboard";
+    var userName = Context.Session.GetString("UserName") ?? "Patient";
+}
+<h2 class="fw-bold mb-3">Hello, @userName</h2>
+<a asp-controller="Symptom" asp-action="Index" class="btn btn-primary mb-3">New Symptom Analysis</a>
+@if (Model.Any())
+{
+    <div class="row g-3">
+        @foreach (var s in Model.Take(8))
+        {
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm rounded-4"><div class="card-body">
+                    <div class="text-muted small">Started</div>
+                    <div class="fw-semibold">@s.StartedAt.ToLocalTime().ToString("g")</div>
+                    <div class="mt-2">@(s.IsSubmitted ? "Submitted" : "In progress")</div>
+                    <div class="mt-2">
+                        @if (s.IsSubmitted) { <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@s.Id">View results</a> }
+                        else { <a asp-controller="Symptom" asp-action="FollowUp" asp-route-sessionId="@s.Id">Continue</a> }
+                    </div>
+                </div></div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p class="text-muted">No sessions yet. <a asp-controller="Symptom" asp-action="Index">Submit symptoms</a>.</p>
+}

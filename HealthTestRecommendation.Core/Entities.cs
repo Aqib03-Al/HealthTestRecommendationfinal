@@ -1,0 +1,133 @@
+namespace HealthTestRecommendation.Core.Entities;
+
+public enum UserRole { Patient = 0, Admin = 1 }
+public enum SeverityLevel { Mild = 0, Moderate = 1, Severe = 2 }
+
+public class User
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public int? Age { get; set; }
+    public string? Gender { get; set; }
+    public string? PreExistingConditions { get; set; }
+    public UserRole Role { get; set; } = UserRole.Patient;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastLoginAt { get; set; }
+    public ICollection<UserSession> Sessions { get; set; } = new List<UserSession>();
+}
+
+public class Symptom
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Category { get; set; }
+    public bool IsActive { get; set; } = true;
+    public int DisplayOrder { get; set; }
+    public ICollection<Question> Questions { get; set; } = new List<Question>();
+}
+
+public class Question
+{
+    public int Id { get; set; }
+    public int SymptomId { get; set; }
+    public string QuestionText { get; set; } = string.Empty;
+    public string QuestionType { get; set; } = string.Empty;
+    public int OrderIndex { get; set; }
+    public string? OptionsJson { get; set; }
+    public bool IsActive { get; set; } = true;
+    public Symptom Symptom { get; set; } = null!;
+    public ICollection<UserResponse> UserResponses { get; set; } = new List<UserResponse>();
+}
+
+public class MedicalTest
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string? Category { get; set; }
+    public bool IsActive { get; set; } = true;
+    public ICollection<RecommendedTest> RecommendedTests { get; set; } = new List<RecommendedTest>();
+}
+
+public class SeverityRule
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string ConditionExpression { get; set; } = string.Empty;
+    public string RecommendedTestIds { get; set; } = string.Empty;
+    public SeverityLevel SeverityLevel { get; set; }
+    public string? ExplanationTemplate { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class UserSession
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? SubmittedAt { get; set; }
+    public bool IsSubmitted { get; set; }
+    public string? SelectedSymptomIds { get; set; }
+    public User User { get; set; } = null!;
+    public ICollection<UserResponse> UserResponses { get; set; } = new List<UserResponse>();
+    public SeverityResult? SeverityResult { get; set; }
+}
+
+public class UserResponse
+{
+    public int Id { get; set; }
+    public int SessionId { get; set; }
+    public int QuestionId { get; set; }
+    public int SymptomId { get; set; }
+    public string Value { get; set; } = string.Empty;
+    public DateTime AnsweredAt { get; set; } = DateTime.UtcNow;
+    public UserSession Session { get; set; } = null!;
+    public Question Question { get; set; } = null!;
+}
+
+public class SeverityResult
+{
+    public int Id { get; set; }
+    public int SessionId { get; set; }
+    public SeverityLevel SeverityLevel { get; set; }
+    public string? AiResponseSnapshotJson { get; set; }
+    public DateTime CalculatedAt { get; set; } = DateTime.UtcNow;
+    public UserSession Session { get; set; } = null!;
+    public ICollection<RecommendedTest> RecommendedTests { get; set; } = new List<RecommendedTest>();
+}
+
+public class RecommendedTest
+{
+    public int Id { get; set; }
+    public int SeverityResultId { get; set; }
+    public int MedicalTestId { get; set; }
+    public string Explanation { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+    public string? SeverityJustification { get; set; }
+    public SeverityResult SeverityResult { get; set; } = null!;
+    public MedicalTest MedicalTest { get; set; } = null!;
+}
+
+public class AdminLog
+{
+    public int Id { get; set; }
+    public int AdminUserId { get; set; }
+    public string Action { get; set; } = string.Empty;
+    public string EntityType { get; set; } = string.Empty;
+    public string? EntityId { get; set; }
+    public string? Details { get; set; }
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+}
+
+public class SystemActivity
+{
+    public int Id { get; set; }
+    public int? UserId { get; set; }
+    public string ActionType { get; set; } = string.Empty;
+    public int? SessionId { get; set; }
+    public string? Details { get; set; }
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+}

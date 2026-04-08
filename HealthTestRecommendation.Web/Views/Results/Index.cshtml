@@ -1,0 +1,17 @@
+@model HealthTestRecommendation.Core.Entities.UserSession
+@{ ViewData["Title"] = "Recommendations"; }
+<h2>Your recommendations</h2>
+@if (Model.SeverityResult != null)
+{
+    <div class="alert alert-info"><strong>Severity:</strong> @Model.SeverityResult.SeverityLevel</div>
+    <ul class="list-group">
+        @foreach (var r in Model.SeverityResult.RecommendedTests)
+        {
+            <li class="list-group-item">
+                <strong>@r.MedicalTest.Name</strong>
+                <p class="mb-0 small">@r.Explanation</p>
+            </li>
+        }
+    </ul>
+}
+<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary mt-3">Back to Dashboard</a>

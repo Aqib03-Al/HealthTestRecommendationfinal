@@ -1,0 +1,10 @@
+@model HealthTestRecommendation.Core.Entities.User
+@{ ViewData["Title"] = "Profile"; }
+<h2>Profile</h2>
+<dl class="row">
+    <dt class="col-sm-3">Name</dt><dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@Model.Email</dd>
+    <dt class="col-sm-3">Age</dt><dd class="col-sm-9">@Model.Age</dd>
+    <dt class="col-sm-3">Gender</dt><dd class="col-sm-9">@Model.Gender</dd>
+    <dt class="col-sm-3">Pre-existing conditions</dt><dd class="col-sm-9">@Model.PreExistingConditions</dd>
+</dl>

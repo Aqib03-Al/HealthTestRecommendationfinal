@@ -1,0 +1,16 @@
+@model ReviewViewModel
+@{ ViewData["Title"] = "Review"; }
+<h2>Review your answers</h2>
+<dl class="row">
+@foreach (var r in Model.Responses)
+{
+    <dt class="col-sm-4">@r.Question.QuestionText</dt><dd class="col-sm-8">@r.Value</dd>
+}
+</dl>
+<form asp-action="Submit" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="sessionId" value="@Model.SessionId" />
+    <div class="mb-3"><label class="form-label">Age</label><input class="form-control" name="age" value="@Model.Age" /></div>
+    <div class="mb-3"><label class="form-label">Pre-existing conditions</label><input class="form-control" name="preExistingConditions" value="@Model.PreExistingConditions" /></div>
+    <button class="btn btn-primary">Get recommendations</button>
+</form>

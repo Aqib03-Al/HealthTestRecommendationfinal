@@ -1,0 +1,62 @@
+using HealthTestRecommendation.Application.Services;
+using HealthTestRecommendation.Core.Interfaces;
+using HealthTestRecommendation.Infrastructure.Data;
+using HealthTestRecommendation.Infrastructure.Repositories;
+using HealthTestRecommendation.Web.Services;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllersWithViews();
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ISymptomRepository, SymptomRepository>();
+builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
+builder.Services.AddScoped<IMedicalTestRepository, MedicalTestRepository>();
+builder.Services.AddScoped<ISeverityRuleRepository, SeverityRuleRepository>();
+builder.Services.AddScoped<IUserSessionRepository, UserSessionRepository>();
+builder.Services.AddScoped<ISeverityResultRepository, SeverityResultRepository>();
+builder.Services.AddScoped<IRecommendedTestRepository, RecommendedTestRepository>();
+builder.Services.AddScoped<IRecommendationService, StubRecommendationService>();
+builder.Services.AddScoped<SymptomSubmissionService>();
+builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseSession();
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.EnsureCreatedAsync();
+    await DataSeeder.SeedAsync(db, scope.ServiceProvider);
+}
+
+app.Run();

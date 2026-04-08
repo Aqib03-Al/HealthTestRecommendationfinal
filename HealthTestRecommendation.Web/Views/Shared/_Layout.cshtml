@@ -1,0 +1,83 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Health Test Recommendation</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .brand-icon { font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24; }
+    </style>
+</head>
+<body class="bg-light">
+    <header class="border-bottom bg-white bg-opacity-90 sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container py-2">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <span class="material-symbols-outlined brand-icon text-primary fs-3">health_metrics</span>
+                    <span class="fw-bold text-primary">Health Test Recommendation</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    @{
+                        var userId = Context.Session.GetInt32("UserId");
+                        var userRole = Context.Session.GetInt32("UserRole");
+                    }
+                    <ul class="navbar-nav me-auto">
+                        @if (userId == null)
+                        {
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-controller="Home" asp-action="Index">Home</a></li>
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-controller="Home" asp-action="Services">Our Services</a></li>
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-controller="Home" asp-action="HowItWorks">How It Works</a></li>
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-controller="Home" asp-action="About">About Us</a></li>
+                        }
+                        else if (userRole == 1)
+                        {
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-area="" asp-controller="Home" asp-action="Index">Home</a></li>
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-area="" asp-controller="Dashboard" asp-action="Profile">Profile</a></li>
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-controller="Home" asp-action="Index">Home</a></li>
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-controller="Symptom" asp-action="Index">Submit Symptoms</a></li>
+                            <li class="nav-item"><a class="nav-link text-secondary fw-medium" asp-controller="Dashboard" asp-action="Profile">Profile</a></li>
+                        }
+                    </ul>
+                    <ul class="navbar-nav">
+                        @if (userId != null)
+                        {
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">@Html.AntiForgeryToken()<button type="submit" class="btn btn-link nav-link">Logout</button></form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Login</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Register">Register</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <main class="container py-4">
+        @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+        @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+        @RenderBody()
+    </main>
+    <footer class="border-top mt-5 bg-white">
+        <div class="container py-4">
+            <p class="text-muted small mb-0">AI-powered test guidance. Recommends tests only and does not diagnose diseases.</p>
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
