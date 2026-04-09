@@ -19,6 +19,21 @@ public static class DataSeeder
             await db.SaveChangesAsync();
         }
 
+        if (!await db.Users.AnyAsync(u => u.Email == "patient@healthtest.local"))
+        {
+            db.Users.Add(new User
+            {
+                Name = "Demo Patient",
+                Email = "patient@healthtest.local",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Patient@123", workFactor: 10),
+                Role = UserRole.Patient,
+                Age = 42,
+                Gender = "Male",
+                PreExistingConditions = "diabetes"
+            });
+            await db.SaveChangesAsync();
+        }
+
         if (!await db.Symptoms.AnyAsync())
         {
             var symptoms = new List<Symptom>
@@ -27,7 +42,12 @@ public static class DataSeeder
                 new() { Name = "Fever", Category = "General", DisplayOrder = 2 },
                 new() { Name = "Cough", Category = "Respiratory", DisplayOrder = 3 },
                 new() { Name = "Fatigue", Category = "General", DisplayOrder = 4 },
-                new() { Name = "Dizziness", Category = "General", DisplayOrder = 5 }
+                new() { Name = "Dizziness", Category = "General", DisplayOrder = 5 },
+                new() { Name = "Chest Pain", Category = "Cardiac", DisplayOrder = 6 },
+                new() { Name = "Shortness of Breath", Category = "Respiratory", DisplayOrder = 7 },
+                new() { Name = "Nausea", Category = "Digestive", DisplayOrder = 8 },
+                new() { Name = "Sore Throat", Category = "Respiratory", DisplayOrder = 9 },
+                new() { Name = "Back Pain", Category = "Musculoskeletal", DisplayOrder = 10 }
             };
             db.Symptoms.AddRange(symptoms);
             await db.SaveChangesAsync();
@@ -40,10 +60,83 @@ public static class DataSeeder
                 new Question { SymptomId = by["Fever"], QuestionText = "How many days have you had fever?", QuestionType = "Duration", OrderIndex = 1 },
                 new Question { SymptomId = by["Cough"], QuestionText = "How severe is the cough (1-10)?", QuestionType = "Intensity", OrderIndex = 1 },
                 new Question { SymptomId = by["Fatigue"], QuestionText = "How long have you felt fatigued (days)?", QuestionType = "Duration", OrderIndex = 1 },
-                new Question { SymptomId = by["Dizziness"], QuestionText = "How often do you feel dizzy?", QuestionType = "Frequency", OrderIndex = 1 }
+                new Question { SymptomId = by["Dizziness"], QuestionText = "How often do you feel dizzy?", QuestionType = "Frequency", OrderIndex = 1 },
+                new Question { SymptomId = by["Chest Pain"], QuestionText = "How intense is the chest pain (1-10)?", QuestionType = "Intensity", OrderIndex = 1 },
+                new Question { SymptomId = by["Shortness of Breath"], QuestionText = "How many days have you had breathing difficulty?", QuestionType = "Duration", OrderIndex = 1 },
+                new Question { SymptomId = by["Nausea"], QuestionText = "How often do you feel nausea?", QuestionType = "Frequency", OrderIndex = 1 },
+                new Question { SymptomId = by["Sore Throat"], QuestionText = "How many days has your throat been sore?", QuestionType = "Duration", OrderIndex = 1 },
+                new Question { SymptomId = by["Back Pain"], QuestionText = "Rate your back pain level (1-10).", QuestionType = "Intensity", OrderIndex = 1 }
             );
             await db.SaveChangesAsync();
         }
+
+        var requiredSymptoms = new List<Symptom>
+        {
+            new() { Name = "Headache", Category = "General", DisplayOrder = 1 },
+            new() { Name = "Fever", Category = "General", DisplayOrder = 2 },
+            new() { Name = "Cough", Category = "Respiratory", DisplayOrder = 3 },
+            new() { Name = "Fatigue", Category = "General", DisplayOrder = 4 },
+            new() { Name = "Dizziness", Category = "General", DisplayOrder = 5 },
+            new() { Name = "Chest Pain", Category = "Cardiac", DisplayOrder = 6 },
+            new() { Name = "Shortness of Breath", Category = "Respiratory", DisplayOrder = 7 },
+            new() { Name = "Nausea", Category = "Digestive", DisplayOrder = 8 },
+            new() { Name = "Sore Throat", Category = "Respiratory", DisplayOrder = 9 },
+            new() { Name = "Back Pain", Category = "Musculoskeletal", DisplayOrder = 10 }
+        };
+
+        foreach (var symptom in requiredSymptoms)
+        {
+            var exists = await db.Symptoms.AnyAsync(s => s.Name == symptom.Name);
+            if (exists) continue;
+            db.Symptoms.Add(symptom);
+        }
+        await db.SaveChangesAsync();
+
+        var allSymptomsByName = await db.Symptoms.ToDictionaryAsync(s => s.Name, s => s.Id);
+        var requiredQuestions = new List<Question>
+        {
+            new() { SymptomId = allSymptomsByName["Headache"], QuestionText = "How many days have you had the headache?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Headache"], QuestionText = "Rate your pain level (1-10).", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Headache"], QuestionText = "How often does it occur?", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Fever"], QuestionText = "How many days have you had fever?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Fever"], QuestionText = "Rate your fever discomfort level (1-10).", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Fever"], QuestionText = "How often are fever spikes happening? (Rarely/Sometimes/Often)", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Cough"], QuestionText = "How many days have you had cough?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Cough"], QuestionText = "How severe is the cough (1-10)?", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Cough"], QuestionText = "How often does coughing occur? (Rarely/Sometimes/Often)", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Fatigue"], QuestionText = "How long have you felt fatigued (days)?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Fatigue"], QuestionText = "Rate your fatigue intensity (1-10).", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Fatigue"], QuestionText = "How often do you feel fatigued in a day? (Rarely/Sometimes/Often)", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Dizziness"], QuestionText = "How many days have you had dizziness?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Dizziness"], QuestionText = "Rate your dizziness severity (1-10).", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Dizziness"], QuestionText = "How often do you feel dizzy?", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Chest Pain"], QuestionText = "How many days have you had chest pain?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Chest Pain"], QuestionText = "How intense is the chest pain (1-10)?", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Chest Pain"], QuestionText = "How often does chest pain occur? (Rarely/Sometimes/Often)", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Shortness of Breath"], QuestionText = "How many days have you had breathing difficulty?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Shortness of Breath"], QuestionText = "Rate your breathing difficulty (1-10).", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Shortness of Breath"], QuestionText = "How often do breathing episodes occur? (Rarely/Sometimes/Often)", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Nausea"], QuestionText = "How many days have you felt nausea?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Nausea"], QuestionText = "Rate your nausea severity (1-10).", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Nausea"], QuestionText = "How often do you feel nausea?", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Sore Throat"], QuestionText = "How many days has your throat been sore?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Sore Throat"], QuestionText = "Rate your sore throat discomfort (1-10).", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Sore Throat"], QuestionText = "How often does throat pain happen? (Rarely/Sometimes/Often)", QuestionType = "Frequency", OrderIndex = 3 },
+            new() { SymptomId = allSymptomsByName["Back Pain"], QuestionText = "How many days have you had back pain?", QuestionType = "Duration", OrderIndex = 1 },
+            new() { SymptomId = allSymptomsByName["Back Pain"], QuestionText = "Rate your back pain level (1-10).", QuestionType = "Intensity", OrderIndex = 2 },
+            new() { SymptomId = allSymptomsByName["Back Pain"], QuestionText = "How often does back pain occur? (Rarely/Sometimes/Often)", QuestionType = "Frequency", OrderIndex = 3 }
+        };
+
+        foreach (var question in requiredQuestions)
+        {
+            var exists = await db.Questions.AnyAsync(q =>
+                q.SymptomId == question.SymptomId &&
+                q.QuestionText == question.QuestionText &&
+                q.QuestionType == question.QuestionType);
+            if (exists) continue;
+            db.Questions.Add(question);
+        }
+        await db.SaveChangesAsync();
 
         if (!await db.MedicalTests.AnyAsync())
         {
@@ -57,5 +150,27 @@ public static class DataSeeder
             );
             await db.SaveChangesAsync();
         }
+
+        var requiredTests = new List<MedicalTest>
+        {
+            new() { Name = "Blood Test", Description = "General blood panel", Category = "Lab" },
+            new() { Name = "Urine Test", Description = "Urine analysis", Category = "Lab" },
+            new() { Name = "Chest X-Ray", Description = "Chest radiographic imaging", Category = "Imaging" },
+            new() { Name = "CT Scan", Description = "Computed tomography", Category = "Imaging" },
+            new() { Name = "ECG", Description = "Electrocardiogram", Category = "Cardiac" },
+            new() { Name = "Lipid Profile", Description = "Cholesterol and triglyceride panel", Category = "Lab" },
+            new() { Name = "Liver Function Test", Description = "Evaluates liver enzymes and function", Category = "Lab" },
+            new() { Name = "Kidney Function Test", Description = "Measures renal performance markers", Category = "Lab" },
+            new() { Name = "Thyroid Panel", Description = "Checks thyroid hormone levels", Category = "Lab" },
+            new() { Name = "CRP Test", Description = "Inflammation marker blood test", Category = "Lab" }
+        };
+
+        foreach (var required in requiredTests)
+        {
+            var exists = await db.MedicalTests.AnyAsync(t => t.Name == required.Name);
+            if (exists) continue;
+            db.MedicalTests.Add(required);
+        }
+        await db.SaveChangesAsync();
     }
 }
