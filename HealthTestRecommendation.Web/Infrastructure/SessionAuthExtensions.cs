@@ -11,6 +11,7 @@ public static class SessionAuthExtensions
         session.SetInt32("UserRole", (int)user.Role);
     }
     public static int? GetCurrentUserId(this ISession session) => session.GetInt32("UserId");
+    public static string? GetCurrentUserName(this ISession session) => session.GetString("UserName");
     public static bool IsAdmin(this ISession session) => session.GetInt32("UserRole") == (int)UserRole.Admin;
     public static bool IsAuthenticated(this ISession session) => session.GetCurrentUserId().HasValue;
     public static void ClearUser(this ISession session) { session.Remove("UserId"); session.Remove("UserName"); session.Remove("UserRole"); }

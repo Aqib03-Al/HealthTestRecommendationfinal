@@ -1,23 +1,62 @@
 @model RegisterViewModel
-@{ ViewData["Title"] = "Register"; }
-<div class="row justify-content-center py-4">
-  <div class="col-lg-10"><div class="card border-0 shadow-lg rounded-4 overflow-hidden"><div class="row g-0">
-    <div class="col-md-5 d-none d-md-flex bg-primary text-white p-4"><div><h2 class="fw-bold">Create account</h2><p class="small">Patient registration portal.</p></div></div>
-    <div class="col-md-7 p-4 p-lg-5">
-      <h2 class="fw-bold mb-3">Register</h2>
-      <form asp-action="Register" method="post">
-        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
-        <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control form-control-lg" /><span asp-validation-for="Name" class="text-danger small"></span></div>
-        <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control form-control-lg" /><span asp-validation-for="Email" class="text-danger small"></span></div>
-        <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control form-control-lg" /><span asp-validation-for="Password" class="text-danger small"></span></div>
-        <div class="mb-3"><label asp-for="ConfirmPassword" class="form-label"></label><input asp-for="ConfirmPassword" class="form-control form-control-lg" /><span asp-validation-for="ConfirmPassword" class="text-danger small"></span></div>
-        <div class="row">
-          <div class="col-md-6 mb-3"><label asp-for="Age" class="form-label"></label><input asp-for="Age" class="form-control form-control-lg" /></div>
-          <div class="col-md-6 mb-3"><label asp-for="Gender" class="form-label"></label><select asp-for="Gender" class="form-select form-select-lg"><option value="">-- Select --</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-        </div>
-        <div class="mb-3"><label asp-for="PreExistingConditions" class="form-label"></label><input asp-for="PreExistingConditions" class="form-control form-control-lg" /></div>
-        <button class="btn btn-primary">Register</button> <a asp-action="Login" class="small ms-2">Login</a>
-      </form>
-    </div>
-  </div></div></div>
+@{
+    ViewData["Title"] = "Create account";
+}
+
+<div class="auth-tabs">
+    <a asp-action="Login" class="auth-tab">Sign in</a>
+    <span class="auth-tab active">Create account</span>
 </div>
+
+<h1 class="auth-welcome-title">Create your account</h1>
+<p class="auth-welcome-sub">Enter your details to register as a patient.</p>
+
+<form asp-action="Register" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="auth-form-label d-block"></label>
+        <input asp-for="Name" class="auth-input" autocomplete="name" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="auth-form-label d-block"></label>
+        <input asp-for="Email" class="auth-input" autocomplete="email" placeholder="Enter your email" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Password" class="auth-form-label d-block"></label>
+        <input asp-for="Password" class="auth-input" autocomplete="new-password" />
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword" class="auth-form-label d-block"></label>
+        <input asp-for="ConfirmPassword" class="auth-input" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label asp-for="Age" class="auth-form-label d-block"></label>
+            <input asp-for="Age" class="auth-input" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Gender" class="auth-form-label d-block"></label>
+            <select asp-for="Gender" class="auth-input">
+                <option value="">-- Select --</option>
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+            </select>
+        </div>
+    </div>
+    <div class="mb-4">
+        <label asp-for="PreExistingConditions" class="auth-form-label d-block"></label>
+        <input asp-for="PreExistingConditions" class="auth-input" placeholder="Optional" />
+    </div>
+
+    <button type="submit" class="auth-btn-primary">Create account</button>
+</form>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

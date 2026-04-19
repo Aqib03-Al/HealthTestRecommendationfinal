@@ -1,22 +1,248 @@
+@model AdminDashboardViewModel
+@using System.Text.Json
 @{
-    ViewData["Title"] = "Admin Dashboard";
+    var chartLabels = JsonSerializer.Serialize(Model.WeekDayLabels);
+    var chartData = JsonSerializer.Serialize(Model.WeeklyScreenings);
 }
-<h2 class="fw-bold mb-3">Dashboard Overview</h2>
-<div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Total Users</div><div class="fs-4 fw-bold">@ViewBag.TotalUsers</div></div></div></div>
-    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Patients</div><div class="fs-4 fw-bold">@ViewBag.TotalPatients</div></div></div></div>
-    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Admins</div><div class="fs-4 fw-bold">@ViewBag.TotalAdmins</div></div></div></div>
-    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Tests Recommended</div><div class="fs-4 fw-bold">@ViewBag.TotalRecommendations</div></div></div></div>
-</div>
-<div class="row g-3 mb-4">
-    <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Symptoms Configured</div><div class="fs-4 fw-bold">@ViewBag.TotalSymptoms</div></div></div></div>
-    <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Tests Configured</div><div class="fs-4 fw-bold">@ViewBag.TotalTests</div></div></div></div>
-    <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Submitted Sessions</div><div class="fs-4 fw-bold">@ViewBag.TotalSubmittedSessions</div></div></div></div>
-</div>
-<div class="card border-0 shadow-sm mb-3">
-    <div class="card-body">
-        <h5 class="card-title">Severity Distribution</h5>
-        <table class="table table-sm mb-0"><thead><tr><th>Mild</th><th>Moderate</th><th>Severe</th></tr></thead><tbody><tr><td>@ViewBag.MildCount</td><td>@ViewBag.ModerateCount</td><td>@ViewBag.SevereCount</td></tr></tbody></table>
+<div class="adm-toolbar">
+    <h1 class="adm-toolbar-title">Dashboard Overview</h1>
+    <div class="adm-toolbar-actions flex-grow-1 justify-content-lg-end align-items-center flex-wrap">
+        @if (Model.SearchAndFiltersComingSoon)
+        {
+            <div class="adm-search disabled">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" placeholder="Search data points..." disabled aria-disabled="true" />
+            </div>
+            <span class="adm-coming-soon">Coming soon</span>
+        }
+        else
+        {
+            <div class="adm-search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" placeholder="Search data points..." autocomplete="off" />
+            </div>
+        }
+        <button type="button" class="adm-icon-btn" aria-label="Notifications" title="Coming soon">
+            <span class="material-symbols-outlined">notifications</span>
+        </button>
+        <button type="button" class="adm-icon-btn" aria-label="Help" title="Coming soon">
+            <span class="material-symbols-outlined">help</span>
+        </button>
     </div>
 </div>
-<p><a asp-controller="Symptoms" asp-action="Index" class="btn btn-outline-primary">Manage Symptoms</a> <a asp-controller="MedicalTests" asp-action="Index" class="btn btn-outline-primary">Manage Tests</a></p>
+
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="adm-stat-card">
+            <div class="adm-stat-label">Total Patients</div>
+            <div class="adm-stat-top">
+                <div class="adm-stat-value">@Model.TotalPatientsFormatted</div>
+                <div class="adm-stat-icon adm-stat-icon-blue">
+                    <span class="material-symbols-outlined">group</span>
+                </div>
+            </div>
+            <div class="adm-stat-trend adm-stat-trend-muted">@Model.PatientTrendLabel</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="adm-stat-card">
+            <div class="adm-stat-label">Total Tests Conducted</div>
+            <div class="adm-stat-top">
+                <div class="adm-stat-value">@Model.TotalTestsFormatted</div>
+                <div class="adm-stat-icon adm-stat-icon-purple">
+                    <span class="material-symbols-outlined">prescriptions</span>
+                </div>
+            </div>
+            <div class="adm-stat-trend adm-stat-trend-muted">@Model.TestsTrendLabel</div>
+            <div class="adm-muted-foot mt-1">Each row = one recommended test saved after analysis.</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="adm-stat-card">
+            <div class="adm-stat-label">System Status</div>
+            <div class="adm-stat-top align-items-center">
+                <div class="adm-stat-status-row">
+                    <span class="adm-dot-online" aria-hidden="true"></span>
+                    @Model.SystemStatusText
+                </div>
+                <div class="adm-stat-icon adm-stat-icon-green">
+                    <span class="material-symbols-outlined">verified_user</span>
+                </div>
+            </div>
+            <div class="adm-stat-sub">@Model.SystemUptimeLabel</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="adm-stat-card">
+            <div class="adm-stat-label">Pending Rule Updates</div>
+            <div class="adm-stat-top">
+                <div class="adm-stat-value">@Model.PendingRuleFormatted</div>
+                <div class="adm-stat-icon adm-stat-icon-orange">
+                    <span class="material-symbols-outlined">pending_actions</span>
+                </div>
+            </div>
+            @if (Model.HasPendingInactiveRules)
+            {
+                <div class="adm-action-required">Inactive severity rules — review or re-activate.</div>
+            }
+            else
+            {
+                <div class="adm-muted-foot">No inactive rules right now.</div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-lg-7">
+        <div class="adm-card h-100">
+            <div class="adm-card-head">
+                <div>
+                    <h2 class="adm-card-title">Weekly Analysis Trends</h2>
+                    <p class="adm-card-sub mb-0">Recommended tests generated per day (current week, UTC).</p>
+                    @if (Model.WeeklyRangeFilterComingSoon)
+                    {
+                        <span class="adm-coming-soon mt-2 d-inline-flex">Date range filter — coming soon</span>
+                    }
+                </div>
+                <select class="adm-select-mini" aria-label="Date range" disabled title="Coming soon">
+                    <option>Last 7 Days</option>
+                </select>
+            </div>
+            <div class="adm-chart-wrap">
+                <canvas id="admWeeklyChart" aria-label="Weekly recommendations chart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="adm-card h-100">
+            <div class="adm-card-head">
+                <div>
+                    <h2 class="adm-card-title">Top Recommended Tests</h2>
+                    <p class="adm-card-sub">Share of recommendation rows by medical test (live).</p>
+                </div>
+                @if (Model.HasTopTests)
+                {
+                    <div><span class="adm-legend-dot"></span><span class="adm-legend-text">COUNT</span></div>
+                }
+            </div>
+            @if (Model.HasTopTests)
+            {
+                @foreach (var t in Model.TopRecommendedTests)
+                {
+                    <div class="adm-bar-row">
+                        <div class="adm-bar-label">
+                            <span>@t.Name</span>
+                            <span>@t.Count · @t.Percent%</span>
+                        </div>
+                        <div class="adm-bar-track">
+                            <div class="adm-bar-fill" style="width: @(t.Percent)%"></div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="adm-empty-panel">No recommendation data yet. Run a patient flow to see live distribution here.</div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="adm-table-card" id="activity">
+    <div class="adm-table-head">
+        <h2>Recent System Activity</h2>
+        <a asp-area="Admin" asp-controller="UserLogs" asp-action="Index" class="adm-link-all">View All Logs</a>
+    </div>
+    @if (Model.HasActivityFeed)
+    {
+        <div class="table-responsive">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>User / System</th>
+                        <th>Action</th>
+                        <th>Target Module</th>
+                        <th>Timestamp</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.RecentActivity)
+                {
+                    <tr>
+                        <td class="fw-semibold">@row.Actor</td>
+                        <td>@row.Action</td>
+                        <td><span class="adm-tag @row.ModuleTagClass">@row.Module</span></td>
+                        <td class="text-muted">@row.Timestamp</td>
+                        <td><span class="adm-status @row.StatusClass"><span class="adm-status-dot" aria-hidden="true"></span>@row.Status</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="adm-empty-panel mb-0">
+            <strong>Coming soon</strong> — unified audit feed. When admin actions and system events are logged to the database, they will appear here automatically.
+        </div>
+    }
+</div>
+
+<div class="mt-4 d-flex flex-wrap gap-2">
+    <a asp-area="Admin" asp-controller="Symptoms" asp-action="Index" class="btn btn-primary">Manage Symptoms</a>
+    <a asp-area="Admin" asp-controller="MedicalTests" asp-action="Index" class="btn btn-outline-primary">Manage Tests</a>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const el = document.getElementById('admWeeklyChart');
+            if (!el || typeof Chart === 'undefined') return;
+            const labels = @Html.Raw(chartLabels);
+            const values = @Html.Raw(chartData);
+            const ctx = el.getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+            gradient.addColorStop(0, 'rgba(59, 130, 246, 0.35)');
+            gradient.addColorStop(1, 'rgba(59, 130, 246, 0.02)');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Recommendations',
+                        data: values,
+                        fill: true,
+                        tension: 0.42,
+                        borderWidth: 2,
+                        borderColor: '#3b82f6',
+                        backgroundColor: gradient,
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        pointHoverBackgroundColor: '#1d4ed8'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { intersect: false, mode: 'index' },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#64748b', font: { size: 11, weight: '600' } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            border: { display: false },
+                            grid: { color: 'rgba(148, 163, 184, 0.2)' },
+                            ticks: { color: '#64748b', font: { size: 11 }, precision: 0 }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+}

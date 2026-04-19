@@ -1,3 +1,38 @@
-@{ ViewData["Title"] = "Our Services"; }
-<h1>Our Services</h1>
-<p>Symptom collection, severity analysis, and explainable test recommendations (no diagnosis).</p>
+@{ ViewData["Title"] = "Features"; }
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <h1 class="display-6 fw-bold mb-2 text-center" style="letter-spacing: -0.02em;">Features</h1>
+        <p class="text-muted text-center mb-5 mx-auto" style="max-width: 36rem;">Symptom capture, severity-aware reasoning, and explainable test suggestions — guidance only, not a diagnosis.</p>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="ph-feature-card h-100">
+                    <div class="ph-feature-icon"><span class="material-symbols-outlined">list_alt</span></div>
+                    <h3 class="h5">Structured symptom intake</h3>
+                    <p>Pick from curated symptoms and enrich with context so recommendations stay relevant.</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="ph-feature-card h-100">
+                    <div class="ph-feature-icon"><span class="material-symbols-outlined">quiz</span></div>
+                    <h3 class="h5">Adaptive follow-ups</h3>
+                    <p>Dynamic questions refine how urgent or broad your presentation might be before tests are suggested.</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="ph-feature-card h-100">
+                    <div class="ph-feature-icon"><span class="material-symbols-outlined">model_training</span></div>
+                    <h3 class="h5">Transparent ranking</h3>
+                    <p>See which factors influenced each suggested panel or lab — no unexplained scores.</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="ph-feature-card h-100">
+                    <div class="ph-feature-icon"><span class="material-symbols-outlined">shield_lock</span></div>
+                    <h3 class="h5">Session-based flow</h3>
+                    <p>Your journey is tied to your account so you can resume review and results securely.</p>
+                </div>
+            </div>
+        </div>
+        <p class="text-center mt-5 mb-0"><a asp-controller="Home" asp-action="Index" class="fw-semibold text-decoration-none" style="color: var(--ph-primary);">Return to landing</a></p>
+    </div>
+</div>

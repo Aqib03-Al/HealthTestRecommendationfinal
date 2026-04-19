@@ -1,21 +1,147 @@
-﻿@{
+﻿@using HealthTestRecommendation.Web.Infrastructure
+@{
     ViewData["Title"] = "Home";
+    ViewData["FullWidthLayout"] = true;
+    var isLoggedIn = Context.Session.IsAuthenticated();
 }
-<div class="bg-light py-5 border-bottom">
-    <div class="container py-4">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-6">
-                <span class="badge bg-primary-subtle text-primary mb-3">AI-Powered Test Recommendations</span>
-                <h1 class="display-5 fw-bold mb-3">Get the <span class="text-primary">right medical tests</span> at the right time.</h1>
-                <p class="lead text-muted">Report your symptoms, estimate severity, and receive explainable recommendations for general medical tests.</p>
-                <div class="d-flex gap-3">
-                    <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg">Start as Patient</a>
-                    <a asp-controller="Home" asp-action="HowItWorks" class="btn btn-outline-primary btn-lg">How it works</a>
+
+<section class="ph-hero">
+    <div class="container">
+        <div class="row align-items-center g-5 g-lg-5">
+            <div class="col-lg-6 order-lg-1 order-2">
+                <span class="ph-hero-badge">AI-powered diagnostics</span>
+                <h1>
+                    Smarter health insights,
+                    <span class="ph-accent-word">faster</span> test guidance.
+                </h1>
+                <p class="ph-hero-lead mb-4">
+                    Report your symptoms, refine severity with follow-up questions, and receive explainable recommendations for general medical tests — built for clarity and trust.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    @if (isLoggedIn)
+                    {
+                        <a asp-controller="Symptom" asp-action="Index" class="btn ph-btn-primary-lg">Start symptom analysis</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="btn ph-btn-primary-lg">Start symptom analysis</a>
+                    }
+                    <a href="#how-it-works" class="btn ph-btn-outline-lg">Learn more</a>
                 </div>
             </div>
-            <div class="col-lg-6">
-                <div class="card shadow-sm border-0 rounded-4"><div class="card-body"><h5 class="mb-2">Explainable AI Panel</h5><p class="text-muted small mb-1">Recommended test: Blood Test</p><p class="small mb-0">Based on fatigue + dizziness + duration, blood testing is suggested.</p></div></div>
+            <div class="col-lg-6 order-lg-2 order-1">
+                <div class="ph-hero-img-wrap">
+                    <img src="~/images/hero-landing.jpg"
+                         alt="Healthcare professional reviewing patient care"
+                         width="600"
+                         height="750"
+                         loading="eager"
+                         fetchpriority="high"
+                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=80';" />
+                </div>
             </div>
         </div>
     </div>
-</div>
+</section>
+
+<section class="ph-section ph-section-alt" id="features">
+    <div class="container">
+        <h2 class="ph-section-title">Advanced AI diagnostics</h2>
+        <p class="ph-section-sub">Our pipeline combines structured symptom data, severity signals, and transparent reasoning to suggest relevant screening tests.</p>
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-3">
+                <div class="ph-feature-card">
+                    <div class="ph-feature-icon">
+                        <span class="material-symbols-outlined" aria-hidden="true">neurology</span>
+                    </div>
+                    <h3>Symptom intelligence</h3>
+                    <p>Capture chief complaints and modifiers so the model understands context, not just keywords.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="ph-feature-card">
+                    <div class="ph-feature-icon">
+                        <span class="material-symbols-outlined" aria-hidden="true">analytics</span>
+                    </div>
+                    <h3>Severity estimation</h3>
+                    <p>Follow-up flows help estimate urgency and narrow the list of plausible test pathways.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="ph-feature-card">
+                    <div class="ph-feature-icon">
+                        <span class="material-symbols-outlined" aria-hidden="true">science</span>
+                    </div>
+                    <h3>Test recommendations</h3>
+                    <p>Receive ranked suggestions for common labs and panels aligned with reported patterns.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="ph-feature-card">
+                    <div class="ph-feature-icon">
+                        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+                    </div>
+                    <h3>Explainable output</h3>
+                    <p>Short rationales show which inputs influenced each recommendation — no black-box scores.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="ph-section bg-white" id="how-it-works">
+    <div class="container">
+        <h2 class="ph-section-title">How it works</h2>
+        <p class="ph-section-sub">Three simple steps from symptom entry to actionable test guidance.</p>
+        <div class="ph-how pt-2">
+            <div class="ph-how-item">
+                <div class="ph-how-rail">
+                    <span class="ph-how-dot">1</span>
+                    <div class="ph-how-line"></div>
+                </div>
+                <div class="ph-how-body pb-1">
+                    <h3>Describe your symptoms</h3>
+                    <p>Sign in, pick what you are experiencing, and add duration, intensity, and related factors.</p>
+                </div>
+            </div>
+            <div class="ph-how-item">
+                <div class="ph-how-rail">
+                    <span class="ph-how-dot">2</span>
+                    <div class="ph-how-line"></div>
+                </div>
+                <div class="ph-how-body pb-1">
+                    <h3>Answer smart follow-ups</h3>
+                    <p>The system asks targeted questions to sharpen severity and rule in or out broad categories.</p>
+                </div>
+            </div>
+            <div class="ph-how-item">
+                <div class="ph-how-rail">
+                    <span class="ph-how-dot">3</span>
+                    <div class="ph-how-line"></div>
+                </div>
+                <div class="ph-how-body">
+                    <h3>Review suggested tests</h3>
+                    <p>See recommended general tests with plain-language reasons. Share results with your clinician.</p>
+                </div>
+            </div>
+        </div>
+        <p class="text-center mt-4 mb-0">
+            <a asp-controller="Home" asp-action="HowItWorks" class="fw-semibold text-decoration-none" style="color: var(--ph-primary);">Read the full walkthrough</a>
+        </p>
+    </div>
+</section>
+
+<section class="ph-section ph-section-alt">
+    <div class="container" style="max-width: 900px;">
+        <div class="ph-disclaimer">
+            <div class="ph-disclaimer-icon">
+                <span class="material-symbols-outlined" aria-hidden="true">medical_information</span>
+            </div>
+            <h2>Medical disclaimer</h2>
+            <p>
+                PredictHealth provides educational information and general test guidance only. It does not diagnose diseases or replace a licensed healthcare professional.
+                Always consult a qualified clinician for interpretation of symptoms, tests, and treatment decisions.
+            </p>
+        </div>
+    </div>
+</section>

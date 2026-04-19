@@ -13,6 +13,9 @@ public class ResultsController : Controller
 
     public async Task<IActionResult> Index(int sessionId, CancellationToken ct)
     {
+        ViewData["Title"] = "Recommendations";
+        ViewData["PatientNav"] = "history";
+
         var s = await _sessions.GetByIdWithResponsesAndResultAsync(sessionId, ct);
         if (s == null) return NotFound();
         if (s.UserId != HttpContext.Session.GetCurrentUserId()) return Forbid();

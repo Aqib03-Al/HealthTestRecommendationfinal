@@ -5,7 +5,8 @@ namespace HealthTestRecommendation.Web.Models.Account
 {
     public class LoginViewModel
     {
-        [Required, EmailAddress] public string Email { get; set; } = string.Empty;
+        [Required, EmailAddress, Display(Name = "Email or username")]
+        public string Email { get; set; } = string.Empty;
         [Required, DataType(DataType.Password)] public string Password { get; set; } = string.Empty;
     }
 
@@ -23,11 +24,21 @@ namespace HealthTestRecommendation.Web.Models.Account
 
 namespace HealthTestRecommendation.Web.Models.Symptom
 {
+    public class ChatLineVm
+    {
+        public bool IsAssistant { get; set; }
+        public string Body { get; set; } = string.Empty;
+    }
+
     public class FollowUpViewModel
     {
         public int SessionId { get; set; }
-        public List<Question> Questions { get; set; } = new();
-        public string CurrentSymptom { get; set; } = string.Empty;
+        public Question CurrentQuestion { get; set; } = null!;
+        public string CurrentSymptomName { get; set; } = string.Empty;
+        public List<ChatLineVm> Transcript { get; set; } = new();
+        public int StepNumber { get; set; }
+        public int TotalSteps { get; set; }
+        public List<string>? ChoiceOptions { get; set; }
     }
 
     public class ReviewViewModel

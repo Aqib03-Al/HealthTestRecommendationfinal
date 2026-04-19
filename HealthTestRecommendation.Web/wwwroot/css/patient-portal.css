@@ -1,0 +1,405 @@
+/* PredictHealth Patient Portal */
+:root {
+    --pp-primary: #1e56c4;
+    --pp-primary-soft: #eff6ff;
+    --pp-bg: #f1f5f9;
+    --pp-border: #e2e8f0;
+    --pp-text: #0f172a;
+    --pp-muted: #64748b;
+    --pp-success: #10b981;
+    --pp-warning: #f59e0b;
+    --pp-danger: #ef4444;
+    --pp-radius: 14px;
+    --pp-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 16px rgba(15, 23, 42, 0.05);
+}
+
+.pp-body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--pp-bg);
+    color: var(--pp-text);
+    margin: 0;
+    min-height: 100vh;
+}
+
+.pp-shell {
+    display: flex;
+    min-height: 100vh;
+}
+
+.pp-sidebar {
+    width: 268px;
+    flex-shrink: 0;
+    background: #fff;
+    border-right: 1px solid var(--pp-border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+}
+
+.pp-sidebar-brand {
+    padding: 1.35rem 1.15rem;
+    border-bottom: 1px solid var(--pp-border);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.pp-sidebar-brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, var(--pp-primary) 0%, #2563eb 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pp-sidebar-title {
+    font-weight: 800;
+    font-size: 1rem;
+    line-height: 1.25;
+    color: var(--pp-text);
+}
+
+.pp-sidebar-sub {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--pp-muted);
+}
+
+.pp-nav {
+    padding: 1rem 0.75rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.pp-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--pp-muted);
+    font-weight: 600;
+    font-size: 0.9rem;
+    border: 1px solid transparent;
+    transition: background 0.15s, color 0.15s;
+}
+
+.pp-nav-link .material-symbols-outlined {
+    font-size: 22px;
+    font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.pp-nav-link:hover {
+    background: #f8fafc;
+    color: var(--pp-text);
+}
+
+.pp-nav-link.active {
+    background: var(--pp-primary);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(30, 86, 196, 0.28);
+}
+
+.pp-nav-link.active .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+}
+
+.pp-help-card {
+    margin: 1rem 0.85rem 1.25rem;
+    padding: 1rem;
+    border-radius: var(--pp-radius);
+    background: var(--pp-primary-soft);
+    border: 1px solid #dbeafe;
+}
+
+.pp-help-card h3 {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--pp-primary);
+    margin: 0 0 0.5rem;
+}
+
+.pp-help-card p {
+    font-size: 0.8rem;
+    color: var(--pp-muted);
+    margin: 0 0 0.75rem;
+    line-height: 1.45;
+}
+
+.pp-main {
+    flex: 1;
+    min-width: 0;
+    padding: 1.5rem 1.75rem 2.5rem;
+}
+
+@media (min-width: 1200px) {
+    .pp-main {
+        padding: 1.75rem 2.25rem 2.5rem;
+    }
+}
+
+.pp-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+
+.pp-welcome h1 {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin: 0 0 0.35rem;
+}
+
+.pp-welcome p {
+    margin: 0;
+    color: var(--pp-muted);
+    font-size: 0.95rem;
+}
+
+.pp-icon-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--pp-border);
+    background: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--pp-muted);
+    cursor: pointer;
+}
+
+.pp-icon-btn .material-symbols-outlined {
+    font-size: 22px;
+}
+
+.pp-card {
+    background: #fff;
+    border: 1px solid var(--pp-border);
+    border-radius: var(--pp-radius);
+    box-shadow: var(--pp-shadow);
+    padding: 1.15rem 1.2rem;
+    height: 100%;
+}
+
+.pp-card-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--pp-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.35rem;
+}
+
+.pp-card-value {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.pp-cta-new {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: linear-gradient(145deg, var(--pp-primary) 0%, #2563eb 100%);
+    color: #fff !important;
+    text-decoration: none !important;
+    border-radius: var(--pp-radius);
+    box-shadow: 0 8px 24px rgba(30, 86, 196, 0.35);
+    padding: 1.35rem 1rem;
+    min-height: 100%;
+}
+
+.pp-cta-new .material-symbols-outlined {
+    font-size: 2rem;
+    margin-bottom: 0.35rem;
+}
+
+.pp-cta-new span:last-child {
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.pp-severity-track {
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--pp-success) 0%, var(--pp-warning) 50%, var(--pp-danger) 100%);
+    margin-top: 0.65rem;
+    position: relative;
+}
+
+.pp-severity-marker {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--pp-text);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.pp-rec-card {
+    border: 1px solid var(--pp-border);
+    border-radius: var(--pp-radius);
+    padding: 1.15rem 1.2rem;
+    margin-bottom: 1rem;
+    background: #fff;
+}
+
+.pp-rec-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.pp-rec-title {
+    font-weight: 800;
+    font-size: 1rem;
+    margin: 0;
+}
+
+.pp-urgency {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 0.3rem 0.55rem;
+    border-radius: 6px;
+}
+
+.pp-urgency-immediate {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.pp-urgency-high {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.pp-urgency-standard {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.pp-why-box {
+    border: 2px solid #bfdbfe;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #f8fafc;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: #334155;
+}
+
+.pp-why-box strong {
+    color: var(--pp-text);
+}
+
+.pp-coming-soon {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #64748b;
+    background: #f1f5f9;
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    display: inline-block;
+}
+
+.pp-side-panel {
+    border: 1px solid var(--pp-border);
+    border-radius: var(--pp-radius);
+    background: #fff;
+    box-shadow: var(--pp-shadow);
+    padding: 1.15rem;
+    margin-bottom: 1rem;
+}
+
+.pp-side-panel h3 {
+    font-size: 0.95rem;
+    font-weight: 800;
+    margin: 0 0 0.75rem;
+}
+
+.pp-severity-pill {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    background: #fef3c7;
+    color: #b45309;
+    margin-bottom: 0.65rem;
+}
+
+.pp-meter {
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6ee7b7 0%, #fcd34d 50%, #f87171 100%);
+    position: relative;
+    margin: 0.5rem 0 0.75rem;
+}
+
+.pp-meter-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.12);
+    width: 100%;
+}
+
+.pp-meter-thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--pp-primary);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.pp-meter-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--pp-muted);
+    letter-spacing: 0.04em;
+}
+
+.pp-map-placeholder {
+    height: 160px;
+    border-radius: 10px;
+    background: repeating-linear-gradient(-45deg, #f1f5f9, #f1f5f9 8px, #e2e8f0 8px, #e2e8f0 16px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--pp-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+}

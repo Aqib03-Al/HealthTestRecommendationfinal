@@ -1,0 +1,10 @@
+@* Smart back: browser history when possible, else site root (landing). *@
+@if (ViewData["HideBackButton"] as bool? != true)
+{
+    var homeUrl = Url.Content("~/");
+    <div class="app-back-wrap">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 d-inline-flex align-items-center gap-1 shadow-sm" onclick="if(window.history.length>1){window.history.back();}else{window.location.href='@homeUrl';}" aria-label="Back">
+            <span aria-hidden="true">←</span> Back
+        </button>
+    </div>
+}

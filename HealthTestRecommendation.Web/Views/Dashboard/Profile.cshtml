@@ -1,10 +1,23 @@
 @model HealthTestRecommendation.Core.Entities.User
-@{ ViewData["Title"] = "Profile"; }
-<h2>Profile</h2>
-<dl class="row">
-    <dt class="col-sm-3">Name</dt><dd class="col-sm-9">@Model.Name</dd>
-    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@Model.Email</dd>
-    <dt class="col-sm-3">Age</dt><dd class="col-sm-9">@Model.Age</dd>
-    <dt class="col-sm-3">Gender</dt><dd class="col-sm-9">@Model.Gender</dd>
-    <dt class="col-sm-3">Pre-existing conditions</dt><dd class="col-sm-9">@Model.PreExistingConditions</dd>
-</dl>
+@{ ViewData["Title"] = "My Profile"; }
+<div class="pp-topbar">
+    <div class="pp-welcome">
+        <h1>My profile</h1>
+        <p>Your account details from registration.</p>
+    </div>
+</div>
+<div class="pp-side-panel">
+    <dl class="row mb-0">
+        <dt class="col-sm-3 text-muted small">Name</dt>
+        <dd class="col-sm-9 fw-semibold">@Model.Name</dd>
+        <dt class="col-sm-3 text-muted small">Email</dt>
+        <dd class="col-sm-9">@Model.Email</dd>
+        <dt class="col-sm-3 text-muted small">Age</dt>
+        <dd class="col-sm-9">@(Model.Age?.ToString() ?? "—")</dd>
+        <dt class="col-sm-3 text-muted small">Gender</dt>
+        <dd class="col-sm-9">@(Model.Gender ?? "—")</dd>
+        <dt class="col-sm-3 text-muted small">Pre-existing</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.PreExistingConditions) ? "—" : Model.PreExistingConditions)</dd>
+    </dl>
+    <p class="small text-muted mt-3 mb-0"><span class="pp-coming-soon">Coming soon</span> Edit profile &amp; change password.</p>
+</div>

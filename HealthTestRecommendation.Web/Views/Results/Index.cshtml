@@ -1,17 +1,42 @@
 @model HealthTestRecommendation.Core.Entities.UserSession
-@{ ViewData["Title"] = "Recommendations"; }
-<h2>Your recommendations</h2>
+<div class="pp-topbar">
+    <div class="pp-welcome">
+        <h1>Your recommendations</h1>
+        <p>Session from @(Model.SubmittedAt?.ToLocalTime().ToString("g") ?? Model.StartedAt.ToLocalTime().ToString("g"))</p>
+    </div>
+</div>
+
 @if (Model.SeverityResult != null)
 {
-    <div class="alert alert-info"><strong>Severity:</strong> @Model.SeverityResult.SeverityLevel</div>
-    <ul class="list-group">
-        @foreach (var r in Model.SeverityResult.RecommendedTests)
+    <div class="pp-side-panel mb-3">
+        <span class="fw-bold">Severity:</span>
+        <span class="badge bg-warning-subtle text-dark ms-1">@Model.SeverityResult.SeverityLevel</span>
+    </div>
+    <div class="row g-3">
+        @foreach (var r in Model.SeverityResult.RecommendedTests.OrderBy(x => x.MedicalTest.Name))
         {
-            <li class="list-group-item">
-                <strong>@r.MedicalTest.Name</strong>
-                <p class="mb-0 small">@r.Explanation</p>
-            </li>
+            <div class="col-12">
+                <div class="pp-rec-card mb-0">
+                    <h3 class="pp-rec-title">@r.MedicalTest.Name</h3>
+                    <div class="pp-why-box mt-2">
+                        <div class="fw-bold text-uppercase small text-primary mb-1">Why this test?</div>
+                        @r.Explanation
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(r.Reason))
+                    {
+                        <p class="small text-muted mt-2 mb-0"><strong>Reason:</strong> @r.Reason</p>
+                    }
+                </div>
+            </div>
         }
-    </ul>
+    </div>
 }
-<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary mt-3">Back to Dashboard</a>
+else
+{
+    <div class="pp-side-panel text-muted">No severity result for this session.</div>
+}
+
+<div class="mt-4 d-flex flex-wrap gap-2">
+    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">Back to dashboard</a>
+    <a asp-controller="Dashboard" asp-action="History" class="btn btn-outline-primary">Test history</a>
+</div>

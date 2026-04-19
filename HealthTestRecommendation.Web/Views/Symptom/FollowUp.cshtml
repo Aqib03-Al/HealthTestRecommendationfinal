@@ -1,17 +1,115 @@
 @model FollowUpViewModel
-@{ ViewData["Title"] = "Follow-up"; }
-<h2>Follow-up: @Model.CurrentSymptom</h2>
-<form asp-action="SaveResponses" method="post">
-    @Html.AntiForgeryToken()
-    <input type="hidden" name="sessionId" value="@Model.SessionId" />
-    @for (var i = 0; i < Model.Questions.Count; i++)
-    {
-        var q = Model.Questions[i];
-        <div class="mb-3">
-            <label class="form-label">@q.QuestionText</label>
-            <input type="hidden" name="responses[@i].QuestionId" value="@q.Id" />
-            <input class="form-control" name="responses[@i].Value" />
+@{
+    ViewData["Title"] = "Assessment chat";
+    var firstName = ViewData["UserFirstName"] as string;
+    var userLabel = string.IsNullOrEmpty(firstName) ? "You" : firstName;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
+}
+
+<div class="ac-chat-wrap">
+    <div class="ac-chat-toolbar">
+        <a asp-controller="Symptom" asp-action="Index" class="ac-link-back">&larr; Change symptoms</a>
+        <div class="ac-toolbar-right">
+            @if (!string.IsNullOrEmpty(firstName))
+            {
+                <span class="ac-user-greet" title="Signed in">@firstName</span>
+            }
+            <span class="ac-progress">Question @Model.StepNumber of @Model.TotalSteps</span>
         </div>
-    }
-    <button class="btn btn-primary">Next</button>
-</form>
+    </div>
+
+    <div class="ac-chat-log" id="ac-assessment-log">
+        @foreach (var line in Model.Transcript)
+        {
+            if (line.IsAssistant)
+            {
+                <div class="ac-msg ac-msg--bot">
+                    <div class="ac-avatar" aria-hidden="true">PH</div>
+                    <div class="ac-bubble-wrap">
+                        <div class="ac-meta">PredictHealth Assistant</div>
+                        <div class="ac-bubble">@line.Body</div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="ac-msg ac-msg--user">
+                    <div class="ac-bubble-wrap">
+                        <div class="ac-meta">@userLabel</div>
+                        <div class="ac-bubble">@line.Body</div>
+                    </div>
+                </div>
+            }
+        }
+
+        @if (Model.Transcript.Count == 0)
+        {
+            <div class="ac-msg ac-msg--bot">
+                <div class="ac-avatar" aria-hidden="true">PH</div>
+                <div class="ac-bubble-wrap">
+                    <div class="ac-meta">PredictHealth Assistant</div>
+                    <div class="ac-bubble">
+                        @if (!string.IsNullOrEmpty(firstName))
+                        {
+                            <text>Thanks, @firstName. Let&rsquo;s go through a few follow-up questions.</text>
+                        }
+                        else
+                        {
+                            <text>Let&rsquo;s go through a few follow-up questions.</text>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="ac-msg ac-msg--bot">
+            <div class="ac-avatar" aria-hidden="true">PH</div>
+            <div class="ac-bubble-wrap">
+                <div class="ac-meta">PredictHealth Assistant</div>
+                <div class="ac-bubble">
+                    @Model.CurrentQuestion.QuestionText
+                    <div><span class="ac-symptom-pill">@Model.CurrentSymptomName</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ac-composer">
+        <form asp-action="SaveResponses" method="post" id="ac-followup-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="sessionId" value="@Model.SessionId" />
+            <input type="hidden" name="questionId" value="@Model.CurrentQuestion.Id" />
+            @if (Model.ChoiceOptions != null && Model.ChoiceOptions.Count > 0)
+            {
+                <div class="ac-quick-replies" role="group" aria-label="Choose an answer">
+                    @foreach (var opt in Model.ChoiceOptions)
+                    {
+                        <button type="submit" name="value" value="@opt" class="btn ac-quick-btn">@opt</button>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="ac-input-row">
+                    <input class="form-control ac-text-input flex-grow-1" name="value" autocomplete="off"
+                           placeholder="Type your answer&hellip;" maxlength="500" required
+                           aria-label="Your answer" />
+                    <button type="submit" class="btn btn-primary ac-btn-send" aria-label="Send answer">
+                        <span class="material-symbols-outlined" style="font-size:22px;">send</span>
+                    </button>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var el = document.getElementById('ac-assessment-log');
+            if (el) el.scrollTop = el.scrollHeight;
+        })();
+    </script>
+}

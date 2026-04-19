@@ -1,30 +1,178 @@
-@model List<HealthTestRecommendation.Core.Entities.UserSession>
+@model PatientDashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
-    var userName = Context.Session.GetString("UserName") ?? "Patient";
 }
-<h2 class="fw-bold mb-3">Hello, @userName</h2>
-<a asp-controller="Symptom" asp-action="Index" class="btn btn-primary mb-3">New Symptom Analysis</a>
-@if (Model.Any())
-{
-    <div class="row g-3">
-        @foreach (var s in Model.Take(8))
+<div class="pp-topbar">
+    <div class="pp-welcome">
+        <h1>Hello, @Model.UserName</h1>
+        <p>Welcome back to your health overview.</p>
+        @if (Model.InProgressSessionCount > 0)
         {
-            <div class="col-md-6">
-                <div class="card border-0 shadow-sm rounded-4"><div class="card-body">
-                    <div class="text-muted small">Started</div>
-                    <div class="fw-semibold">@s.StartedAt.ToLocalTime().ToString("g")</div>
-                    <div class="mt-2">@(s.IsSubmitted ? "Submitted" : "In progress")</div>
-                    <div class="mt-2">
-                        @if (s.IsSubmitted) { <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@s.Id">View results</a> }
-                        else { <a asp-controller="Symptom" asp-action="FollowUp" asp-route-sessionId="@s.Id">Continue</a> }
+            <p class="small text-primary fw-semibold mb-0 mt-2">You have @Model.InProgressSessionCount symptom analysis(es) in progress — <a asp-controller="Symptom" asp-action="Index">continue</a>.</p>
+        }
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        @if (Model.ShowNotificationsComingSoon)
+        {
+            <button type="button" class="pp-icon-btn" title="Coming soon" aria-label="Notifications"><span class="material-symbols-outlined">notifications</span></button>
+        }
+        <img src="@Model.AvatarUrl" width="42" height="42" class="rounded-circle border" alt="" />
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="pp-card">
+            <div class="pp-card-label">Last assessment</div>
+            @if (Model.HasLastAssessment)
+            {
+                <div class="pp-card-value">@Model.LastAssessmentDisplay</div>
+                <div class="small text-muted mt-1">@Model.LastAssessmentRelative</div>
+            }
+            else
+            {
+                <div class="pp-card-value text-muted">No completed analysis yet</div>
+                <div class="small text-muted mt-1">Start a symptom run to see your first assessment.</div>
+            }
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="pp-card">
+            <div class="pp-card-label">Recommended tests</div>
+            <div class="pp-card-value">@Model.PendingRecommendationCount from latest analysis</div>
+            @if (Model.LatestSubmittedSessionId.HasValue && Model.PendingRecommendationCount > 0)
+            {
+                <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@Model.LatestSubmittedSessionId" class="small fw-bold d-inline-block mt-2">Take action</a>
+            }
+            else if (Model.LatestSubmittedSessionId.HasValue)
+            {
+                <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@Model.LatestSubmittedSessionId" class="small fw-bold d-inline-block mt-2">View last results</a>
+            }
+            else
+            {
+                <a asp-controller="Symptom" asp-action="Index" class="small fw-bold d-inline-block mt-2">Start analysis</a>
+            }
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="pp-card">
+            <div class="pp-card-label">Severity level</div>
+            @if (Model.CurrentSeverity.HasValue)
+            {
+                <div class="d-flex align-items-center gap-2">
+                    <span class="pp-card-value">@Model.SeverityLabelUpper</span>
+                    <span class="material-symbols-outlined text-warning" style="font-size:22px;">warning</span>
+                </div>
+                <div class="pp-severity-track mt-2">
+                    <span class="pp-severity-marker" style="left: @(Model.SeverityScorePercent)%"></span>
+                </div>
+            }
+            else
+            {
+                <div class="pp-card-value text-muted">—</div>
+                <p class="small text-muted mb-0 mt-1">Complete an analysis to see severity.</p>
+            }
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a asp-controller="Symptom" asp-action="Index" class="pp-cta-new h-100">
+            <span class="material-symbols-outlined">add_circle</span>
+            <span>New Symptom Analysis</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 fw-bold mb-0">Recent recommendations</h2>
+            <a asp-controller="Dashboard" asp-action="History" class="small fw-semibold text-decoration-none" style="color:var(--pp-primary);">View all history</a>
+        </div>
+        @if (Model.RecentRecommendations.Count > 0)
+        {
+            @foreach (var r in Model.RecentRecommendations)
+            {
+                <div class="pp-rec-card">
+                    <div class="pp-rec-head">
+                        <h3 class="pp-rec-title">@r.TestName</h3>
+                        <span class="pp-urgency @r.UrgencyBadgeClass">@r.UrgencyLabel</span>
                     </div>
-                </div></div>
+                    <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@r.SessionId" class="btn btn-sm btn-outline-primary mb-3">
+                        <span class="material-symbols-outlined align-middle" style="font-size:18px;">info</span>
+                        View explanation
+                    </a>
+                    <div class="pp-why-box">
+                        <div class="fw-bold text-uppercase small text-primary mb-1">Why this test?</div>
+                        @r.Explanation
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="pp-rec-card text-muted">
+                No recommendations yet. Complete a <a asp-controller="Symptom" asp-action="Index">symptom analysis</a> to see suggested tests here.
             </div>
         }
     </div>
-}
-else
-{
-    <p class="text-muted">No sessions yet. <a asp-controller="Symptom" asp-action="Index">Submit symptoms</a>.</p>
-}
+    <div class="col-lg-4">
+        <div class="pp-side-panel">
+            <h3>Severity assessment</h3>
+            @if (Model.CurrentSeverity.HasValue)
+            {
+                <div class="pp-severity-pill">Current: @Model.SeverityLabelUpper</div>
+                <div class="d-flex justify-content-between align-items-baseline">
+                    <span class="fs-3 fw-bold">@Model.SeverityScorePercent%</span>
+                    <span class="small text-muted">UI scale from engine level</span>
+                </div>
+                <div class="pp-meter" aria-hidden="true">
+                    <span class="pp-meter-thumb" style="left:@(Model.SeverityScorePercent)%"></span>
+                </div>
+                <div class="pp-meter-labels"><span>Mild</span><span>Moderate</span><span>Severe</span></div>
+                @if (Model.HasSeverityTrend && Model.SeverityTrendDeltaPercent.HasValue)
+                {
+                    <p class="small mb-0 mt-2">
+                        Your severity score
+                        @if (Model.SeverityTrendDeltaPercent.Value == 0)
+                        {
+                            <span>is unchanged since your last completed visit.</span>
+                        }
+                        else if (Model.SeverityTrendIsIncrease)
+                        {
+                            <span>has <span class="text-danger fw-bold">increased by @Model.SeverityTrendDeltaPercent.Value%</span> since your last completed visit.</span>
+                        }
+                        else
+                        {
+                            <span>has <span class="text-success fw-bold">decreased by @Model.SeverityTrendDeltaPercent.Value%</span> since your last completed visit.</span>
+                        }
+                    </p>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0 mt-2">Complete a second analysis to unlock visit-to-visit comparison.</p>
+                }
+            }
+            else
+            {
+                <p class="text-muted small mb-0">No severity data yet.</p>
+            }
+        </div>
+
+        <div class="pp-side-panel">
+            <h3>Quick health tips</h3>
+            @if (Model.ShowTipsComingSoon)
+            {
+                <p class="text-muted small mb-0"><span class="pp-coming-soon">Coming soon</span> Personalized tips will use your profile and recent analyses.</p>
+            }
+        </div>
+
+        <div class="pp-side-panel">
+            <h3>Nearby test centers</h3>
+            @if (Model.ShowMapComingSoon)
+            {
+                <p class="small text-muted mb-2"><span class="pp-coming-soon">Coming soon</span> Map &amp; clinic search (e.g. geolocation + provider API).</p>
+                <div class="pp-map-placeholder">Map preview — not connected</div>
+            }
+        </div>
+    </div>
+</div>

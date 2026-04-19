@@ -1,0 +1,31 @@
+@model IReadOnlyList<SeverityRule>
+<div class="adm-toolbar mb-4">
+    <h1 class="adm-toolbar-title mb-0">Recommendation rules</h1>
+</div>
+<div class="adm-inner-card">
+    <p class="text-muted small mb-3">Severity-based rules that map symptom logic to suggested test IDs. Manage medical tests from the test catalog when needed.</p>
+    <p class="mb-3"><a asp-area="Admin" asp-controller="MedicalTests" asp-action="Index" class="adm-link-all">Open medical test catalog</a></p>
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted mb-0">No severity rules in the database yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Name</th><th>Severity</th><th>Active</th><th>Created</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@r.Name</td>
+                        <td><span class="badge bg-primary-subtle text-primary">@r.SeverityLevel</span></td>
+                        <td>@(r.IsActive ? "Yes" : "No")</td>
+                        <td class="text-muted small">@r.CreatedAt.ToString("u")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

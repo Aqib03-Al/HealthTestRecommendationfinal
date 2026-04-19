@@ -1,16 +1,99 @@
 @model ReviewViewModel
-@{ ViewData["Title"] = "Review"; }
-<h2>Review your answers</h2>
-<dl class="row">
-@foreach (var r in Model.Responses)
-{
-    <dt class="col-sm-4">@r.Question.QuestionText</dt><dd class="col-sm-8">@r.Value</dd>
+@{
+    ViewData["Title"] = "Review assessment";
+    var firstName = ViewData["UserFirstName"] as string;
+    var userLabel = string.IsNullOrEmpty(firstName) ? "You" : firstName;
+    var ordered = Model.Responses
+        .OrderBy(r => r.Question.Symptom.DisplayOrder)
+        .ThenBy(r => r.Question.OrderIndex)
+        .ToList();
 }
-</dl>
-<form asp-action="Submit" method="post">
-    @Html.AntiForgeryToken()
-    <input type="hidden" name="sessionId" value="@Model.SessionId" />
-    <div class="mb-3"><label class="form-label">Age</label><input class="form-control" name="age" value="@Model.Age" /></div>
-    <div class="mb-3"><label class="form-label">Pre-existing conditions</label><input class="form-control" name="preExistingConditions" value="@Model.PreExistingConditions" /></div>
-    <button class="btn btn-primary">Get recommendations</button>
-</form>
+@section Styles {
+    <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
+}
+
+<div class="ac-chat-wrap">
+    <div class="ac-chat-toolbar">
+        <a asp-controller="Symptom" asp-action="FollowUp" asp-route-sessionId="@Model.SessionId" class="ac-link-back">&larr; Edit follow-up answers</a>
+        @if (!string.IsNullOrEmpty(firstName))
+        {
+            <span class="ac-user-greet" title="Signed in">@firstName</span>
+        }
+    </div>
+
+    <div class="ac-chat-header">
+        <h1 class="ac-title">Review &amp; submit</h1>
+        <p class="ac-sub">
+            @if (!string.IsNullOrEmpty(firstName))
+            {
+                <text>@firstName, confirm your answers and add a few details so we can tailor recommendations.</text>
+            }
+            else
+            {
+                <text>Confirm your answers and add a few details so we can tailor recommendations.</text>
+            }
+        </p>
+    </div>
+
+    <div class="ac-chat-log" id="ac-assessment-log">
+        <div class="ac-msg ac-msg--bot">
+            <div class="ac-avatar" aria-hidden="true">PH</div>
+            <div class="ac-bubble-wrap">
+                <div class="ac-meta">PredictHealth Assistant</div>
+                <div class="ac-bubble">
+                    @if (!string.IsNullOrEmpty(firstName))
+                    {
+                        <text>Here&rsquo;s everything we captured, @firstName. If something looks off, go back and adjust.</text>
+                    }
+                    else
+                    {
+                        <text>Here&rsquo;s everything we captured. If something looks off, go back and adjust.</text>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @foreach (var r in ordered)
+        {
+            <div class="ac-msg ac-msg--bot">
+                <div class="ac-avatar" aria-hidden="true">PH</div>
+                <div class="ac-bubble-wrap">
+                    <div class="ac-meta">Question</div>
+                    <div class="ac-bubble">
+                        @r.Question.QuestionText
+                        <div><span class="ac-symptom-pill">@r.Question.Symptom.Name</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="ac-msg ac-msg--user">
+                <div class="ac-bubble-wrap">
+                    <div class="ac-meta">@userLabel</div>
+                    <div class="ac-bubble">@r.Value</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="ac-review-card ac-review-fields">
+        <h2>Profile details</h2>
+        <form asp-action="Submit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="sessionId" value="@Model.SessionId" />
+            <div class="mb-3">
+                <label class="form-label" for="age-input">Age</label>
+                <input class="form-control" id="age-input" name="age" value="@Model.Age" type="number" min="1" max="120" placeholder="Optional" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="conditions-input">Pre-existing conditions</label>
+                <input class="form-control" id="conditions-input" name="preExistingConditions" value="@Model.PreExistingConditions" placeholder="Optional — e.g. diabetes, hypertension" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 fw-semibold">Get recommendations</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('ac-assessment-log')?.lastElementChild?.scrollIntoView({ block: 'end' });
+    </script>
+}

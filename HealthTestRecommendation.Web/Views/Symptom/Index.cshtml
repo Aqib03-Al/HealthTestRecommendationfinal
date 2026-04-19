@@ -1,13 +1,67 @@
 @model List<HealthTestRecommendation.Core.Entities.Symptom>
-@{ ViewData["Title"] = "Submit Symptoms"; }
-<h2>Select symptoms</h2>
-<form asp-action="StartSession" method="post">
-    @Html.AntiForgeryToken()
-    <div class="row">
-        @foreach (var s in Model)
-        {
-            <div class="col-md-4"><div class="form-check"><input class="form-check-input" type="checkbox" name="symptomIds" value="@s.Id" id="s_@s.Id" /><label class="form-check-label" for="s_@s.Id">@s.Name</label></div></div>
-        }
+@{
+    ViewData["Title"] = "Assessment chat";
+    var firstName = ViewData["UserFirstName"] as string;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
+}
+
+<div class="ac-chat-wrap">
+    <div class="ac-chat-header">
+        <h1 class="ac-title">Symptom assessment</h1>
+        <p class="ac-sub">
+            @if (!string.IsNullOrEmpty(firstName))
+            {
+                <text>Hi @firstName &mdash; work through a short guided chat to record what you&rsquo;re experiencing.</text>
+            }
+            else
+            {
+                <text>Work through a short guided chat to record what you&rsquo;re experiencing.</text>
+            }
+        </p>
     </div>
-    <button class="btn btn-primary mt-3">Continue</button>
-</form>
+
+    <div class="ac-chat-log" id="ac-assessment-log">
+        <div class="ac-msg ac-msg--bot">
+            <div class="ac-avatar" aria-hidden="true">PH</div>
+            <div class="ac-bubble-wrap">
+                <div class="ac-meta">PredictHealth Assistant</div>
+                <div class="ac-bubble">
+                    @if (!string.IsNullOrEmpty(firstName))
+                    {
+                        <text>Hi @firstName &mdash; which symptoms apply to you right now? You can pick more than one, then tap Continue.</text>
+                    }
+                    else
+                    {
+                        <text>Hi &mdash; which symptoms apply to you right now? You can pick more than one, then tap Continue.</text>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ac-composer ac-composer--symptoms">
+        <form asp-action="StartSession" method="post">
+            @Html.AntiForgeryToken()
+            <div class="ac-chip-grid" role="group" aria-label="Symptoms">
+                @foreach (var s in Model)
+                {
+                    <label class="ac-chip">
+                        <input class="ac-chip-input" type="checkbox" name="symptomIds" value="@s.Id" id="sym_@s.Id" />
+                        <span class="ac-chip-label">@s.Name</span>
+                    </label>
+                }
+            </div>
+            <div class="ac-composer-actions">
+                <button type="submit" class="btn btn-primary ac-btn-send px-4">Continue</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('ac-assessment-log')?.lastElementChild?.scrollIntoView({ block: 'end' });
+    </script>
+}

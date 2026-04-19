@@ -1,3 +1,18 @@
-@{ ViewData["Title"] = "About Us"; }
-<h1>About This Project</h1>
-<p>AI Based Health Test Recommendation System for FYP. It recommends general tests only and does not diagnose diseases.</p>
+@{ ViewData["Title"] = "About"; }
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="display-6 fw-bold mb-3 text-center" style="letter-spacing: -0.02em;">About PredictHealth</h1>
+        <div class="ph-disclaimer text-start mb-4">
+            <p class="mb-3 text-muted" style="text-align: left !important;">
+                PredictHealth is an academic <strong>AI-based health test recommendation</strong> system. It helps patients
+                think about <strong>general screening tests</strong> that may be worth discussing with a clinician, based on
+                self-reported symptoms and follow-up answers.
+            </p>
+            <p class="mb-0 text-muted" style="text-align: left !important;">
+                The system <strong>does not diagnose diseases</strong> and is not a substitute for professional medical advice,
+                examination, or emergency care.
+            </p>
+        </div>
+        <p class="text-center mb-0"><a asp-controller="Home" asp-action="Index" class="fw-semibold text-decoration-none" style="color: var(--ph-primary);">Back to home</a></p>
+    </div>
+</div>
