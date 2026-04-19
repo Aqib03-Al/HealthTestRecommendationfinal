@@ -57,9 +57,9 @@ public class SymptomSubmissionService
         {
             SessionId = sessionId,
             Symptoms = session.UserResponses.Select(r => new SymptomInputDto { Id = r.SymptomId, Name = r.Question.Symptom.Name }).DistinctBy(x => x.Id).ToList(),
-            DurationDays = ParseInt(session, "Duration"),
-            Frequency = ParseString(session, "Frequency"),
-            Intensity = ParseInt(session, "Intensity"),
+            DurationDays = ParseMaxInt(session, "Duration"),
+            Frequency = ParseHighestFrequency(session),
+            Intensity = ParseMaxInt(session, "Intensity"),
             Age = age,
             PreExistingConditions = (preExistingConditions ?? "").Split(',', ';').Select(x => x.Trim()).Where(x => x.Length > 0).ToList()
         };
@@ -96,11 +96,40 @@ public class SymptomSubmissionService
         return result;
     }
 
-    private static int? ParseInt(UserSession session, string type)
+    private static int? ParseMaxInt(UserSession session, string type)
     {
-        var r = session.UserResponses.FirstOrDefault(x => x.Question.QuestionType.Equals(type, StringComparison.OrdinalIgnoreCase));
-        return r != null && int.TryParse(r.Value, out var v) ? v : null;
+        var values = session.UserResponses
+            .Where(x => x.Question.QuestionType.Equals(type, StringComparison.OrdinalIgnoreCase))
+            .Select(x => int.TryParse(x.Value, out var v) ? v : (int?)null)
+            .Where(v => v.HasValue)
+            .Select(v => v!.Value)
+            .ToList();
+        return values.Count == 0 ? null : values.Max();
     }
-    private static string? ParseString(UserSession session, string type) =>
-        session.UserResponses.FirstOrDefault(x => x.Question.QuestionType.Equals(type, StringComparison.OrdinalIgnoreCase))?.Value;
+
+    private static string? ParseHighestFrequency(UserSession session)
+    {
+        var values = session.UserResponses
+            .Where(x => x.Question.QuestionType.Equals("Frequency", StringComparison.OrdinalIgnoreCase))
+            .Select(x => NormalizeFrequency(x.Value))
+            .Where(x => !string.IsNullOrEmpty(x))
+            .ToList();
+
+        if (values.Count == 0) return null;
+        if (values.Any(v => v == "Often")) return "Often";
+        if (values.Any(v => v == "Sometimes")) return "Sometimes";
+        return "Rarely";
+    }
+
+    private static string NormalizeFrequency(string value)
+    {
+        var cleaned = value.Trim().ToLowerInvariant();
+        return cleaned switch
+        {
+            "often" or "frequent" or "daily" or "always" => "Often",
+            "sometimes" or "weekly" or "occasionally" => "Sometimes",
+            "rarely" or "monthly" or "seldom" => "Rarely",
+            _ => string.Empty
+        };
+    }
 }

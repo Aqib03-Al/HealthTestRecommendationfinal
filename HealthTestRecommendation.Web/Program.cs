@@ -19,7 +19,7 @@ builder.Services.AddScoped<ISeverityRuleRepository, SeverityRuleRepository>();
 builder.Services.AddScoped<IUserSessionRepository, UserSessionRepository>();
 builder.Services.AddScoped<ISeverityResultRepository, SeverityResultRepository>();
 builder.Services.AddScoped<IRecommendedTestRepository, RecommendedTestRepository>();
-builder.Services.AddScoped<IRecommendationService, StubRecommendationService>();
+builder.Services.AddScoped<IRecommendationService, FileBasedRecommendationService>();
 builder.Services.AddScoped<SymptomSubmissionService>();
 builder.Services.AddScoped<AuthService>();
 

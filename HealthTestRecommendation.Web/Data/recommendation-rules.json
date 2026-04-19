@@ -1,0 +1,127 @@
+{
+  "rules": [
+    {
+      "ruleName": "Severe respiratory concern",
+      "priority": 100,
+      "severityLevel": "Severe",
+      "symptoms": ["Cough", "Fever"],
+      "minDurationDays": 5,
+      "minIntensity": 8,
+      "frequency": "Often",
+      "recommendedTests": ["Chest X-Ray", "Blood Test", "CT Scan"],
+      "explanation": "Your symptom pattern suggests a severe respiratory concern that needs urgent evaluation.",
+      "reason": "High intensity persistent respiratory symptoms",
+      "severityJustification": "Long duration + high intensity + frequent episodes."
+    },
+    {
+      "ruleName": "Persistent fever",
+      "priority": 90,
+      "severityLevel": "Moderate",
+      "symptoms": ["Fever"],
+      "minDurationDays": 3,
+      "recommendedTests": ["Blood Test", "Urine Test"],
+      "explanation": "Persistent fever may indicate infection or inflammation, so baseline lab testing is recommended.",
+      "reason": "Fever lasting multiple days",
+      "severityJustification": "Symptoms have persisted beyond normal short-term duration."
+    },
+    {
+      "ruleName": "Headache with dizziness in older age",
+      "priority": 80,
+      "severityLevel": "Moderate",
+      "symptoms": ["Headache", "Dizziness"],
+      "minAge": 45,
+      "recommendedTests": ["ECG", "Blood Test"],
+      "explanation": "Combined headache and dizziness at this age should be screened for cardio-metabolic causes.",
+      "reason": "Age-aware neurological and cardiovascular screening",
+      "severityJustification": "Multiple overlapping risk indicators are present."
+    },
+    {
+      "ruleName": "Fatigue baseline workup",
+      "priority": 60,
+      "severityLevel": "Mild",
+      "symptoms": ["Fatigue"],
+      "minDurationDays": 4,
+      "recommendedTests": ["Blood Test", "Urine Test"],
+      "explanation": "Longer fatigue can be related to nutritional or metabolic issues, so baseline lab tests are useful.",
+      "reason": "General fatigue evaluation",
+      "severityJustification": "Symptoms are ongoing but without severe markers."
+    },
+    {
+      "ruleName": "Condition-based escalation",
+      "priority": 95,
+      "severityLevel": "Severe",
+      "requiredConditions": ["diabetes", "hypertension"],
+      "minIntensity": 7,
+      "recommendedTests": ["Blood Test", "ECG", "CT Scan"],
+      "explanation": "Existing chronic conditions with severe symptoms require broader diagnostic screening.",
+      "reason": "Comorbidity-informed caution",
+      "severityJustification": "Pre-existing conditions raise risk with current symptom intensity."
+    },
+    {
+      "ruleName": "Chest pain cardiac screening",
+      "priority": 98,
+      "severityLevel": "Severe",
+      "symptoms": ["Chest Pain"],
+      "minIntensity": 7,
+      "recommendedTests": ["ECG", "Blood Test", "CRP Test"],
+      "explanation": "High-intensity chest pain requires urgent cardiac and inflammation screening.",
+      "reason": "Potential acute cardiac risk",
+      "severityJustification": "Severe pain pattern and cardiology risk markers."
+    },
+    {
+      "ruleName": "Breathing difficulty workup",
+      "priority": 92,
+      "severityLevel": "Moderate",
+      "symptoms": ["Shortness of Breath"],
+      "minDurationDays": 3,
+      "recommendedTests": ["Chest X-Ray", "CRP Test", "Blood Test"],
+      "explanation": "Persistent breathing difficulty should be evaluated for respiratory inflammation and infection.",
+      "reason": "Respiratory diagnostic screening",
+      "severityJustification": "Sustained respiratory symptom beyond short-term duration."
+    },
+    {
+      "ruleName": "Digestive symptom panel",
+      "priority": 70,
+      "severityLevel": "Mild",
+      "symptoms": ["Nausea"],
+      "minDurationDays": 2,
+      "recommendedTests": ["Liver Function Test", "Urine Test", "Blood Test"],
+      "explanation": "Persistent nausea benefits from liver and baseline metabolic evaluation.",
+      "reason": "Digestive and metabolic screening",
+      "severityJustification": "Ongoing symptom requiring non-emergency workup."
+    },
+    {
+      "ruleName": "Sore throat with fever",
+      "priority": 85,
+      "severityLevel": "Moderate",
+      "symptoms": ["Sore Throat", "Fever"],
+      "minDurationDays": 3,
+      "recommendedTests": ["CRP Test", "Blood Test"],
+      "explanation": "Sore throat with persistent fever suggests inflammatory or infectious process requiring labs.",
+      "reason": "Infection-focused screening",
+      "severityJustification": "Combined upper-respiratory and fever profile."
+    },
+    {
+      "ruleName": "Back pain chronic evaluation",
+      "priority": 65,
+      "severityLevel": "Mild",
+      "symptoms": ["Back Pain"],
+      "minDurationDays": 5,
+      "recommendedTests": ["X-Ray", "CRP Test"],
+      "explanation": "Persistent back pain should be checked for structural and inflammatory causes.",
+      "reason": "Musculoskeletal assessment",
+      "severityJustification": "Pain duration crosses conservative observation period."
+    },
+    {
+      "ruleName": "Fatigue endocrine risk",
+      "priority": 75,
+      "severityLevel": "Moderate",
+      "symptoms": ["Fatigue"],
+      "minDurationDays": 7,
+      "recommendedTests": ["Thyroid Panel", "Blood Test", "Lipid Profile"],
+      "explanation": "Long-duration fatigue may be linked to endocrine and metabolic imbalance.",
+      "reason": "Endocrine-metabolic workup",
+      "severityJustification": "Symptom persistence with likely systemic contributors."
+    }
+  ]
+}
