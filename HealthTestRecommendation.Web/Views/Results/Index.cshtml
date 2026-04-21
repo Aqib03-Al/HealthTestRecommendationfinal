@@ -36,7 +36,11 @@ else
     <div class="pp-side-panel text-muted">No severity result for this session.</div>
 }
 
-<div class="mt-4 d-flex flex-wrap gap-2">
+<div class="mt-4 d-flex flex-wrap gap-2 align-items-center">
+    <a asp-controller="Results" asp-action="DownloadReport" asp-route-sessionId="@Model.Id" class="btn btn-success">
+        <span class="material-symbols-outlined align-middle" style="font-size:20px;">download</span>
+        Download PDF report
+    </a>
     <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">Back to dashboard</a>
     <a asp-controller="Dashboard" asp-action="History" class="btn btn-outline-primary">Test history</a>
 </div>

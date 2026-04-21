@@ -4,6 +4,7 @@ using HealthTestRecommendation.Infrastructure.Data;
 using HealthTestRecommendation.Infrastructure.Repositories;
 using HealthTestRecommendation.Web.Services;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +23,7 @@ builder.Services.AddScoped<IRecommendedTestRepository, RecommendedTestRepository
 builder.Services.AddScoped<IRecommendationService, FileBasedRecommendationService>();
 builder.Services.AddScoped<SymptomSubmissionService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<PatientReportPdfGenerator>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -32,6 +34,8 @@ builder.Services.AddSession(options =>
 });
 
 var app = builder.Build();
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 if (!app.Environment.IsDevelopment())
 {

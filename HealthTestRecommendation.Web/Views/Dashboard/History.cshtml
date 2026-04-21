@@ -23,7 +23,7 @@
                         <th>Date</th>
                         <th>Severity</th>
                         <th>Tests suggested</th>
-                        <th></th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -33,7 +33,12 @@
                         <td>@r.SubmittedAtUtc.ToLocalTime().ToString("g")</td>
                         <td><span class="badge bg-primary-subtle text-primary">@r.Severity</span></td>
                         <td>@r.RecommendationCount</td>
-                        <td><a asp-controller="Results" asp-action="Index" asp-route-sessionId="@r.SessionId" class="fw-semibold small">View results</a></td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@r.SessionId" class="fw-semibold small me-2">View</a>
+                            <a asp-controller="Results" asp-action="DownloadReport" asp-route-sessionId="@r.SessionId" class="fw-semibold small text-success text-decoration-none">
+                                <span class="material-symbols-outlined align-middle" style="font-size:18px;">download</span> PDF
+                            </a>
+                        </td>
                     </tr>
                 }
                 </tbody>
