@@ -1,7 +1,86 @@
-<div class="adm-toolbar mb-4">
+@model HealthTestRecommendation.Web.Models.Admin.UserLogsViewModel
+
+<div class="adm-toolbar mb-3">
     <h1 class="adm-toolbar-title mb-0">User logs</h1>
 </div>
-<div class="adm-inner-card adm-empty-panel text-start">
-    <p class="fw-bold text-dark mb-2">Coming soon</p>
-    <p class="text-muted small mb-0">Exportable audit trails, filters by user/session, and CSV download are not implemented yet. Dashboard activity will list live rows once logging is enabled across the app.</p>
+
+<div class="adm-card mb-3">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label fw-semibold">Search</label>
+            <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search actor, action, module or details..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Log type</label>
+            <select name="logType" class="form-select">
+                @if (string.IsNullOrWhiteSpace(Model.LogType))
+                {
+                    <option value="" selected>All</option>
+                }
+                else
+                {
+                    <option value="">All</option>
+                }
+                @if (Model.LogType == "User")
+                {
+                    <option value="User" selected>User</option>
+                }
+                else
+                {
+                    <option value="User">User</option>
+                }
+                @if (Model.LogType == "Admin")
+                {
+                    <option value="Admin" selected>Admin</option>
+                }
+                else
+                {
+                    <option value="Admin">Admin</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Apply filters</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="adm-table-card">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="adm-empty-panel mb-0">No logs found for the current filters.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Module</th>
+                        <th>Details</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                <span class="adm-tag @(row.Type == "Admin" ? "adm-tag-security" : "adm-tag-database")">@row.Type</span>
+                            </td>
+                            <td class="fw-semibold">@row.Actor</td>
+                            <td>@row.Action</td>
+                            <td>@row.Module</td>
+                            <td class="text-muted">@(!string.IsNullOrWhiteSpace(row.Details) ? row.Details : "—")</td>
+                            <td class="text-muted">@row.Timestamp</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

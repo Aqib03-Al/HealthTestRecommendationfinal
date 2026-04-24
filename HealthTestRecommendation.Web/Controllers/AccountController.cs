@@ -11,7 +11,8 @@ public class AccountController : Controller
 {
     private readonly IUserRepository _users;
     private readonly AuthService _auth;
-    public AccountController(IUserRepository users, AuthService auth) { _users = users; _auth = auth; }
+    private readonly ActivityLogService _activityLog;
+    public AccountController(IUserRepository users, AuthService auth, ActivityLogService activityLog) { _users = users; _auth = auth; _activityLog = activityLog; }
 
     [HttpGet]
     public IActionResult Login(string? returnUrl = null) { ViewData["ReturnUrl"] = returnUrl; return View(new LoginViewModel()); }
@@ -25,6 +26,9 @@ public class AccountController : Controller
         if (user == null) { ModelState.AddModelError(string.Empty, "Invalid email or password."); return View(model); }
         user.LastLoginAt = DateTime.UtcNow; await _users.UpdateAsync(user, ct);
         HttpContext.Session.SetCurrentUser(user);
+        await _activityLog.LogUserAsync(user.Id, "Login", details: $"Role={user.Role}", ct: ct);
+        if (user.Role == UserRole.Admin)
+            await _activityLog.LogAdminAsync(user.Id, "Login", "Auth", user.Id.ToString(), "Admin logged in", ct);
         return LocalRedirect(returnUrl ?? Url.Action("Index", "Dashboard", new { area = user.Role == UserRole.Admin ? "Admin" : "" }) ?? "/");
     }
 
@@ -47,12 +51,21 @@ public class AccountController : Controller
         };
         await _users.AddAsync(user, ct);
         HttpContext.Session.SetCurrentUser(user);
+        await _activityLog.LogUserAsync(user.Id, "Register", details: "New patient account created", ct: ct);
         return RedirectToAction("Index", "Dashboard");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout(CancellationToken ct = default)
     {
+        var userId = HttpContext.Session.GetCurrentUserId();
+        var isAdmin = HttpContext.Session.IsAdmin();
+        if (userId.HasValue)
+        {
+            await _activityLog.LogUserAsync(userId.Value, "Logout", ct: ct);
+            if (isAdmin)
+                await _activityLog.LogAdminAsync(userId.Value, "Logout", "Auth", userId.Value.ToString(), "Admin logged out", ct);
+        }
         HttpContext.Session.Clear();
         HttpContext.Session.ClearUser();
         return RedirectToAction("Index", "Home");

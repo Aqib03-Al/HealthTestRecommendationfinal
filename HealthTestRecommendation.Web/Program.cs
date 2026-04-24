@@ -23,6 +23,7 @@ builder.Services.AddScoped<IRecommendedTestRepository, RecommendedTestRepository
 builder.Services.AddScoped<IRecommendationService, FileBasedRecommendationService>();
 builder.Services.AddScoped<SymptomSubmissionService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ActivityLogService>();
 builder.Services.AddScoped<PatientReportPdfGenerator>();
 
 builder.Services.AddDistributedMemoryCache();

@@ -5,6 +5,7 @@ using HealthTestRecommendation.Infrastructure.Data;
 using HealthTestRecommendation.Web.Filters;
 using HealthTestRecommendation.Web.Infrastructure;
 using HealthTestRecommendation.Web.Models.Symptom;
+using HealthTestRecommendation.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,8 +20,9 @@ public class SymptomController : Controller
     private readonly SymptomSubmissionService _submission;
     private readonly IUserRepository _users;
     private readonly AppDbContext _db;
-    public SymptomController(ISymptomRepository symptoms, IQuestionRepository questions, IUserSessionRepository sessions, SymptomSubmissionService submission, IUserRepository users, AppDbContext db)
-    { _symptoms = symptoms; _questions = questions; _sessions = sessions; _submission = submission; _users = users; _db = db; }
+    private readonly ActivityLogService _activityLog;
+    public SymptomController(ISymptomRepository symptoms, IQuestionRepository questions, IUserSessionRepository sessions, SymptomSubmissionService submission, IUserRepository users, AppDbContext db, ActivityLogService activityLog)
+    { _symptoms = symptoms; _questions = questions; _sessions = sessions; _submission = submission; _users = users; _db = db; _activityLog = activityLog; }
 
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -37,6 +39,7 @@ public class SymptomController : Controller
         var userId = HttpContext.Session.GetCurrentUserId();
         if (!userId.HasValue) return RedirectToAction("Login", "Account");
         var session = await _sessions.AddAsync(new UserSession { UserId = userId.Value, SelectedSymptomIds = string.Join(",", symptomIds) }, ct);
+        await _activityLog.LogUserAsync(userId.Value, "AssessmentStarted", session.Id, $"SelectedSymptoms={symptomIds.Length}", ct);
         return RedirectToAction(nameof(FollowUp), new { sessionId = session.Id });
     }
 
@@ -108,6 +111,7 @@ public class SymptomController : Controller
 
         _db.UserResponses.Add(new UserResponse { SessionId = sessionId, QuestionId = qEntity.Id, SymptomId = qEntity.SymptomId, Value = trimmed });
         await _db.SaveChangesAsync(ct);
+        await _activityLog.LogUserAsync(session.UserId, "QuestionAnswered", sessionId, $"QuestionId={questionId}", ct);
         return RedirectToAction(nameof(FollowUp), new { sessionId });
     }
 
@@ -151,6 +155,8 @@ public class SymptomController : Controller
     {
         var result = await _submission.SubmitAndGetRecommendationsAsync(sessionId, age, preExistingConditions, ct);
         if (result == null) return RedirectToAction(nameof(Review), new { sessionId });
+        var userId = HttpContext.Session.GetCurrentUserId();
+        await _activityLog.LogUserAsync(userId, "AssessmentSubmitted", sessionId, "Assessment submitted for recommendations", ct);
         return RedirectToAction("Index", "Results", new { sessionId });
     }
 }

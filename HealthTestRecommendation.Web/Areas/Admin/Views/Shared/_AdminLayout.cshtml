@@ -1,10 +1,32 @@
 @using HealthTestRecommendation.Web.Infrastructure
+@inject IWebHostEnvironment Env
 @{
     var nav = (ViewData["AdminNav"] as string)?.ToLowerInvariant()
         ?? (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
     string Active(string key) => nav == key ? "active" : "";
     var adminName = Context.Session.GetString("UserName") ?? "Dr. Sarah Chen";
-    var avatarUrl = $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(adminName)}&background=1d4ed8&color=fff&size=128";
+    var adminUserId = Context.Session.GetInt32("UserId");
+    string? uploadedAvatarUrl = null;
+    if (adminUserId.HasValue)
+    {
+        var root = Env.WebRootPath ?? System.IO.Path.Combine(Env.ContentRootPath, "wwwroot");
+        var folder = System.IO.Path.Combine(root, "uploads", "profiles");
+        if (System.IO.Directory.Exists(folder))
+        {
+            var exts = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            foreach (var ext in exts)
+            {
+                var file = System.IO.Path.Combine(folder, $"{adminUserId.Value}{ext}");
+                if (System.IO.File.Exists(file))
+                {
+                    uploadedAvatarUrl = $"/uploads/profiles/{adminUserId.Value}{ext}";
+                    break;
+                }
+            }
+        }
+    }
+    var avatarUrl = uploadedAvatarUrl
+        ?? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(adminName)}&background=1d4ed8&color=fff&size=128";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -52,6 +74,10 @@
                 <a class="adm-nav-link @Active("settings")" asp-area="Admin" asp-controller="Settings" asp-action="Index">
                     <span class="material-symbols-outlined" aria-hidden="true">settings</span>
                     Settings
+                </a>
+                <a class="adm-nav-link @Active("profile")" asp-area="Admin" asp-controller="Dashboard" asp-action="Profile">
+                    <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+                    Profile
                 </a>
             </nav>
             <div class="px-3 pb-2">

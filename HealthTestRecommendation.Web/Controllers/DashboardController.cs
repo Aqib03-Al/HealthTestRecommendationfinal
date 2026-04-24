@@ -4,7 +4,9 @@ using HealthTestRecommendation.Core.Interfaces;
 using HealthTestRecommendation.Infrastructure.Data;
 using HealthTestRecommendation.Web.Filters;
 using HealthTestRecommendation.Web.Infrastructure;
+using HealthTestRecommendation.Web.Models.Account;
 using HealthTestRecommendation.Web.Models.Patient;
+using HealthTestRecommendation.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,11 +17,17 @@ public class DashboardController : Controller
 {
     private readonly IUserRepository _users;
     private readonly AppDbContext _db;
+    private readonly AuthService _auth;
+    private readonly IWebHostEnvironment _env;
+    private readonly ActivityLogService _activityLog;
 
-    public DashboardController(IUserRepository users, AppDbContext db)
+    public DashboardController(IUserRepository users, AppDbContext db, AuthService auth, IWebHostEnvironment env, ActivityLogService activityLog)
     {
         _users = users;
         _db = db;
+        _auth = auth;
+        _env = env;
+        _activityLog = activityLog;
     }
 
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -74,7 +82,7 @@ public class DashboardController : Controller
         var model = new PatientDashboardViewModel
         {
             UserName = user.Name,
-            AvatarUrl = $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(user.Name)}&background=1e56c4&color=fff&size=128",
+            AvatarUrl = ResolveAvatarUrl(user.Id, user.Name),
             HasLastAssessment = lastAt.HasValue,
             LastAssessmentAtUtc = lastAt,
             LastAssessmentDisplay = lastAt.HasValue
@@ -135,7 +143,110 @@ public class DashboardController : Controller
         if (!userId.HasValue) return RedirectToAction("Login", "Account");
         var user = await _users.GetByIdAsync(userId.Value, ct);
         if (user == null) return RedirectToAction("Login", "Account");
-        return View(user);
+        var model = new ProfileUpdateViewModel
+        {
+            Name = user.Name,
+            Email = user.Email,
+            Age = user.Age,
+            Gender = user.Gender,
+            PreExistingConditions = user.PreExistingConditions,
+            CurrentImageUrl = ResolveUploadedImageUrl(user.Id),
+        };
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditProfile(CancellationToken ct)
+    {
+        if (HttpContext.Session.IsAdmin())
+            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+
+        ViewData["Title"] = "Edit Profile";
+        ViewData["PatientNav"] = "profile";
+
+        var userId = HttpContext.Session.GetCurrentUserId();
+        if (!userId.HasValue) return RedirectToAction("Login", "Account");
+        var user = await _users.GetByIdAsync(userId.Value, ct);
+        if (user == null) return RedirectToAction("Login", "Account");
+
+        var model = new ProfileUpdateViewModel
+        {
+            Name = user.Name,
+            Email = user.Email,
+            Age = user.Age,
+            Gender = user.Gender,
+            PreExistingConditions = user.PreExistingConditions,
+            CurrentImageUrl = ResolveUploadedImageUrl(user.Id),
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditProfile(ProfileUpdateViewModel model, CancellationToken ct)
+    {
+        if (HttpContext.Session.IsAdmin())
+            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+
+        ViewData["Title"] = "Edit Profile";
+        ViewData["PatientNav"] = "profile";
+
+        var userId = HttpContext.Session.GetCurrentUserId();
+        if (!userId.HasValue) return RedirectToAction("Login", "Account");
+        var user = await _users.GetByIdAsync(userId.Value, ct);
+        if (user == null) return RedirectToAction("Login", "Account");
+
+        if (!string.IsNullOrWhiteSpace(model.NewPassword))
+        {
+            if (string.IsNullOrWhiteSpace(model.CurrentPassword))
+            {
+                ModelState.AddModelError(nameof(ProfileUpdateViewModel.CurrentPassword), "Current password is required.");
+            }
+            else if (!_auth.VerifyPassword(model.CurrentPassword, user.PasswordHash))
+            {
+                ModelState.AddModelError(nameof(ProfileUpdateViewModel.CurrentPassword), "Current password is incorrect.");
+            }
+        }
+
+        if (model.ProfileImage is { Length: > 0 })
+        {
+            var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            var ext = Path.GetExtension(model.ProfileImage.FileName).ToLowerInvariant();
+            if (!allowed.Contains(ext))
+            {
+                ModelState.AddModelError(nameof(ProfileUpdateViewModel.ProfileImage), "Only JPG, PNG, and WEBP images are allowed.");
+            }
+            else if (model.ProfileImage.Length > 2 * 1024 * 1024)
+            {
+                ModelState.AddModelError(nameof(ProfileUpdateViewModel.ProfileImage), "Image size must be 2MB or less.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            model.Email = user.Email;
+            model.CurrentImageUrl = ResolveUploadedImageUrl(user.Id);
+            return View(model);
+        }
+
+        user.Name = model.Name.Trim();
+        user.Age = model.Age;
+        user.Gender = string.IsNullOrWhiteSpace(model.Gender) ? null : model.Gender.Trim();
+        user.PreExistingConditions = string.IsNullOrWhiteSpace(model.PreExistingConditions) ? null : model.PreExistingConditions.Trim();
+
+        if (!string.IsNullOrWhiteSpace(model.NewPassword))
+            user.PasswordHash = _auth.HashPassword(model.NewPassword);
+
+        await _users.UpdateAsync(user, ct);
+
+        if (model.ProfileImage is { Length: > 0 })
+            await SaveProfileImageAsync(user.Id, model.ProfileImage, ct);
+
+        HttpContext.Session.SetCurrentUser(user);
+        await _activityLog.LogUserAsync(user.Id, "ProfileUpdated", details: "Patient updated profile information", ct: ct);
+        TempData["ProfileSuccess"] = "Profile updated successfully.";
+        return RedirectToAction(nameof(Profile));
     }
 
     private static int SeverityToUiPercent(SeverityLevel? level) => level switch
@@ -173,5 +284,50 @@ public class DashboardController : Controller
         if (diff.TotalHours < 24) return $"{(int)diff.TotalHours} hour(s) ago";
         if (diff.TotalDays < 14) return $"{(int)diff.TotalDays} day(s) ago";
         return $"{(int)diff.TotalDays / 7} week(s) ago";
+    }
+
+    private string ResolveAvatarUrl(int userId, string name)
+    {
+        var uploaded = ResolveUploadedImageUrl(userId);
+        if (!string.IsNullOrWhiteSpace(uploaded))
+            return uploaded;
+        return $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(name)}&background=1e56c4&color=fff&size=128";
+    }
+
+    private string? ResolveUploadedImageUrl(int userId)
+    {
+        var root = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
+        var folder = Path.Combine(root, "uploads", "profiles");
+        if (!Directory.Exists(folder)) return null;
+
+        var exts = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+        foreach (var ext in exts)
+        {
+            var file = Path.Combine(folder, $"{userId}{ext}");
+            if (System.IO.File.Exists(file))
+                return $"/uploads/profiles/{userId}{ext}";
+        }
+
+        return null;
+    }
+
+    private async Task SaveProfileImageAsync(int userId, IFormFile image, CancellationToken ct)
+    {
+        var root = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
+        var folder = Path.Combine(root, "uploads", "profiles");
+        Directory.CreateDirectory(folder);
+
+        var exts = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+        foreach (var ext in exts)
+        {
+            var existing = Path.Combine(folder, $"{userId}{ext}");
+            if (System.IO.File.Exists(existing))
+                System.IO.File.Delete(existing);
+        }
+
+        var safeExt = Path.GetExtension(image.FileName).ToLowerInvariant();
+        var filePath = Path.Combine(folder, $"{userId}{safeExt}");
+        await using var stream = System.IO.File.Create(filePath);
+        await image.CopyToAsync(stream, ct);
     }
 }

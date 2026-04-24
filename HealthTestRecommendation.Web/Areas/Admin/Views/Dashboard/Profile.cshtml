@@ -1,0 +1,34 @@
+@model HealthTestRecommendation.Web.Models.Account.ProfileUpdateViewModel
+
+<div class="adm-toolbar">
+    <h1 class="adm-toolbar-title">Admin Profile</h1>
+</div>
+
+<div class="adm-card">
+    <div class="mb-3">
+        <label class="form-label d-block fw-semibold">Profile image</label>
+        @if (!string.IsNullOrWhiteSpace(Model.CurrentImageUrl))
+        {
+            <img src="@Model.CurrentImageUrl" alt="Profile image" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid #e5e7eb;" />
+        }
+        else
+        {
+            <p class="small text-muted mb-0">No custom image uploaded. Default avatar is used.</p>
+        }
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-3 text-muted small">Name</dt>
+        <dd class="col-sm-9 fw-semibold">@Model.Name</dd>
+        <dt class="col-sm-3 text-muted small">Email</dt>
+        <dd class="col-sm-9">@Model.Email</dd>
+        <dt class="col-sm-3 text-muted small">Age</dt>
+        <dd class="col-sm-9">@(Model.Age?.ToString() ?? "—")</dd>
+        <dt class="col-sm-3 text-muted small">Gender</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Gender) ? "—" : Model.Gender)</dd>
+        <dt class="col-sm-3 text-muted small">Pre-existing</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.PreExistingConditions) ? "—" : Model.PreExistingConditions)</dd>
+    </dl>
+
+    <a asp-area="Admin" asp-controller="Dashboard" asp-action="EditProfile" class="btn btn-primary">Edit profile</a>
+</div>
