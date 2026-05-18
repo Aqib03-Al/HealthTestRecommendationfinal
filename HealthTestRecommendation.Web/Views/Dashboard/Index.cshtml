@@ -158,6 +158,18 @@
             }
         </div>
 
+        @if (Model.LatestSubmittedSessionId.HasValue)
+        {
+            <div class="pp-side-panel mb-3">
+                <h3>Doctor consultation</h3>
+                <p class="small text-muted mb-3">Contact our doctor, track review status, and see your approved test plan.</p>
+                <a asp-controller="Consult" asp-action="Index" class="btn btn-success btn-sm w-100 fw-semibold">
+                    <span class="material-symbols-outlined align-middle" style="font-size:18px;">medical_services</span>
+                    Contact doctor
+                </a>
+            </div>
+        }
+
         <div class="pp-side-panel">
             <h3>Quick health tips</h3>
             @if (Model.ShowTipsComingSoon)

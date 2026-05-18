@@ -1,19 +1,27 @@
-@model HealthTestRecommendation.Core.Entities.UserSession
+@model HealthTestRecommendation.Web.Models.Patient.ResultsPageViewModel
+@using HealthTestRecommendation.Core.Entities
+@{
+    var session = Model.Session;
+    var approved = Model.DoctorReview?.TestDecisions
+        .Where(d => d.Decision is DoctorTestDecisionType.Confirmed or DoctorTestDecisionType.Added)
+        .ToList() ?? new List<DoctorTestDecision>();
+}
 <div class="pp-topbar">
     <div class="pp-welcome">
         <h1>Your recommendations</h1>
-        <p>Session from @(Model.SubmittedAt?.ToLocalTime().ToString("g") ?? Model.StartedAt.ToLocalTime().ToString("g"))</p>
+        <p>Session from @(session.SubmittedAt?.ToLocalTime().ToString("g") ?? session.StartedAt.ToLocalTime().ToString("g"))</p>
     </div>
 </div>
 
-@if (Model.SeverityResult != null)
+@if (session.SeverityResult != null)
 {
     <div class="pp-side-panel mb-3">
-        <span class="fw-bold">Severity:</span>
-        <span class="badge bg-warning-subtle text-dark ms-1">@Model.SeverityResult.SeverityLevel</span>
+        <span class="fw-bold">AI severity:</span>
+        <span class="badge bg-warning-subtle text-dark ms-1">@session.SeverityResult.SeverityLevel</span>
     </div>
-    <div class="row g-3">
-        @foreach (var r in Model.SeverityResult.RecommendedTests.OrderBy(x => x.MedicalTest.Name))
+    <h2 class="h6 fw-bold mb-2">AI suggested tests</h2>
+    <div class="row g-3 mb-4">
+        @foreach (var r in session.SeverityResult.RecommendedTests.OrderBy(x => x.MedicalTest.Name))
         {
             <div class="col-12">
                 <div class="pp-rec-card mb-0">
@@ -33,14 +41,74 @@
 }
 else
 {
-    <div class="pp-side-panel text-muted">No severity result for this session.</div>
+    <div class="pp-side-panel text-muted mb-4">No severity result for this session.</div>
 }
 
-<div class="mt-4 d-flex flex-wrap gap-2 align-items-center">
-    <a asp-controller="Results" asp-action="DownloadReport" asp-route-sessionId="@Model.Id" class="btn btn-success">
+@if (Model.DoctorReview != null)
+{
+    <div class="pp-side-panel mb-4 border-success border-2">
+        <h2 class="h5 fw-bold text-success mb-2">Doctor approved plan</h2>
+        <p class="small text-muted mb-3">
+            Reviewed by @(Model.DoctorReview.Doctor?.Name ?? Model.AssignedDoctorName ?? "your doctor")
+            on @Model.DoctorReview.ReviewedAt.ToLocalTime().ToString("g")
+        </p>
+        @if (approved.Count > 0)
+        {
+            <ul class="list-unstyled mb-3">
+                @foreach (var d in approved)
+                {
+                    <li class="mb-2">
+                        <span class="fw-semibold">@d.MedicalTest.Name</span>
+                        @if (!string.IsNullOrWhiteSpace(d.Comment))
+                        {
+                            <span class="small text-muted d-block">@d.Comment</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        <div class="mb-2">
+            <div class="fw-bold small text-uppercase text-primary">Clinical notes</div>
+            <p class="mb-0">@Model.DoctorReview.ClinicalNotes</p>
+        </div>
+        <div>
+            <div class="fw-bold small text-uppercase text-primary">Health advice</div>
+            <p class="mb-0">@Model.DoctorReview.HealthAdvice</p>
+        </div>
+        <a asp-controller="Consult" asp-action="Index" class="btn btn-sm btn-outline-success mt-3">Open consultation page</a>
+    </div>
+}
+else if (Model.IsAssignedToDoctor && Model.HasPendingDoctorReview)
+{
+    <div class="alert alert-info py-2 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span>Your consultation was sent to @(Model.AssignedDoctorName ?? "the doctor"). Review is pending.</span>
+        <a asp-controller="Consult" asp-action="Index" class="btn btn-sm btn-outline-primary">View status</a>
+    </div>
+}
+
+<div class="mt-2 d-flex flex-wrap gap-2 align-items-center">
+    @if (session.SeverityResult != null)
+    {
+        <a asp-controller="Consult" asp-action="Index" class="btn btn-outline-success">
+            <span class="material-symbols-outlined align-middle" style="font-size:20px;">medical_services</span>
+            Contact doctor
+        </a>
+        @if (!Model.IsAssignedToDoctor || Model.HasPendingDoctorReview)
+        {
+            <form asp-controller="Consult" asp-action="Doctor" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@session.Id" />
+                <button type="submit" class="btn btn-success">
+                    Send this assessment
+                </button>
+            </form>
+        }
+    }
+    <a asp-controller="Results" asp-action="DownloadReport" asp-route-sessionId="@session.Id" class="btn btn-success">
         <span class="material-symbols-outlined align-middle" style="font-size:20px;">download</span>
         Download PDF report
     </a>
     <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">Back to dashboard</a>
     <a asp-controller="Dashboard" asp-action="History" class="btn btn-outline-primary">Test history</a>
 </div>
+

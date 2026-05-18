@@ -427,3 +427,33 @@ a:hover .pp-side-panel--labs {
 .labs-list-item:hover {
     background: #f8fafc;
 }
+
+.pp-consult-badge {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.pp-consult-badge-neutral {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.pp-consult-badge-ready {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.pp-consult-badge-pending {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.pp-consult-badge-done {
+    background: #dcfce7;
+    color: #15803d;
+}

@@ -28,6 +28,8 @@ builder.Services.AddScoped<ActivityLogService>();
 builder.Services.AddScoped<PatientReportPdfGenerator>();
 
 builder.Services.Configure<NearbyLabsOptions>(builder.Configuration.GetSection("NearbyLabs"));
+builder.Services.Configure<DoctorModuleOptions>(builder.Configuration.GetSection(DoctorModuleOptions.SectionName));
+builder.Services.AddScoped<DoctorConsultService>();
 builder.Services.AddHttpClient("overpass", c =>
 {
     c.Timeout = TimeSpan.FromSeconds(35);
@@ -48,7 +50,11 @@ var app = builder.Build();
 
 QuestPDF.Settings.License = LicenseType.Community;
 
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+else
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
@@ -70,7 +76,7 @@ app.MapControllerRoute(
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await DatabaseInitializer.InitializeAsync(db);
     await DataSeeder.SeedAsync(db, scope.ServiceProvider);
 }
 

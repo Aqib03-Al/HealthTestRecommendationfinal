@@ -18,6 +18,9 @@ public class AppDbContext : DbContext
     public DbSet<RecommendedTest> RecommendedTests => Set<RecommendedTest>();
     public DbSet<AdminLog> AdminLogs => Set<AdminLog>();
     public DbSet<SystemActivity> SystemActivities => Set<SystemActivity>();
+    public DbSet<DoctorPatient> DoctorPatients => Set<DoctorPatient>();
+    public DbSet<DoctorSessionReview> DoctorSessionReviews => Set<DoctorSessionReview>();
+    public DbSet<DoctorTestDecision> DoctorTestDecisions => Set<DoctorTestDecision>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -60,6 +63,31 @@ public class AppDbContext : DbContext
             e.Property(x => x.Explanation).HasMaxLength(2000).IsRequired();
             e.Property(x => x.Reason).HasMaxLength(1000);
             e.Property(x => x.SeverityJustification).HasMaxLength(1000);
+        });
+
+        b.Entity<DoctorPatient>(e =>
+        {
+            e.HasIndex(x => new { x.DoctorUserId, x.PatientUserId }).IsUnique();
+            e.HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.LastConsultSession).WithMany().HasForeignKey(x => x.LastConsultSessionId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<DoctorSessionReview>(e =>
+        {
+            e.HasIndex(x => x.SessionId).IsUnique();
+            e.Property(x => x.ClinicalNotes).HasMaxLength(4000).IsRequired();
+            e.Property(x => x.HealthAdvice).HasMaxLength(4000).IsRequired();
+            e.HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<DoctorTestDecision>(e =>
+        {
+            e.Property(x => x.Comment).HasMaxLength(1000);
+            e.HasOne(x => x.Review).WithMany(r => r.TestDecisions).HasForeignKey(x => x.DoctorSessionReviewId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.MedicalTest).WithMany().HasForeignKey(x => x.MedicalTestId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.RecommendedTest).WithMany().HasForeignKey(x => x.RecommendedTestId).OnDelete(DeleteBehavior.NoAction);
         });
     }
 }

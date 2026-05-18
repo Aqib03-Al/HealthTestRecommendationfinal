@@ -40,6 +40,10 @@
                     <span class="material-symbols-outlined">map</span>
                     Nearby labs
                 </a>
+                <a class="pp-nav-link @Active("consult")" asp-controller="Consult" asp-action="Index">
+                    <span class="material-symbols-outlined">medical_services</span>
+                    Doctor consult
+                </a>
                 <a class="pp-nav-link @Active("history")" asp-controller="Dashboard" asp-action="History">
                     <span class="material-symbols-outlined">history</span>
                     Test History
@@ -59,10 +63,12 @@
                 </form>
             </div>
             <div class="pp-help-card mt-auto">
-                <h3>Need help?</h3>
-                <p>Consult a licensed clinician if symptoms persist or worsen.</p>
-                <span class="pp-coming-soon d-inline-block mb-2">Contact support — coming soon</span>
-                <div><span class="btn btn-sm btn-outline-primary disabled" style="pointer-events:none;opacity:.65;">Contact Support</span></div>
+                <h3>Need a doctor?</h3>
+                <p class="small mb-2">Send your assessment to our clinic doctor for review.</p>
+                <a asp-controller="Consult" asp-action="Index" class="btn btn-sm btn-success w-100 fw-semibold">
+                    <span class="material-symbols-outlined align-middle" style="font-size:18px;">medical_services</span>
+                    Contact doctor
+                </a>
             </div>
         </aside>
         <div class="pp-main">

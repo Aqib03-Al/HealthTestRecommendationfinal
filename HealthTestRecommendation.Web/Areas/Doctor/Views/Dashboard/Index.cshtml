@@ -1,0 +1,59 @@
+@model DoctorDashboardViewModel
+@{
+    ViewData["Title"] = "Assigned patients";
+}
+<div class="adm-page-header mb-4">
+    <h1 class="adm-page-title">Assigned patients</h1>
+    <p class="adm-page-sub text-muted mb-0">Patients who requested a consultation with you.</p>
+</div>
+
+@if (Model.Patients.Count == 0)
+{
+    <div class="adm-card p-4 text-muted">
+        No patients are currently assigned. Patients appear here after they click <strong>Consult Doctor</strong> on their dashboard or results.
+    </div>
+}
+else
+{
+    <div class="table-responsive adm-card">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Patient</th>
+                    <th>Last assessment</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Patients)
+                {
+                    <tr>
+                        <td class="fw-semibold">@p.PatientName</td>
+                        <td>@p.LastRecommendationDisplay</td>
+                        <td>@(p.LatestSeverity ?? "—")</td>
+                        <td>
+                            @if (p.IsPendingReview)
+                            {
+                                <span class="badge bg-warning text-dark doc-pending-badge">Pending review</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success">Reviewed</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (p.LastConsultSessionId.HasValue)
+                            {
+                                <a asp-area="Doctor" asp-controller="Patients" asp-action="Review" asp-route-patientId="@p.PatientId" class="btn btn-sm btn-primary me-1">Review</a>
+                            }
+                            <a asp-area="Doctor" asp-controller="Patients" asp-action="History" asp-route-patientId="@p.PatientId" class="btn btn-sm btn-outline-secondary">History</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+

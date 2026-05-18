@@ -1,7 +1,8 @@
 namespace HealthTestRecommendation.Core.Entities;
 
-public enum UserRole { Patient = 0, Admin = 1 }
+public enum UserRole { Patient = 0, Admin = 1, Doctor = 2 }
 public enum SeverityLevel { Mild = 0, Moderate = 1, Severe = 2 }
+public enum DoctorTestDecisionType { Confirmed = 0, Rejected = 1, Added = 2 }
 
 public class User
 {
@@ -130,4 +131,42 @@ public class SystemActivity
     public int? SessionId { get; set; }
     public string? Details { get; set; }
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+}
+
+public class DoctorPatient
+{
+    public int Id { get; set; }
+    public int DoctorUserId { get; set; }
+    public int PatientUserId { get; set; }
+    public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
+    public int? LastConsultSessionId { get; set; }
+    public User Doctor { get; set; } = null!;
+    public User Patient { get; set; } = null!;
+    public UserSession? LastConsultSession { get; set; }
+}
+
+public class DoctorSessionReview
+{
+    public int Id { get; set; }
+    public int SessionId { get; set; }
+    public int DoctorUserId { get; set; }
+    public string ClinicalNotes { get; set; } = string.Empty;
+    public string HealthAdvice { get; set; } = string.Empty;
+    public DateTime ReviewedAt { get; set; } = DateTime.UtcNow;
+    public UserSession Session { get; set; } = null!;
+    public User Doctor { get; set; } = null!;
+    public ICollection<DoctorTestDecision> TestDecisions { get; set; } = new List<DoctorTestDecision>();
+}
+
+public class DoctorTestDecision
+{
+    public int Id { get; set; }
+    public int DoctorSessionReviewId { get; set; }
+    public int MedicalTestId { get; set; }
+    public int? RecommendedTestId { get; set; }
+    public DoctorTestDecisionType Decision { get; set; }
+    public string? Comment { get; set; }
+    public DoctorSessionReview Review { get; set; } = null!;
+    public MedicalTest MedicalTest { get; set; } = null!;
+    public RecommendedTest? RecommendedTest { get; set; }
 }

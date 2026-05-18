@@ -1,0 +1,11 @@
+.doc-sidebar .doc-logo-mark {
+    background: linear-gradient(135deg, #0d9488, #0f766e);
+}
+
+.doc-body .adm-nav-link.active {
+    border-left-color: #0d9488;
+}
+
+.doc-pending-badge {
+    font-size: 0.75rem;
+}

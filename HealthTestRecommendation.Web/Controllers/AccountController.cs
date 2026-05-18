@@ -29,7 +29,14 @@ public class AccountController : Controller
         await _activityLog.LogUserAsync(user.Id, "Login", details: $"Role={user.Role}", ct: ct);
         if (user.Role == UserRole.Admin)
             await _activityLog.LogAdminAsync(user.Id, "Login", "Auth", user.Id.ToString(), "Admin logged in", ct);
-        return LocalRedirect(returnUrl ?? Url.Action("Index", "Dashboard", new { area = user.Role == UserRole.Admin ? "Admin" : "" }) ?? "/");
+
+        var redirect = user.Role switch
+        {
+            UserRole.Admin => Url.Action("Index", "Dashboard", new { area = "Admin" }),
+            UserRole.Doctor => Url.Action("Index", "Dashboard", new { area = "Doctor" }),
+            _ => Url.Action("Index", "Dashboard")
+        };
+        return LocalRedirect(returnUrl ?? redirect ?? "/");
     }
 
     [HttpGet]

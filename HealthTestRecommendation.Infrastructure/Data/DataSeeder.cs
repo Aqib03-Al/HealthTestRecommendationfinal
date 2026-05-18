@@ -34,6 +34,18 @@ public static class DataSeeder
             await db.SaveChangesAsync();
         }
 
+        if (!await db.Users.AnyAsync(u => u.Email == "doctor@healthtest.local"))
+        {
+            db.Users.Add(new User
+            {
+                Name = "Dr. Demo",
+                Email = "doctor@healthtest.local",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Doctor@123", workFactor: 10),
+                Role = UserRole.Doctor
+            });
+            await db.SaveChangesAsync();
+        }
+
         if (!await db.Symptoms.AnyAsync())
         {
             var symptoms = new List<Symptom>

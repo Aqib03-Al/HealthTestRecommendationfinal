@@ -1,0 +1,51 @@
+@model DoctorHistoryViewModel
+@{
+    ViewData["Title"] = "History — " + Model.PatientName;
+}
+<div class="adm-page-header mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h1 class="adm-page-title mb-0">History: @Model.PatientName</h1>
+    <a asp-area="Doctor" asp-controller="Dashboard" asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to patients</a>
+</div>
+
+@if (Model.Sessions.Count == 0)
+{
+    <div class="adm-card p-4 text-muted">No completed assessments for this patient.</div>
+}
+else if (Model.Sessions.Count == 1)
+{
+    var s = Model.Sessions[0];
+    <div class="adm-card p-4">
+        <p class="text-muted small mb-3">Only one session on record — no trend comparison yet.</p>
+        <div><strong>Date:</strong> @s.SubmittedAtUtc.ToLocalTime().ToString("g")</div>
+        <div><strong>Severity:</strong> @s.Severity</div>
+        <div><strong>AI tests:</strong> @s.RecommendationCount</div>
+        <div><strong>Doctor review:</strong> @(s.HasDoctorReview ? "Yes" : "No")</div>
+    </div>
+}
+else
+{
+    <div class="table-responsive adm-card">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Severity</th>
+                    <th>AI tests</th>
+                    <th>Doctor reviewed</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Sessions)
+                {
+                    <tr>
+                        <td>@s.SubmittedAtUtc.ToLocalTime().ToString("g")</td>
+                        <td>@s.Severity</td>
+                        <td>@s.RecommendationCount</td>
+                        <td>@(s.HasDoctorReview ? "Yes" : "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+

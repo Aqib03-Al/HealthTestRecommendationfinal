@@ -1,0 +1,143 @@
+@model DoctorReviewViewModel
+@using HealthTestRecommendation.Core.Entities
+@{
+    ViewData["Title"] = "Review — " + Model.PatientName;
+    var session = Model.Session;
+    var aiTests = session.SeverityResult?.RecommendedTests.OrderBy(t => t.MedicalTest.Name).ToList() ?? new List<RecommendedTest>();
+    var existing = Model.ExistingReview;
+    var existingByRecId = existing?.TestDecisions.Where(d => d.RecommendedTestId.HasValue).ToDictionary(d => d.RecommendedTestId!.Value) ?? new Dictionary<int, DoctorTestDecision>();
+    var existingAdded = existing?.TestDecisions.Where(d => d.Decision == DoctorTestDecisionType.Added).ToList() ?? new List<DoctorTestDecision>();
+}
+
+<div class="adm-page-header mb-4">
+    <h1 class="adm-page-title">Review: @Model.PatientName</h1>
+    <p class="text-muted mb-0">
+        Session @session.SubmittedAt?.ToLocalTime().ToString("g") · Engine: @Model.RecommendationEngine
+    </p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="adm-card p-3 mb-3">
+            <h2 class="h6 fw-bold">Symptoms &amp; answers</h2>
+            @foreach (var r in session.UserResponses.OrderBy(x => x.Question.Symptom.Name).ThenBy(x => x.Question.OrderIndex))
+            {
+                <div class="small mb-2 pb-2 border-bottom">
+                    <div class="fw-semibold text-primary">@r.Question.Symptom.Name</div>
+                    <div>@r.Question.QuestionText</div>
+                    <div class="text-muted">@r.Value</div>
+                </div>
+            }
+        </div>
+        @if (session.SeverityResult != null)
+        {
+            <div class="adm-card p-3">
+                <span class="fw-bold">AI severity:</span>
+                <span class="badge bg-warning-subtle text-dark">@session.SeverityResult.SeverityLevel</span>
+            </div>
+        }
+    </div>
+    <div class="col-lg-7">
+        <form asp-area="Doctor" asp-controller="Patients" asp-action="SaveReview" method="post" class="adm-card p-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="PatientId" value="@Model.PatientId" />
+            <input type="hidden" name="SessionId" value="@Model.SessionId" />
+
+            <h2 class="h6 fw-bold mb-3">AI recommended tests</h2>
+            @if (aiTests.Count == 0)
+            {
+                <p class="text-muted small">No AI tests for this session.</p>
+            }
+            @for (var i = 0; i < aiTests.Count; i++)
+            {
+                var t = aiTests[i];
+                var prev = existingByRecId.GetValueOrDefault(t.Id);
+                var isRejected = prev?.Decision == DoctorTestDecisionType.Rejected;
+                <div class="border rounded-3 p-3 mb-2">
+                    <input type="hidden" name="Tests[@i].RecommendedTestId" value="@t.Id" />
+                    <input type="hidden" name="Tests[@i].MedicalTestId" value="@t.MedicalTestId" />
+                    <div class="fw-semibold">@t.MedicalTest.Name</div>
+                    <p class="small text-muted mb-2">@t.Explanation</p>
+                    <div class="d-flex gap-3 mb-2">
+                        <label class="form-check">
+                            <input class="form-check-input" type="radio" name="Tests[@i].Decision" value="Confirmed" checked="@(!isRejected)" />
+                            Confirm
+                        </label>
+                        <label class="form-check">
+                            <input class="form-check-input" type="radio" name="Tests[@i].Decision" value="Rejected" checked="@(isRejected)" />
+                            Reject
+                        </label>
+                    </div>
+                    <input type="text" class="form-control form-control-sm" name="Tests[@i].Comment" placeholder="Optional comment" value="@prev?.Comment" />
+                </div>
+            }
+
+            <h2 class="h6 fw-bold mt-4 mb-2">Add tests</h2>
+            <div id="added-tests-container">
+                @for (var j = 0; j < existingAdded.Count; j++)
+                {
+                    var a = existingAdded[j];
+                    <div class="d-flex gap-2 mb-2 added-row">
+                        <select class="form-select form-select-sm" name="AddedTests[@j].MedicalTestId">
+                            @foreach (var mt in Model.AvailableTests)
+                            {
+                                <option value="@mt.Id" selected="@(mt.Id == a.MedicalTestId)">@mt.Name</option>
+                            }
+                        </select>
+                        <input type="text" class="form-control form-control-sm" name="AddedTests[@j].Comment" placeholder="Comment" value="@a.Comment" />
+                    </div>
+                }
+            </div>
+            <div class="d-flex gap-2 mb-3">
+                <select id="add-test-select" class="form-select form-select-sm">
+                    <option value="">— Select test to add —</option>
+                    @foreach (var mt in Model.AvailableTests)
+                    {
+                        <option value="@mt.Id">@mt.Name</option>
+                    }
+                </select>
+                <button type="button" id="add-test-btn" class="btn btn-sm btn-outline-primary">Add</button>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Clinical notes <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="ClinicalNotes" rows="4" required>@(existing?.ClinicalNotes)</textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Health advice / tips <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="HealthAdvice" rows="3" required>@(existing?.HealthAdvice)</textarea>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Save review</button>
+                <a asp-area="Doctor" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const container = document.getElementById('added-tests-container');
+    const select = document.getElementById('add-test-select');
+    const btn = document.getElementById('add-test-btn');
+    const optionsHtml = select.innerHTML;
+    let addIndex = container.querySelectorAll('.added-row').length;
+
+    btn.addEventListener('click', function () {
+        const val = select.value;
+        if (!val) return;
+        const row = document.createElement('div');
+        row.className = 'd-flex gap-2 mb-2 added-row';
+        row.innerHTML = '<select class="form-select form-select-sm" name="AddedTests[' + addIndex + '].MedicalTestId">' + optionsHtml + '</select>' +
+            '<input type="text" class="form-control form-control-sm" name="AddedTests[' + addIndex + '].Comment" placeholder="Comment" />';
+        row.querySelector('select').value = val;
+        container.appendChild(row);
+        addIndex++;
+        select.value = '';
+    });
+})();
+</script>
+}
+

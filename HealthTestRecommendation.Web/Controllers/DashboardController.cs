@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HealthTestRecommendation.Web.Controllers;
 
 [RequireLogin]
+[RequirePatient]
 public class DashboardController : Controller
 {
     private readonly IUserRepository _users;
@@ -34,6 +35,8 @@ public class DashboardController : Controller
     {
         if (HttpContext.Session.IsAdmin())
             return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        if (HttpContext.Session.IsDoctor())
+            return RedirectToAction("Index", "Dashboard", new { area = "Doctor" });
 
         ViewData["Title"] = "Dashboard";
         ViewData["PatientNav"] = "dashboard";
@@ -107,6 +110,8 @@ public class DashboardController : Controller
     {
         if (HttpContext.Session.IsAdmin())
             return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        if (HttpContext.Session.IsDoctor())
+            return RedirectToAction("Index", "Dashboard", new { area = "Doctor" });
 
         ViewData["Title"] = "Test History";
         ViewData["PatientNav"] = "history";
@@ -135,6 +140,8 @@ public class DashboardController : Controller
     {
         if (HttpContext.Session.IsAdmin())
             return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        if (HttpContext.Session.IsDoctor())
+            return RedirectToAction("Index", "Dashboard", new { area = "Doctor" });
 
         ViewData["Title"] = "My Profile";
         ViewData["PatientNav"] = "profile";
@@ -160,6 +167,8 @@ public class DashboardController : Controller
     {
         if (HttpContext.Session.IsAdmin())
             return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        if (HttpContext.Session.IsDoctor())
+            return RedirectToAction("Index", "Dashboard", new { area = "Doctor" });
 
         ViewData["Title"] = "Edit Profile";
         ViewData["PatientNav"] = "profile";
@@ -188,6 +197,8 @@ public class DashboardController : Controller
     {
         if (HttpContext.Session.IsAdmin())
             return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        if (HttpContext.Session.IsDoctor())
+            return RedirectToAction("Index", "Dashboard", new { area = "Doctor" });
 
         ViewData["Title"] = "Edit Profile";
         ViewData["PatientNav"] = "profile";

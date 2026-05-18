@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HealthTestRecommendation.Web.Controllers;
 
 [RequireLogin]
+[RequirePatient]
 public class SymptomController : Controller
 {
     private readonly ISymptomRepository _symptoms;
