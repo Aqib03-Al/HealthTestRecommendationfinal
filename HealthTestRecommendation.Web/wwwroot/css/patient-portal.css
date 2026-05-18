@@ -403,3 +403,27 @@
     font-size: 0.85rem;
     font-weight: 600;
 }
+
+.pp-side-panel--labs {
+    border: 1px solid rgba(29, 78, 216, 0.18);
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+a:hover .pp-side-panel--labs {
+    border-color: rgba(29, 78, 216, 0.45);
+    box-shadow: 0 6px 20px rgba(29, 78, 216, 0.12);
+}
+
+.labs-map {
+    min-height: 420px;
+    height: 55vh;
+    background: #e2e8f0;
+}
+
+.labs-list-item {
+    cursor: pointer;
+}
+
+.labs-list-item:hover {
+    background: #f8fafc;
+}

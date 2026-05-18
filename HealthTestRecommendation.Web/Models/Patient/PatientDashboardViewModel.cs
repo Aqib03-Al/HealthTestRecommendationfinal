@@ -29,7 +29,6 @@ public class PatientDashboardViewModel
     public IReadOnlyList<PatientRecommendationRowVm> RecentRecommendations { get; set; } = Array.Empty<PatientRecommendationRowVm>();
 
     public bool ShowTipsComingSoon { get; set; } = true;
-    public bool ShowMapComingSoon { get; set; } = true;
     public bool ShowNotificationsComingSoon { get; set; } = true;
 }
 

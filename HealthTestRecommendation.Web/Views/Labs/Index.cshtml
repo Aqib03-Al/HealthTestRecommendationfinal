@@ -1,0 +1,208 @@
+@model NearbyLabsPageViewModel
+<div class="pp-topbar mb-3">
+    <div class="pp-welcome">
+        <h1>Nearby labs &amp; clinics</h1>
+        <p class="mb-0 text-muted">Facilities near your location for general reference only — not medical advice. Confirm services before visiting.</p>
+    </div>
+    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-3 align-self-start">Back to dashboard</a>
+</div>
+
+<div class="labs-toolbar card border-0 shadow-sm mb-3">
+    <div class="card-body py-3 d-flex flex-wrap align-items-center gap-2 justify-content-between">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" id="btn-use-location" class="btn btn-primary btn-sm rounded-3">
+                <span class="material-symbols-outlined align-middle" style="font-size:18px;">my_location</span>
+                Use my location
+            </button>
+            <span class="text-muted small fw-semibold align-self-center ms-1 d-none d-sm-inline">Demo</span>
+            @foreach (var city in Model.DemoCities)
+            {
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 labs-demo-city"
+                        title="Load labs near @city.Name (preset)"
+                        data-lat="@city.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                        data-lng="@city.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    @city.Name
+                </button>
+            }
+        </div>
+        <div class="d-flex flex-column align-items-end text-end gap-1">
+            <div id="labs-status" class="small text-muted" role="status">Choose location to load nearby facilities.</div>
+            <div id="labs-center-readout" class="small text-muted font-monospace" aria-live="polite"></div>
+        </div>
+    </div>
+    @if (Model.GeoapifyConfigured)
+    {
+        <div class="card-footer py-2 small text-muted bg-transparent border-top-0 pt-0">Data source: Geoapify (free tier).</div>
+    }
+    else
+    {
+        <div class="card-footer py-2 small text-muted bg-transparent border-top-0 pt-0">Data source: OpenStreetMap via Overpass (no API key). Optional: set <code>NearbyLabs:GeoapifyApiKey</code> for richer results.</div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div id="labs-map" class="labs-map rounded-3 border shadow-sm" role="application" aria-label="Map of nearby labs"></div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h2 class="h6 mb-0 fw-bold">Results <span id="labs-count" class="text-muted fw-normal"></span></h2>
+            </div>
+            <div class="card-body p-0">
+                <ul id="labs-list" class="list-group list-group-flush labs-list" style="max-height: 520px; overflow-y: auto;"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        (function () {
+            const defaults = {
+                lat: @Model.DefaultLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                lng: @Model.DefaultLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                radius: @Model.RadiusMeters
+            };
+
+            const map = L.map('labs-map').setView([defaults.lat, defaults.lng], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(map);
+
+            let userMarker = null;
+            const markers = [];
+            const statusEl = document.getElementById('labs-status');
+            const centerReadout = document.getElementById('labs-center-readout');
+            const listEl = document.getElementById('labs-list');
+            const countEl = document.getElementById('labs-count');
+
+            function setStatus(t) { statusEl.textContent = t; }
+            function formatLatLng(lat, lng) {
+                var ns = lat >= 0 ? 'N' : 'S';
+                var ew = lng >= 0 ? 'E' : 'W';
+                return Math.abs(lat).toFixed(5) + '\u00B0' + ns + ', ' + Math.abs(lng).toFixed(5) + '\u00B0' + ew;
+            }
+            function setCenterReadout(lat, lng) {
+                centerReadout.textContent = 'Search center: ' + formatLatLng(lat, lng) + ' — use Demo buttons if GPS is wrong.';
+            }
+
+            function clearMarkers() {
+                markers.forEach(m => map.removeLayer(m));
+                markers.length = 0;
+            }
+
+            function setUserMarker(lat, lng) {
+                if (userMarker) map.removeLayer(userMarker);
+                userMarker = L.circleMarker([lat, lng], { radius: 10, color: '#1d4ed8', fillColor: '#3b82f6', fillOpacity: 0.9 }).addTo(map);
+                userMarker.bindPopup('Search center').openPopup();
+            }
+
+            function renderLabs(lat, lng, payload) {
+                clearMarkers();
+                listEl.innerHTML = '';
+                let labs = payload.labs || [];
+                const maxKm = (defaults.radius / 1000) * 1.3;
+                labs = labs.filter(lab => lab.distanceKm == null || lab.distanceKm <= maxKm);
+                countEl.textContent = labs.length ? '(' + labs.length + ')' : '';
+
+                map.setView([lat, lng], 12);
+
+                if (!labs.length) {
+                    listEl.innerHTML = '<li class="list-group-item text-muted small">No facilities in this radius. Try a larger radius in config, or check that the blue pin matches your real location (Windows / browser location can be wrong on Wi‑Fi).</li>';
+                    return;
+                }
+
+                const bounds = [];
+                bounds.push([lat, lng]);
+                labs.forEach((lab) => {
+                    const m = L.circleMarker([lab.latitude, lab.longitude], { radius: 7, color: '#b91c1c', fillColor: '#ef4444', fillOpacity: 0.85 });
+                    m.bindPopup('<strong>' + escapeHtml(lab.name) + '</strong><br/>' + escapeHtml(lab.address || '') + '<br/><a target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + lab.latitude + ',' + lab.longitude + '">Open in Google Maps</a>');
+                    m.addTo(map);
+                    markers.push(m);
+                    bounds.push([lab.latitude, lab.longitude]);
+
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item labs-list-item';
+                    li.innerHTML =
+                        '<div class="fw-semibold">' + escapeHtml(lab.name) + '</div>' +
+                        '<div class="small text-muted">' + (lab.distanceKm != null ? lab.distanceKm + ' km — ' : '') + escapeHtml(lab.source || '') + '</div>' +
+                        (lab.address ? '<div class="small mt-1">' + escapeHtml(lab.address) + '</div>' : '') +
+                        '<a class="small d-inline-block mt-2" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + lab.latitude + ',' + lab.longitude + '">Directions</a>';
+                    li.addEventListener('click', () => {
+                        map.setView([lab.latitude, lab.longitude], 15);
+                        m.openPopup();
+                    });
+                    listEl.appendChild(li);
+                });
+
+                if (bounds.length > 1) {
+                    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+                }
+            }
+
+            function escapeHtml(s) {
+                if (!s) return '';
+                return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+
+            async function loadLabs(lat, lng) {
+                setStatus('Loading…');
+                try {
+                    const url = '@Url.Action("Nearby", "Labs")' + '?lat=' + encodeURIComponent(lat) + '&lng=' + encodeURIComponent(lng) + '&radiusMeters=' + encodeURIComponent(defaults.radius);
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        setStatus(err.error || 'Request failed.');
+                        return;
+                    }
+                    const data = await res.json();
+                    if (!data.ok) {
+                        setStatus('Could not load labs.');
+                        return;
+                    }
+                    const useLat = typeof data.searchLat === 'number' ? data.searchLat : lat;
+                    const useLng = typeof data.searchLng === 'number' ? data.searchLng : lng;
+                    setUserMarker(useLat, useLng);
+                    setCenterReadout(useLat, useLng);
+                    renderLabs(useLat, useLng, data);
+                    setStatus(data.sourceNote || 'Done.');
+                } catch {
+                    setStatus('Network error. Check internet and try again.');
+                }
+            }
+
+            document.getElementById('btn-use-location').addEventListener('click', () => {
+                if (!navigator.geolocation) {
+                    setStatus('Geolocation not supported by this browser.');
+                    return;
+                }
+                setStatus('Requesting location permission…');
+                navigator.geolocation.getCurrentPosition(
+                    pos => loadLabs(pos.coords.latitude, pos.coords.longitude),
+                    () => {
+                        setStatus('Location denied. Use Vehari or Multan demo buttons below.');
+                    },
+                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                );
+            });
+
+            document.querySelectorAll('.labs-demo-city').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var la = parseFloat(this.getAttribute('data-lat'));
+                    var lo = parseFloat(this.getAttribute('data-lng'));
+                    if (!isNaN(la) && !isNaN(lo)) loadLabs(la, lo);
+                });
+            });
+
+            map.whenReady(() => map.invalidateSize());
+            window.addEventListener('resize', () => map.invalidateSize());
+        })();
+    </script>
+}

@@ -166,13 +166,15 @@
             }
         </div>
 
-        <div class="pp-side-panel">
-            <h3>Nearby test centers</h3>
-            @if (Model.ShowMapComingSoon)
-            {
-                <p class="small text-muted mb-2"><span class="pp-coming-soon">Coming soon</span> Map &amp; clinic search (e.g. geolocation + provider API).</p>
-                <div class="pp-map-placeholder">Map preview — not connected</div>
-            }
-        </div>
+        <a asp-controller="Labs" asp-action="Index" class="text-decoration-none text-reset d-block">
+            <div class="pp-side-panel pp-side-panel--labs h-100">
+                <h3>Nearby test centers</h3>
+                <p class="small text-muted mb-3">Open an interactive map to see hospitals and clinics near you (OpenStreetMap by default; optional Geoapify key for richer data).</p>
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <span class="btn btn-primary btn-sm rounded-3 fw-semibold">Find nearby labs</span>
+                    <span class="material-symbols-outlined text-primary" aria-hidden="true">map</span>
+                </div>
+            </div>
+        </a>
     </div>
 </div>

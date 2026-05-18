@@ -3,6 +3,7 @@ using HealthTestRecommendation.Core.Interfaces;
 using HealthTestRecommendation.Infrastructure.Data;
 using HealthTestRecommendation.Infrastructure.Repositories;
 using HealthTestRecommendation.Web.Services;
+using HealthTestRecommendation.Web.Services.NearbyLabs;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Infrastructure;
 
@@ -25,6 +26,15 @@ builder.Services.AddScoped<SymptomSubmissionService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ActivityLogService>();
 builder.Services.AddScoped<PatientReportPdfGenerator>();
+
+builder.Services.Configure<NearbyLabsOptions>(builder.Configuration.GetSection("NearbyLabs"));
+builder.Services.AddHttpClient("overpass", c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(35);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("PredictHealth-FYP/1.0 (ASP.NET Core; educational project)");
+});
+builder.Services.AddHttpClient("geoapify", c => { c.Timeout = TimeSpan.FromSeconds(25); });
+builder.Services.AddScoped<INearbyLabsService, NearbyLabsService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
