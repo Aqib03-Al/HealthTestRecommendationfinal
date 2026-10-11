@@ -11,33 +11,45 @@
 <h1 class="auth-welcome-title">Create your account</h1>
 <p class="auth-welcome-sub">Enter your details to register as a patient.</p>
 
-<form asp-action="Register" method="post">
+<form asp-action="Register" method="post" autocomplete="off">
     <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
     <div class="mb-3">
         <label asp-for="Name" class="auth-form-label d-block"></label>
-        <input asp-for="Name" class="auth-input" autocomplete="name" />
-        <span asp-validation-for="Name" class="text-danger small"></span>
+        <input asp-for="Name" class="auth-input" autocomplete="name" maxlength="20"
+               placeholder="Letters only, 3–20 characters" />
+        <span asp-validation-for="Name" class="text-danger small d-block mt-1"></span>
     </div>
     <div class="mb-3">
         <label asp-for="Email" class="auth-form-label d-block"></label>
         <input asp-for="Email" class="auth-input" autocomplete="email" placeholder="Enter your email" />
-        <span asp-validation-for="Email" class="text-danger small"></span>
+        <span asp-validation-for="Email" class="text-danger small d-block mt-1"></span>
     </div>
     <div class="mb-3">
         <label asp-for="Password" class="auth-form-label d-block"></label>
-        <input asp-for="Password" class="auth-input" autocomplete="new-password" />
-        <span asp-validation-for="Password" class="text-danger small"></span>
+        <div class="auth-password-wrap">
+            <input asp-for="Password" class="auth-input auth-password-input" autocomplete="new-password" placeholder="At least 6 characters" />
+            <button type="button" class="auth-password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                <span class="material-symbols-outlined" data-icon>visibility</span>
+            </button>
+        </div>
+        <span asp-validation-for="Password" class="text-danger small d-block mt-1"></span>
     </div>
     <div class="mb-3">
         <label asp-for="ConfirmPassword" class="auth-form-label d-block"></label>
-        <input asp-for="ConfirmPassword" class="auth-input" autocomplete="new-password" />
-        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+        <div class="auth-password-wrap">
+            <input asp-for="ConfirmPassword" class="auth-input auth-password-input" autocomplete="new-password" placeholder="Re-enter password" />
+            <button type="button" class="auth-password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                <span class="material-symbols-outlined" data-icon>visibility</span>
+            </button>
+        </div>
+        <span asp-validation-for="ConfirmPassword" class="text-danger small d-block mt-1"></span>
     </div>
     <div class="row g-3 mb-3">
         <div class="col-md-6">
             <label asp-for="Age" class="auth-form-label d-block"></label>
-            <input asp-for="Age" class="auth-input" />
+            <input asp-for="Age" class="auth-input" type="number" min="1" max="99" placeholder="1–99" />
+            <span asp-validation-for="Age" class="text-danger small d-block mt-1"></span>
         </div>
         <div class="col-md-6">
             <label asp-for="Gender" class="auth-form-label d-block"></label>
@@ -47,11 +59,13 @@
                 <option>Female</option>
                 <option>Other</option>
             </select>
+            <span asp-validation-for="Gender" class="text-danger small d-block mt-1"></span>
         </div>
     </div>
     <div class="mb-4">
         <label asp-for="PreExistingConditions" class="auth-form-label d-block"></label>
         <input asp-for="PreExistingConditions" class="auth-input" placeholder="Optional" />
+        <span asp-validation-for="PreExistingConditions" class="text-danger small d-block mt-1"></span>
     </div>
 
     <button type="submit" class="auth-btn-primary">Create account</button>
@@ -59,4 +73,5 @@
 
 @section Scripts {
     @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script src="~/js/auth-password-toggle.js" asp-append-version="true"></script>
 }

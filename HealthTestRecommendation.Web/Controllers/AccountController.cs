@@ -15,7 +15,13 @@ public class AccountController : Controller
     public AccountController(IUserRepository users, AuthService auth, ActivityLogService activityLog) { _users = users; _auth = auth; _activityLog = activityLog; }
 
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null) { ViewData["ReturnUrl"] = returnUrl; return View(new LoginViewModel()); }
+    public IActionResult Login(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        // Always start with empty fields — do not prepopulate email/password.
+        ModelState.Clear();
+        return View(new LoginViewModel { Email = string.Empty, Password = string.Empty });
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null, CancellationToken ct = default)

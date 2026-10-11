@@ -280,6 +280,46 @@
     outline: none;
 }
 
+.auth-password-wrap {
+    position: relative;
+}
+
+.auth-password-wrap .auth-password-input {
+    padding-right: 2.75rem;
+}
+
+.auth-password-toggle {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #6b7280;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+}
+
+.auth-password-toggle:hover {
+    color: var(--auth-blue);
+    background: rgba(13, 91, 220, 0.08);
+}
+
+.auth-password-toggle .material-symbols-outlined {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.field-validation-error {
+    display: block;
+}
+
 .auth-btn-primary {
     width: 100%;
     border: none;

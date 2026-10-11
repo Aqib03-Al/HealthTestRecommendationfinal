@@ -6,18 +6,42 @@ namespace HealthTestRecommendation.Web.Models.Account
 {
     public class LoginViewModel
     {
-        [Required, EmailAddress, Display(Name = "Email or username")]
+        [Required(ErrorMessage = "Email is required."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [Display(Name = "Email or username")]
         public string Email { get; set; } = string.Empty;
-        [Required, DataType(DataType.Password)] public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required.")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
     }
 
     public class RegisterViewModel
     {
-        [Required, StringLength(200)] public string Name { get; set; } = string.Empty;
-        [Required, EmailAddress] public string Email { get; set; } = string.Empty;
-        [Required, StringLength(100, MinimumLength = 6), DataType(DataType.Password)] public string Password { get; set; } = string.Empty;
-        [DataType(DataType.Password), Compare(nameof(Password))] public string ConfirmPassword { get; set; } = string.Empty;
-        [Range(1, 120)] public int? Age { get; set; }
+        [Required(ErrorMessage = "Name is required.")]
+        [StringLength(20, MinimumLength = 3, ErrorMessage = "Name must be between 3 and 20 characters.")]
+        [RegularExpression(@"^[A-Za-z]+(?: [A-Za-z]+)*$",
+            ErrorMessage = "Name may only contain letters and spaces (no numbers or special characters).")]
+        [Display(Name = "Full name")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email is required."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required.")]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters.")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please confirm your password.")]
+        [DataType(DataType.Password)]
+        [Compare(nameof(Password), ErrorMessage = "Password and confirm password do not match.")]
+        [Display(Name = "Confirm password")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Age is required.")]
+        [Range(1, 99, ErrorMessage = "Age must be greater than 0 and less than 100.")]
+        public int? Age { get; set; }
+
         [StringLength(50)] public string? Gender { get; set; }
         [StringLength(2000)] public string? PreExistingConditions { get; set; }
     }
