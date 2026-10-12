@@ -63,9 +63,9 @@ public class AccountController : Controller
             Age = model.Age, Gender = model.Gender, PreExistingConditions = model.PreExistingConditions, Role = UserRole.Patient
         };
         await _users.AddAsync(user, ct);
-        HttpContext.Session.SetCurrentUser(user);
         await _activityLog.LogUserAsync(user.Id, "Register", details: "New patient account created", ct: ct);
-        return RedirectToAction("Index", "Dashboard");
+        TempData["Success"] = "Account created successfully. Please sign in.";
+        return RedirectToAction(nameof(Login));
     }
 
     [HttpPost, ValidateAntiForgeryToken]

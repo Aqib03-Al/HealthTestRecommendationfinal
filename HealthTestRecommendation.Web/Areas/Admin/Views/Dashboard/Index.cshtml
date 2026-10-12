@@ -6,33 +6,10 @@
 }
 <div class="adm-toolbar">
     <h1 class="adm-toolbar-title">Dashboard Overview</h1>
-    <div class="adm-toolbar-actions flex-grow-1 justify-content-lg-end align-items-center flex-wrap">
-        @if (Model.SearchAndFiltersComingSoon)
-        {
-            <div class="adm-search disabled">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                <input type="search" placeholder="Search data points..." disabled aria-disabled="true" />
-            </div>
-            <span class="adm-coming-soon">Coming soon</span>
-        }
-        else
-        {
-            <div class="adm-search">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                <input type="search" placeholder="Search data points..." autocomplete="off" />
-            </div>
-        }
-        <button type="button" class="adm-icon-btn" aria-label="Notifications" title="Coming soon">
-            <span class="material-symbols-outlined">notifications</span>
-        </button>
-        <button type="button" class="adm-icon-btn" aria-label="Help" title="Coming soon">
-            <span class="material-symbols-outlined">help</span>
-        </button>
-    </div>
 </div>
 
 <div class="row g-3 g-xl-4 mb-4">
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="adm-stat-card">
             <div class="adm-stat-label">Total Patients</div>
             <div class="adm-stat-top">
@@ -44,7 +21,7 @@
             <div class="adm-stat-trend adm-stat-trend-muted">@Model.PatientTrendLabel</div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="adm-stat-card">
             <div class="adm-stat-label">Total Tests Conducted</div>
             <div class="adm-stat-top">
@@ -57,7 +34,7 @@
             <div class="adm-muted-foot mt-1">Each row = one recommended test saved after analysis.</div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="adm-stat-card">
             <div class="adm-stat-label">System Status</div>
             <div class="adm-stat-top align-items-center">
@@ -69,26 +46,6 @@
                     <span class="material-symbols-outlined">verified_user</span>
                 </div>
             </div>
-            <div class="adm-stat-sub">@Model.SystemUptimeLabel</div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="adm-stat-card">
-            <div class="adm-stat-label">Pending Rule Updates</div>
-            <div class="adm-stat-top">
-                <div class="adm-stat-value">@Model.PendingRuleFormatted</div>
-                <div class="adm-stat-icon adm-stat-icon-orange">
-                    <span class="material-symbols-outlined">pending_actions</span>
-                </div>
-            </div>
-            @if (Model.HasPendingInactiveRules)
-            {
-                <div class="adm-action-required">Inactive severity rules — review or re-activate.</div>
-            }
-            else
-            {
-                <div class="adm-muted-foot">No inactive rules right now.</div>
-            }
         </div>
     </div>
 </div>
@@ -100,14 +57,7 @@
                 <div>
                     <h2 class="adm-card-title">Weekly Analysis Trends</h2>
                     <p class="adm-card-sub mb-0">Recommended tests generated per day (current week, UTC).</p>
-                    @if (Model.WeeklyRangeFilterComingSoon)
-                    {
-                        <span class="adm-coming-soon mt-2 d-inline-flex">Date range filter — coming soon</span>
-                    }
                 </div>
-                <select class="adm-select-mini" aria-label="Date range" disabled title="Coming soon">
-                    <option>Last 7 Days</option>
-                </select>
             </div>
             <div class="adm-chart-wrap">
                 <canvas id="admWeeklyChart" aria-label="Weekly recommendations chart"></canvas>
@@ -185,14 +135,9 @@
     else
     {
         <div class="adm-empty-panel mb-0">
-            <strong>Coming soon</strong> — unified audit feed. When admin actions and system events are logged to the database, they will appear here automatically.
+            No system activity recorded yet.
         </div>
     }
-</div>
-
-<div class="mt-4 d-flex flex-wrap gap-2">
-    <a asp-area="Admin" asp-controller="Symptoms" asp-action="Index" class="btn btn-primary">Manage Symptoms</a>
-    <a asp-area="Admin" asp-controller="MedicalTests" asp-action="Index" class="btn btn-outline-primary">Manage Tests</a>
 </div>
 
 @section Scripts {

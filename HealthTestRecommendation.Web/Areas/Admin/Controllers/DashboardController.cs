@@ -81,10 +81,6 @@ public class DashboardController : Controller
             HasActivityFeed = activities.Count > 0,
             PatientTrendLabel = await BuildPatientTrendLabelAsync(ct),
             TestsTrendLabel = await BuildTestsTrendLabelAsync(ct),
-            SystemUptimeLabel = "Coming soon — live uptime & health checks are not wired yet.",
-            SearchAndFiltersComingSoon = true,
-            SystemTelemetryComingSoon = true,
-            WeeklyRangeFilterComingSoon = true,
         };
 
         return View(model);

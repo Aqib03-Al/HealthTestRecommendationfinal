@@ -262,6 +262,19 @@
     background: #fff;
 }
 
+.pp-dash-recs > .pp-rec-card:last-child {
+    margin-bottom: 0;
+}
+
+@media (min-width: 992px) {
+    .pp-dash-recs {
+        max-height: calc(100vh - 340px);
+        min-height: 220px;
+        overflow-y: auto;
+        padding-right: 0.35rem;
+    }
+}
+
 .pp-rec-head {
     display: flex;
     flex-wrap: wrap;

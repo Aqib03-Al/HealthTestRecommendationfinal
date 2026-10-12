@@ -11,7 +11,6 @@ public class AdminDashboardViewModel
     public string TestsTrendLabel { get; set; } = "";
 
     public string SystemStatusText { get; set; } = "Online";
-    public string SystemUptimeLabel { get; set; } = "";
 
     public int PendingRuleUpdates { get; set; }
     public string PendingRuleFormatted => PendingRuleUpdates < 10 ? PendingRuleUpdates.ToString("D2") : PendingRuleUpdates.ToString();
@@ -25,10 +24,6 @@ public class AdminDashboardViewModel
 
     public IReadOnlyList<AdminActivityRow> RecentActivity { get; set; } = Array.Empty<AdminActivityRow>();
     public bool HasActivityFeed { get; set; }
-
-    public bool SearchAndFiltersComingSoon { get; set; } = true;
-    public bool SystemTelemetryComingSoon { get; set; } = true;
-    public bool WeeklyRangeFilterComingSoon { get; set; } = true;
 }
 
 public class AdminTopTestRow

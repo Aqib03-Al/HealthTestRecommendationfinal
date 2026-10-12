@@ -126,7 +126,7 @@ public class AccountControllerTests
     }
 
     [Fact]
-    public async Task Register_with_valid_new_user_redirects_to_dashboard()
+    public async Task Register_with_valid_new_user_redirects_to_login_without_signing_in()
     {
         _users.Setup(r => r.GetByEmailAsync("new.user@example.com", It.IsAny<CancellationToken>()))
             .ReturnsAsync((User?)null);
@@ -149,8 +149,9 @@ public class AccountControllerTests
         var result = await _controller.Register(model);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
-        Assert.Equal("Index", redirect.ActionName);
-        Assert.Equal("Dashboard", redirect.ControllerName);
+        Assert.Equal(nameof(AccountController.Login), redirect.ActionName);
+        Assert.Null(redirect.ControllerName);
+        Assert.Null(_controller.HttpContext.Session.GetInt32("UserId"));
         _users.Verify(r => r.AddAsync(It.Is<User>(u =>
             u.Email == "new.user@example.com" &&
             u.Name == "New User" &&

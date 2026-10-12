@@ -12,15 +12,11 @@
         }
     </div>
     <div class="d-flex align-items-center gap-2">
-        @if (Model.ShowNotificationsComingSoon)
-        {
-            <button type="button" class="pp-icon-btn" title="Coming soon" aria-label="Notifications"><span class="material-symbols-outlined">notifications</span></button>
-        }
         <img src="@Model.AvatarUrl" width="42" height="42" class="rounded-circle border" alt="" />
     </div>
 </div>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-3">
     <div class="col-md-6 col-xl-3">
         <div class="pp-card">
             <div class="pp-card-label">Last assessment</div>
@@ -82,12 +78,13 @@
     </div>
 </div>
 
-<div class="row g-4">
+<div class="row g-3">
     <div class="col-lg-8">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h2 class="h5 fw-bold mb-0">Recent recommendations</h2>
             <a asp-controller="Dashboard" asp-action="History" class="small fw-semibold text-decoration-none" style="color:var(--pp-primary);">View all history</a>
         </div>
+        <div class="pp-dash-recs">
         @if (Model.RecentRecommendations.Count > 0)
         {
             @foreach (var r in Model.RecentRecommendations)
@@ -114,50 +111,9 @@
                 No recommendations yet. Complete a <a asp-controller="Symptom" asp-action="Index">symptom analysis</a> to see suggested tests here.
             </div>
         }
+        </div>
     </div>
     <div class="col-lg-4">
-        <div class="pp-side-panel">
-            <h3>Severity assessment</h3>
-            @if (Model.CurrentSeverity.HasValue)
-            {
-                <div class="pp-severity-pill">Current: @Model.SeverityLabelUpper</div>
-                <div class="d-flex justify-content-between align-items-baseline">
-                    <span class="fs-3 fw-bold">@Model.SeverityScorePercent%</span>
-                    <span class="small text-muted">UI scale from engine level</span>
-                </div>
-                <div class="pp-meter" aria-hidden="true">
-                    <span class="pp-meter-thumb" style="left:@(Model.SeverityScorePercent)%"></span>
-                </div>
-                <div class="pp-meter-labels"><span>Mild</span><span>Moderate</span><span>Severe</span></div>
-                @if (Model.HasSeverityTrend && Model.SeverityTrendDeltaPercent.HasValue)
-                {
-                    <p class="small mb-0 mt-2">
-                        Your severity score
-                        @if (Model.SeverityTrendDeltaPercent.Value == 0)
-                        {
-                            <span>is unchanged since your last completed visit.</span>
-                        }
-                        else if (Model.SeverityTrendIsIncrease)
-                        {
-                            <span>has <span class="text-danger fw-bold">increased by @Model.SeverityTrendDeltaPercent.Value%</span> since your last completed visit.</span>
-                        }
-                        else
-                        {
-                            <span>has <span class="text-success fw-bold">decreased by @Model.SeverityTrendDeltaPercent.Value%</span> since your last completed visit.</span>
-                        }
-                    </p>
-                }
-                else
-                {
-                    <p class="small text-muted mb-0 mt-2">Complete a second analysis to unlock visit-to-visit comparison.</p>
-                }
-            }
-            else
-            {
-                <p class="text-muted small mb-0">No severity data yet.</p>
-            }
-        </div>
-
         @if (Model.LatestSubmittedSessionId.HasValue)
         {
             <div class="pp-side-panel mb-3">
@@ -169,14 +125,6 @@
                 </a>
             </div>
         }
-
-        <div class="pp-side-panel">
-            <h3>Quick health tips</h3>
-            @if (Model.ShowTipsComingSoon)
-            {
-                <p class="text-muted small mb-0"><span class="pp-coming-soon">Coming soon</span> Personalized tips will use your profile and recent analyses.</p>
-            }
-        </div>
 
         <a asp-controller="Labs" asp-action="Index" class="text-decoration-none text-reset d-block">
             <div class="pp-side-panel pp-side-panel--labs h-100">

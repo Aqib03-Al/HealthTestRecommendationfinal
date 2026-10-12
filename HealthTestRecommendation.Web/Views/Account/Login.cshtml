@@ -10,22 +10,19 @@
 <h1 class="auth-welcome-title">Welcome Back</h1>
 <p class="auth-welcome-sub">Please enter your details to sign in.</p>
 
-<form asp-action="Login" method="post" asp-route-returnUrl="@ViewData["ReturnUrl"]" autocomplete="off">
+<form asp-action="Login" method="post" asp-route-returnUrl="@ViewData["ReturnUrl"]" autocomplete="on">
     <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
     <div class="mb-3">
         <label asp-for="Email" class="auth-form-label d-block"></label>
-        <input asp-for="Email" class="auth-input" autocomplete="off" placeholder="Enter your email" />
+        <input asp-for="Email" class="auth-input" autocomplete="username" placeholder="Enter your email" />
         <span asp-validation-for="Email" class="text-danger small d-block mt-1"></span>
     </div>
 
     <div class="mb-4">
-        <div class="auth-label-row">
-            <label asp-for="Password" class="auth-form-label mb-0">Password</label>
-            <span class="auth-forgot" title="Coming soon" role="note">Forgot password?</span>
-        </div>
+        <label asp-for="Password" class="auth-form-label d-block">Password</label>
         <div class="auth-password-wrap">
-            <input asp-for="Password" class="auth-input auth-password-input" autocomplete="new-password" placeholder="Enter your password" />
+            <input asp-for="Password" class="auth-input auth-password-input" autocomplete="current-password" placeholder="Enter your password" />
             <button type="button" class="auth-password-toggle" data-password-toggle aria-label="Show password" title="Show password">
                 <span class="material-symbols-outlined" data-icon>visibility</span>
             </button>

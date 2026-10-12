@@ -27,9 +27,6 @@ public class PatientDashboardViewModel
     public bool SeverityTrendIsIncrease { get; set; }
 
     public IReadOnlyList<PatientRecommendationRowVm> RecentRecommendations { get; set; } = Array.Empty<PatientRecommendationRowVm>();
-
-    public bool ShowTipsComingSoon { get; set; } = true;
-    public bool ShowNotificationsComingSoon { get; set; } = true;
 }
 
 public class PatientRecommendationRowVm

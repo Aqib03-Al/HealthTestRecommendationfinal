@@ -1,0 +1,154 @@
+/* Responsive off-canvas sidebar shared by patient, admin and doctor portals */
+.app-mobile-bar,
+.app-sidebar-close,
+.app-sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    .app-mobile-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        position: sticky;
+        top: 0;
+        z-index: 1030;
+        padding: 0.6rem 1rem;
+        background: #fff;
+        border-bottom: 1px solid #e2e8f0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .app-mobile-toggle {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        color: #0f172a;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    .app-mobile-toggle .material-symbols-outlined {
+        font-size: 24px;
+    }
+
+    .app-mobile-title {
+        font-weight: 800;
+        font-size: 1rem;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+
+    .app-mobile-sub {
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+
+    .pp-sidebar,
+    .adm-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(280px, 85vw);
+        height: 100%;
+        z-index: 1045;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    body.sidebar-open .pp-sidebar,
+    body.sidebar-open .adm-sidebar {
+        transform: translateX(0);
+        box-shadow: 0 10px 40px rgba(15, 23, 42, 0.25);
+    }
+
+    .app-sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1040;
+        background: rgba(15, 23, 42, 0.45);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    body.sidebar-open .app-sidebar-backdrop {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    body.sidebar-open {
+        overflow: hidden;
+    }
+
+    .app-sidebar-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        top: 0.9rem;
+        right: 0.75rem;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        color: #475569;
+        cursor: pointer;
+    }
+
+    .pp-sidebar-brand,
+    .adm-sidebar-brand {
+        padding-right: 3.5rem;
+    }
+
+    .pp-main,
+    .adm-content {
+        padding: 1rem 1rem 2rem;
+    }
+
+    .pp-topbar,
+    .adm-toolbar {
+        margin-bottom: 1rem;
+    }
+
+    .pp-welcome h1,
+    .adm-toolbar-title {
+        font-size: 1.3rem;
+    }
+
+    .adm-toolbar-actions {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .adm-search {
+        min-width: 0;
+        max-width: none;
+        flex: 1 1 100%;
+    }
+
+    .adm-stat-value {
+        font-size: 1.5rem;
+    }
+
+    .adm-chart-wrap {
+        height: 220px;
+    }
+
+    .labs-map {
+        min-height: 300px;
+        height: 50vh;
+    }
+}
