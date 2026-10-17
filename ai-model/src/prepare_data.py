@@ -21,12 +21,14 @@ from src.config import (
     DATASET_CSV,
     DISEASE_PROFILE_CSV,
     DISEASES_LIST_PATH,
-    DROP_SYMPTOM_PROB,
     DURATION_ACUTE_RANGE,
     DURATION_CHRONIC_RANGE,
     FEATURE_LIST_PATH,
     GENDER_MOSTLY_PROB,
     INTENSITY_RANGE_BY_SEVERITY,
+    KEEP_SYMPTOM_MAX,
+    KEEP_SYMPTOM_MIN,
+    MIN_SYMPTOMS,
     PROCESSED_DIR,
     RANDOM_STATE,
     SEVERITY_AGE_OLD_MIN,
@@ -378,24 +380,34 @@ def _one_hot_symptom_vector(
     }
 
 
-def _maybe_drop_one_symptom(
+def _keep_symptom_subset(
     symptom_flags: dict[str, int],
     rng: np.random.Generator,
+    *,
+    keep_all: bool,
 ) -> dict[str, int]:
     """
-    With DROP_SYMPTOM_PROB, set one random present symptom to 0.
-    Always keep at least 2 symptoms present.
+    Copy 1 keeps all present symptoms.
+    Other copies keep a random KEEP_SYMPTOM_MIN..KEEP_SYMPTOM_MAX fraction
+    (at least MIN_SYMPTOMS, or all if the row has fewer).
     """
-    updated_flags = dict(symptom_flags)
-    if rng.random() >= DROP_SYMPTOM_PROB:
+    updated_flags = {name: 0 for name in symptom_flags}
+    present_names = [name for name, flag in symptom_flags.items() if flag == 1]
+    if not present_names:
         return updated_flags
 
-    present_names = [name for name, flag in updated_flags.items() if flag == 1]
-    if len(present_names) <= 2:
+    if keep_all or len(present_names) <= MIN_SYMPTOMS:
+        for name in present_names:
+            updated_flags[name] = 1
         return updated_flags
 
-    dropped_name = present_names[int(rng.integers(0, len(present_names)))]
-    updated_flags[dropped_name] = 0
+    keep_fraction = float(rng.uniform(KEEP_SYMPTOM_MIN, KEEP_SYMPTOM_MAX))
+    keep_count = int(round(keep_fraction * len(present_names)))
+    keep_count = max(MIN_SYMPTOMS, min(len(present_names), keep_count))
+
+    chosen = rng.choice(present_names, size=keep_count, replace=False)
+    for name in chosen:
+        updated_flags[str(name)] = 1
     return updated_flags
 
 
@@ -532,8 +544,13 @@ def build_training_data() -> pd.DataFrame:
             clean_row, symptom_list, text_symptom_columns
         )
 
-        for _copy_index in range(AUGMENT_COPIES):
-            symptom_flags = _maybe_drop_one_symptom(base_symptom_flags, rng)
+        for copy_index in range(AUGMENT_COPIES):
+            # copy 0 keeps ALL symptoms; others keep a random 40-80% subset
+            symptom_flags = _keep_symptom_subset(
+                base_symptom_flags,
+                rng,
+                keep_all=(copy_index == 0),
+            )
 
             age = int(rng.integers(age_min, age_max + 1))
             gender = _sample_gender(gender_rule, rng)
@@ -545,6 +562,7 @@ def build_training_data() -> pd.DataFrame:
             has_hypertension = int(rng.random() < CONDITION_PROB)
             has_asthma = int(rng.random() < CONDITION_PROB)
 
+            # Severity AFTER symptoms are reduced
             weight_sum = _symptom_weight_sum(symptom_flags, weight_map)
             severity_label = _compute_severity_label(
                 base_severity=base_severity,

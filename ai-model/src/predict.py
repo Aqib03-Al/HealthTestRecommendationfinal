@@ -34,6 +34,23 @@ _bundle_cache: dict[str, Any] | None = None
 _test_catalogue_cache: dict[str, str] | None = None
 
 
+def _py(value: Any) -> Any:
+    """Convert numpy / nested values to plain Python types."""
+    if isinstance(value, dict):
+        return {str(k): _py(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_py(v) for v in value]
+    if isinstance(value, (np.bool_,)):
+        return bool(value)
+    if isinstance(value, (np.integer,)):
+        return int(value)
+    if isinstance(value, (np.floating,)):
+        return float(value)
+    if isinstance(value, np.ndarray):
+        return _py(value.tolist())
+    return value
+
+
 def load_model(model_path=BEST_MODEL_PATH, *, force_reload: bool = False) -> dict[str, Any]:
     """Load and cache the saved model bundle."""
     global _bundle_cache
@@ -78,11 +95,16 @@ def _load_test_display_names() -> dict[str, str]:
     return mapping
 
 
+def _normalize_symptom_token(raw_name: Any) -> str:
+    text = str(raw_name).strip().lower().replace(" ", "_")
+    while "__" in text:
+        text = text.replace("__", "_")
+    return text
+
+
 def _to_is_female(value: Any) -> int:
-    """Normalize gender-like input to is_female (1=Female, 0=Male)."""
+    """Normalize gender-like text to is_female (1=Female, 0=Male)."""
     if isinstance(value, (int, float, np.integer, np.floating)):
-        # Ambiguous numeric: treat as is_female if 0/1 from is_female key,
-        # or as training gender (1=Male) when coming from gender — handled by caller.
         return int(value)
 
     text = str(value).strip().lower()
@@ -112,7 +134,6 @@ def _encode_gender_features(
         raise ValueError("Missing required field: gender (or is_female)")
 
     raw = payload["gender"]
-    # Numeric gender follows training convention (1=Male, 0=Female)
     if isinstance(raw, (int, float, np.integer, np.floating)):
         gender_male = int(raw)
         if has_gender:
@@ -125,8 +146,26 @@ def _encode_gender_features(
     return {"is_female": float(is_female)}
 
 
-def _symptom_flags(payload: dict[str, Any], feature_list: list[str]) -> dict[str, float]:
-    """Build 0/1 flags for symptom features from list or dict."""
+def _collect_requested_symptoms(payload: dict[str, Any]) -> list[str]:
+    """All symptom tokens the caller mentioned (may include unknowns)."""
+    requested: list[str] = []
+    raw_symptoms = payload.get("symptoms", [])
+    if isinstance(raw_symptoms, dict):
+        for name, value in raw_symptoms.items():
+            if int(value):
+                requested.append(_normalize_symptom_token(name))
+    elif isinstance(raw_symptoms, (list, tuple, set)):
+        for name in raw_symptoms:
+            requested.append(_normalize_symptom_token(name))
+    elif raw_symptoms is not None:
+        raise ValueError("payload['symptoms'] must be a list or dict")
+    return requested
+
+
+def _symptom_flags(
+    payload: dict[str, Any], feature_list: list[str]
+) -> tuple[dict[str, float], list[str]]:
+    """Build 0/1 flags and list of unknown symptom names."""
     non_symptom = {
         "age",
         "gender",
@@ -140,35 +179,30 @@ def _symptom_flags(payload: dict[str, Any], feature_list: list[str]) -> dict[str
         "symptoms",
     }
     symptom_features = [name for name in feature_list if name not in non_symptom]
+    known = set(symptom_features)
     flags = {name: 0.0 for name in symptom_features}
 
-    raw_symptoms = payload.get("symptoms", [])
-    if isinstance(raw_symptoms, dict):
-        for name, value in raw_symptoms.items():
-            key = str(name).strip().lower().replace(" ", "_")
-            if key in flags:
-                flags[key] = float(int(value))
-    elif isinstance(raw_symptoms, (list, tuple, set)):
-        for name in raw_symptoms:
-            key = str(name).strip().lower().replace(" ", "_")
-            if key in flags:
-                flags[key] = 1.0
-    else:
-        raise ValueError("payload['symptoms'] must be a list or dict")
+    requested = _collect_requested_symptoms(payload)
+    unknown = sorted({name for name in requested if name and name not in known})
+
+    for name in requested:
+        if name in flags:
+            flags[name] = 1.0
 
     for name in symptom_features:
         if name in payload:
             flags[name] = float(int(payload[name]))
 
-    return flags
+    return flags, unknown
 
 
 def build_feature_vector(
     payload: dict[str, Any], feature_list: list[str]
-) -> np.ndarray:
-    """Convert a user payload into a 1 x n_features numpy array."""
+) -> tuple[np.ndarray, list[str]]:
+    """Convert a user payload into a 1 x n_features array + unknown symptoms."""
     values: dict[str, float] = {name: 0.0 for name in feature_list}
-    values.update(_symptom_flags(payload, feature_list))
+    flags, unknown = _symptom_flags(payload, feature_list)
+    values.update(flags)
 
     for key in _DEMOGRAPHIC_KEYS:
         if key in feature_list:
@@ -177,10 +211,13 @@ def build_feature_vector(
             values[key] = float(payload[key])
 
     values.update(_encode_gender_features(payload, feature_list))
-    return np.array([[values[name] for name in feature_list]], dtype=float)
+    x_row = np.array([[values[name] for name in feature_list]], dtype=float)
+    return x_row, unknown
 
 
-def _severity_confidence(severity_model, x_row: np.ndarray, label: str) -> tuple[float, dict[str, float]]:
+def _severity_confidence(
+    severity_model, x_row: np.ndarray, label: str
+) -> tuple[float, dict[str, float]]:
     """Return (confidence for predicted label, all class probabilities)."""
     if not hasattr(severity_model, "predict_proba"):
         return 1.0, {label: 1.0}
@@ -193,7 +230,9 @@ def _severity_confidence(severity_model, x_row: np.ndarray, label: str) -> tuple
     return float(proba_map.get(label, 0.0)), proba_map
 
 
-def _test_confidences(tests_model, x_row: np.ndarray, test_list: list[str]) -> list[float]:
+def _test_confidences(
+    tests_model, x_row: np.ndarray, test_list: list[str]
+) -> list[float]:
     """Positive-class probability per test column."""
     if not hasattr(tests_model, "predict_proba"):
         preds = tests_model.predict(x_row)[0]
@@ -202,81 +241,112 @@ def _test_confidences(tests_model, x_row: np.ndarray, test_list: list[str]) -> l
     proba_output = tests_model.predict_proba(x_row)
     confidences: list[float] = []
 
-    # Multi-output / MultiOutputClassifier: list of (n_samples, n_classes) arrays
     if isinstance(proba_output, list):
         for class_proba in proba_output:
             row = class_proba[0]
             if len(row) == 1:
-                # Only one class seen in training for that label
                 confidences.append(float(row[0]))
             else:
-                # class order is usually [0, 1]
                 confidences.append(float(row[-1]))
+        if len(confidences) != len(test_list):
+            raise ValueError(
+                f"Expected {len(test_list)} test probs, got {len(confidences)}"
+            )
         return confidences
 
-    # Single multi-label matrix (rare)
     row = proba_output[0]
     if len(row) == len(test_list):
         return [float(v) for v in row]
     raise ValueError("Unexpected predict_proba shape from tests_model")
 
 
+def _resolve_threshold(
+    bundle: dict[str, Any], override: float | None
+) -> float:
+    if override is not None:
+        return float(override)
+    if "test_threshold" in bundle:
+        return float(bundle["test_threshold"])
+    return float(TEST_CONFIDENCE_MIN)
+
+
 def predict(
     payload: dict[str, Any],
     *,
     model_path=BEST_MODEL_PATH,
-    min_test_confidence: float = TEST_CONFIDENCE_MIN,
+    min_test_confidence: float | None = None,
+    force_reload: bool = False,
 ) -> dict[str, Any]:
     """
     Predict severity and recommended tests for one patient payload.
 
-    Returns dict with severity, confidence, probabilities, and tests list.
+    Returns plain-Python dict with severity, tests, top_tests, warnings.
     """
-    bundle = load_model(model_path)
+    bundle = load_model(model_path, force_reload=force_reload)
     feature_list: list[str] = list(bundle["feature_list"])
     test_list: list[str] = list(bundle["test_list"])
     severity_model = bundle["severity_model"]
     tests_model = bundle["tests_model"]
     display_names = _load_test_display_names()
+    threshold = _resolve_threshold(bundle, min_test_confidence)
 
-    x_row = build_feature_vector(payload, feature_list)
+    x_row, unknown_symptoms = build_feature_vector(payload, feature_list)
 
     severity_label = str(severity_model.predict(x_row)[0])
     severity_conf, severity_proba = _severity_confidence(
         severity_model, x_row, severity_label
     )
 
-    test_pred = tests_model.predict(x_row)[0]
     test_conf = _test_confidences(tests_model, x_row, test_list)
 
-    recommended: list[dict[str, Any]] = []
+    all_tests: list[dict[str, Any]] = []
     for index, column_name in enumerate(test_list):
         confidence = float(test_conf[index])
-        predicted_positive = int(test_pred[index]) == 1
-        if predicted_positive or confidence >= min_test_confidence:
-            recommended.append(
-                {
-                    "test": display_names.get(
-                        column_name, column_name.removeprefix("test_").replace("_", " ")
-                    ),
-                    "column": column_name,
-                    "confidence": round(confidence, 4),
-                    "predicted": predicted_positive,
-                }
-            )
+        display = display_names.get(
+            column_name, column_name.removeprefix("test_").replace("_", " ")
+        )
+        all_tests.append(
+            {
+                "test": display,
+                "column": column_name,
+                "confidence": round(confidence, 4),
+                "probability": round(confidence, 4),
+                "predicted": bool(confidence >= threshold),
+            }
+        )
 
-    recommended.sort(key=lambda item: item["confidence"], reverse=True)
+    all_tests.sort(key=lambda item: item["confidence"], reverse=True)
+    recommended = [item for item in all_tests if item["confidence"] >= threshold]
+    top_tests = [
+        {
+            "test": item["test"],
+            "column": item["column"],
+            "probability": item["probability"],
+        }
+        for item in all_tests[:5]
+    ]
 
-    return {
+    warnings: list[str] = []
+    if unknown_symptoms:
+        warnings.append(
+            "Unknown symptoms ignored: " + ", ".join(unknown_symptoms)
+        )
+
+    result = {
         "severity": severity_label,
-        "severity_confidence": round(severity_conf, 4),
+        "severity_confidence": round(float(severity_conf), 4),
         "severity_probabilities": {
-            key: round(value, 4) for key, value in severity_proba.items()
+            str(key): round(float(value), 4)
+            for key, value in severity_proba.items()
         },
         "recommended_tests": recommended,
-        "model_name": bundle["model_name"],
-        "version": bundle["version"],
+        "top_tests": top_tests,
+        "warnings": warnings,
+        "test_threshold": float(threshold),
+        "model_name": str(bundle["model_name"]),
+        "version": str(bundle["version"]),
     }
+    return _py(result)
 
 
 def _print_result(title: str, result: dict[str, Any]) -> None:
@@ -285,37 +355,45 @@ def _print_result(title: str, result: dict[str, Any]) -> None:
     print("=" * 60)
     print(f"Severity:     {result['severity']}  ({result['severity_confidence']:.2%})")
     print(f"Probabilities:{result['severity_probabilities']}")
+    print(f"Threshold:    {result['test_threshold']}")
     print(f"Model:        {result['model_name']} ({result['version']})")
-    print(f"Tests ({len(result['recommended_tests'])}):")
+    if result["warnings"]:
+        print("Warnings:")
+        for warning in result["warnings"]:
+            print(f"  - {warning}")
+    print(f"Recommended ({len(result['recommended_tests'])}):")
     for item in result["recommended_tests"]:
-        flag = "Y" if item["predicted"] else "~"
-        print(f"  [{flag}] {item['test']:<35}  conf={item['confidence']:.3f}")
+        print(f"  - {item['test']:<35}  conf={item['confidence']:.3f}")
+    print("Top 5 tests:")
+    for item in result["top_tests"]:
+        print(f"  - {item['test']:<35}  p={item['probability']:.3f}")
 
 
 def demo() -> None:
     """Run a few hard-coded example predictions (smoke test)."""
     examples = [
         (
-            "Example A — high fever / HIV-like profile",
+            "Example A - dengue-like (5 symptoms)",
             {
                 "symptoms": [
                     "high_fever",
-                    "muscle_wasting",
-                    "patches_in_throat",
-                    "extra_marital_contacts",
+                    "headache",
+                    "joint_pain",
+                    "pain_behind_the_eyes",
+                    "skin_rash",
                 ],
-                "age": 28,
-                "gender": "Female",
-                "duration_days": 180,
-                "intensity": 9,
-                "frequency": 0,
+                "age": 25,
+                "gender": "Male",
+                "duration_days": 4,
+                "intensity": 8,
+                "frequency": 1,
                 "has_diabetes": 0,
                 "has_hypertension": 0,
                 "has_asthma": 0,
             },
         ),
         (
-            "Example B — mild short cough",
+            "Example B - mild short cough",
             {
                 "symptoms": ["cough", "continuous_sneezing"],
                 "age": 22,
@@ -329,7 +407,7 @@ def demo() -> None:
             },
         ),
         (
-            "Example C — chest pain / cardiac-like",
+            "Example C - chest pain / cardiac-like",
             {
                 "symptoms": [
                     "chest_pain",
@@ -352,7 +430,7 @@ def demo() -> None:
     print("PREDICT DEMO")
     print(f"Model path: {BEST_MODEL_PATH}")
     for title, payload in examples:
-        result = predict(payload)
+        result = predict(payload, force_reload=True)
         _print_result(title, result)
     print("\nDone.")
 

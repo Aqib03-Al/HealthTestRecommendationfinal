@@ -1,6 +1,7 @@
 """
 Train Decision Tree, Naive Bayes, and Random Forest for severity + tests.
 Pick the best by average of severity macro F1 and tests macro F1.
+Tune test probability threshold on a train-only validation split.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from src.config import (
     RANDOM_STATE,
     REPORTS_DIR,
     TEST_LIST_PATH,
+    TEST_THRESHOLD_CANDIDATES,
     TRAINING_DATA_CSV,
 )
 
@@ -49,10 +51,7 @@ def _load_feature_and_test_lists() -> tuple[list[str], list[str]]:
 def _encode_gender_if_text(
     data: pd.DataFrame, feature_list: list[str]
 ) -> tuple[pd.DataFrame, list[str]]:
-    """
-    If gender is text (Male/Female), replace with is_female (0/1)
-    and update feature_list.json. Numeric gender is left unchanged.
-    """
+    """If gender is text, replace with is_female (0/1) and update feature_list.json."""
     if "gender" not in data.columns:
         return data, feature_list
 
@@ -87,10 +86,16 @@ def _make_model_pair(model_name: str) -> tuple[object, object]:
     """Return (severity_model, tests_model) for a named algorithm."""
     if model_name == "DecisionTree":
         severity = DecisionTreeClassifier(
-            max_depth=12, min_samples_leaf=3, random_state=RANDOM_STATE
+            max_depth=12,
+            min_samples_leaf=3,
+            class_weight="balanced",
+            random_state=RANDOM_STATE,
         )
         tests = DecisionTreeClassifier(
-            max_depth=12, min_samples_leaf=3, random_state=RANDOM_STATE
+            max_depth=12,
+            min_samples_leaf=3,
+            class_weight="balanced",
+            random_state=RANDOM_STATE,
         )
     elif model_name == "NaiveBayes":
         severity = GaussianNB()
@@ -99,18 +104,38 @@ def _make_model_pair(model_name: str) -> tuple[object, object]:
         severity = RandomForestClassifier(
             n_estimators=200,
             min_samples_leaf=2,
+            class_weight="balanced",
             random_state=RANDOM_STATE,
             n_jobs=-1,
         )
         tests = RandomForestClassifier(
             n_estimators=200,
             min_samples_leaf=2,
+            class_weight="balanced",
             random_state=RANDOM_STATE,
             n_jobs=-1,
         )
     else:
         raise ValueError(f"Unknown model: {model_name}")
     return severity, tests
+
+
+def _positive_proba_matrix(tests_model, x_data: np.ndarray) -> np.ndarray:
+    """Return (n_samples, n_tests) positive-class probabilities."""
+    if not hasattr(tests_model, "predict_proba"):
+        return np.asarray(tests_model.predict(x_data), dtype=float)
+
+    proba_output = tests_model.predict_proba(x_data)
+    if isinstance(proba_output, list):
+        columns: list[np.ndarray] = []
+        for class_proba in proba_output:
+            if class_proba.shape[1] == 1:
+                columns.append(class_proba[:, 0])
+            else:
+                columns.append(class_proba[:, -1])
+        return np.column_stack(columns)
+
+    return np.asarray(proba_output, dtype=float)
 
 
 def _severity_holdout_metrics(
@@ -156,30 +181,122 @@ def _severity_group_cv_macro_f1(
     return float(np.mean(fold_scores)), float(np.std(fold_scores))
 
 
-def _tests_holdout_metrics(tests_model, x_test, y_test) -> dict[str, float]:
-    test_pred = tests_model.predict(x_test)
+def _tests_metrics_from_pred(
+    y_true: np.ndarray, y_pred: np.ndarray
+) -> dict[str, float | int]:
+    """micro/macro F1, Hamming, subset + macro F1 on labels with >=1 positive."""
+    macro_all = float(
+        f1_score(y_true, y_pred, average="macro", zero_division=0)
+    )
+    positive_mask = y_true.sum(axis=0) >= 1
+    n_zero = int((~positive_mask).sum())
+    n_active = int(positive_mask.sum())
+    if n_active > 0:
+        macro_active = float(
+            f1_score(
+                y_true[:, positive_mask],
+                y_pred[:, positive_mask],
+                average="macro",
+                zero_division=0,
+            )
+        )
+    else:
+        macro_active = 0.0
+
     return {
         "micro_f1": float(
-            f1_score(y_test, test_pred, average="micro", zero_division=0)
+            f1_score(y_true, y_pred, average="micro", zero_division=0)
         ),
-        "macro_f1": float(
-            f1_score(y_test, test_pred, average="macro", zero_division=0)
-        ),
-        "hamming_loss": float(hamming_loss(y_test, test_pred)),
-        "subset_accuracy": float(accuracy_score(y_test, test_pred)),
+        "macro_f1": macro_all,
+        "macro_f1_active_labels": macro_active,
+        "n_tests_zero_positives_in_eval": n_zero,
+        "n_tests_with_positives_in_eval": n_active,
+        "hamming_loss": float(hamming_loss(y_true, y_pred)),
+        "subset_accuracy": float(accuracy_score(y_true, y_pred)),
     }
 
 
-def _print_comparison_table(all_metrics: list[dict], best_name: str) -> None:
+def _tests_holdout_metrics(tests_model, x_test, y_test) -> dict[str, float | int]:
+    test_pred = tests_model.predict(x_test)
+    return _tests_metrics_from_pred(y_test, np.asarray(test_pred))
+
+
+def _tune_test_threshold(
+    tests_model_template,
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    groups_train: np.ndarray,
+) -> tuple[float, dict[str, float]]:
+    """
+    Split TRAIN further with GroupShuffleSplit; pick threshold by val micro F1.
+    Never touches the held-out test set.
+    """
+    splitter = GroupShuffleSplit(
+        n_splits=1, test_size=0.2, random_state=RANDOM_STATE
+    )
+    fit_idx, val_idx = next(splitter.split(x_train, y_train, groups_train))
+
+    fit_groups = set(groups_train[fit_idx])
+    val_groups = set(groups_train[val_idx])
+    overlap = fit_groups & val_groups
+    print(
+        f"  threshold tune split: fit={len(fit_idx)} val={len(val_idx)}  "
+        f"base_id overlap={len(overlap)} (expect 0)"
+    )
+    if overlap:
+        raise RuntimeError("base_id leak in threshold validation split")
+
+    model = clone(tests_model_template)
+    model.fit(x_train[fit_idx], y_train[fit_idx])
+    val_proba = _positive_proba_matrix(model, x_train[val_idx])
+    y_val = y_train[val_idx]
+
+    best_threshold = float(TEST_THRESHOLD_CANDIDATES[0])
+    best_micro = -1.0
+    per_threshold: dict[str, float] = {}
+
+    for threshold in TEST_THRESHOLD_CANDIDATES:
+        y_hat = (val_proba >= threshold).astype(int)
+        micro = float(
+            f1_score(y_val, y_hat, average="micro", zero_division=0)
+        )
+        per_threshold[str(threshold)] = micro
+        print(f"    threshold={threshold:.1f}  val micro F1={micro:.4f}")
+        if micro > best_micro:
+            best_micro = micro
+            best_threshold = float(threshold)
+
+    print(
+        f"  chosen test_threshold={best_threshold}  "
+        f"(val micro F1={best_micro:.4f})"
+    )
+    return best_threshold, per_threshold
+
+
+def _severe_recall(y_true, y_pred) -> float:
+    return float(
+        recall_score(
+            y_true,
+            y_pred,
+            labels=["Severe"],
+            average="macro",
+            zero_division=0,
+        )
+    )
+
+
+def _print_comparison_table(
+    all_metrics: list[dict], best_name: str, threshold: float
+) -> None:
     headers = [
         "Model",
-        "Sev Acc",
+        "TrainAcc",
+        "TestAcc",
         "Sev F1",
         "Sev CV F1",
         "Test microF1",
         "Test macroF1",
-        "Hamm",
-        "Subset",
+        "MacroAct",
         "Score",
     ]
     rows: list[list[str]] = []
@@ -191,13 +308,13 @@ def _print_comparison_table(all_metrics: list[dict], best_name: str) -> None:
         rows.append(
             [
                 item["model_name"],
+                f"{sev['train_accuracy']:.3f}",
                 f"{sev['test_accuracy']:.3f}",
                 f"{sev['macro_f1']:.3f}",
                 f"{cv_mean:.3f}+/-{cv_std:.3f}",
                 f"{tst['micro_f1']:.3f}",
                 f"{tst['macro_f1']:.3f}",
-                f"{tst['hamming_loss']:.3f}",
-                f"{tst['subset_accuracy']:.3f}",
+                f"{tst['macro_f1_active_labels']:.3f}",
                 f"{item['combined_score']:.3f}",
             ]
         )
@@ -213,6 +330,7 @@ def _print_comparison_table(all_metrics: list[dict], best_name: str) -> None:
         print("  ".join(row[i].ljust(widths[i]) for i in range(len(headers))))
     print("=" * len(line))
     print(f"Best model: {best_name}")
+    print(f"Chosen test_threshold: {threshold}")
 
 
 def _save_confusion_matrix(
@@ -274,7 +392,7 @@ def _save_comparison_chart(all_metrics: list[dict], output_path: Path) -> None:
 
 
 def train_all() -> dict:
-    """Train all models, save artefacts, print comparison, return metrics dict."""
+    """Train all models, tune threshold, save artefacts, return metrics dict."""
     print("=" * 60)
     print("TRAIN MODELS")
     print("=" * 60)
@@ -316,6 +434,7 @@ def train_all() -> dict:
     x_train, x_test = x_all[train_idx], x_all[test_idx]
     y_sev_train, y_sev_test = y_severity[train_idx], y_severity[test_idx]
     y_tst_train, y_tst_test = y_tests[train_idx], y_tests[test_idx]
+    groups_train = groups[train_idx]
 
     model_names = ["DecisionTree", "NaiveBayes", "RandomForest"]
     all_metrics: list[dict] = []
@@ -342,17 +461,25 @@ def train_all() -> dict:
         sev_metrics["cv_macro_f1"] = f"{cv_mean:.4f} +/- {cv_std:.4f}"
 
         tst_metrics = _tests_holdout_metrics(tests_model, x_test, y_tst_test)
-        combined = (sev_metrics["macro_f1"] + tst_metrics["macro_f1"]) / 2.0
+        combined = (sev_metrics["macro_f1"] + float(tst_metrics["macro_f1"])) / 2.0
 
         print(
-            f"  severity test acc={sev_metrics['test_accuracy']:.4f}  "
-            f"macro F1={sev_metrics['macro_f1']:.4f}  "
+            f"  severity TRAIN acc={sev_metrics['train_accuracy']:.4f}  "
+            f"TEST acc={sev_metrics['test_accuracy']:.4f}  "
+            f"gap={sev_metrics['train_accuracy'] - sev_metrics['test_accuracy']:.4f}"
+        )
+        print(
+            f"  severity macro F1={sev_metrics['macro_f1']:.4f}  "
             f"CV F1={sev_metrics['cv_macro_f1']}"
         )
         print(
             f"  tests micro F1={tst_metrics['micro_f1']:.4f}  "
             f"macro F1={tst_metrics['macro_f1']:.4f}  "
-            f"hamming={tst_metrics['hamming_loss']:.4f}  "
+            f"macro F1 (active labels)={tst_metrics['macro_f1_active_labels']:.4f}  "
+            f"(zero-positive tests in eval: {tst_metrics['n_tests_zero_positives_in_eval']})"
+        )
+        print(
+            f"  hamming={tst_metrics['hamming_loss']:.4f}  "
             f"subset={tst_metrics['subset_accuracy']:.4f}"
         )
 
@@ -368,7 +495,6 @@ def train_all() -> dict:
             "tests_model": tests_model,
         }
 
-        # Persist each model pair
         model_path = MODELS_DIR / f"{model_name.lower()}.joblib"
         joblib.dump(
             {
@@ -387,6 +513,31 @@ def train_all() -> dict:
     best_name = best["model_name"]
     best_pair = fitted[best_name]
 
+    print(f"\n--- Threshold tuning on TRAIN only ({best_name}) ---")
+    _, tests_template = _make_model_pair(best_name)
+    chosen_threshold, threshold_scores = _tune_test_threshold(
+        tests_template, x_train, y_tst_train, groups_train
+    )
+
+    # Re-score best model tests on holdout TEST using chosen threshold (report only)
+    test_proba = _positive_proba_matrix(best_pair["tests_model"], x_test)
+    y_tst_pred_thr = (test_proba >= chosen_threshold).astype(int)
+    best_tests_at_threshold = _tests_metrics_from_pred(y_tst_test, y_tst_pred_thr)
+    print(
+        f"  best model TEST micro F1 @ threshold {chosen_threshold}: "
+        f"{best_tests_at_threshold['micro_f1']:.4f}"
+    )
+
+    best_pred = best_pair["severity_model"].predict(x_test)
+    severe_rec = _severe_recall(y_sev_test, best_pred)
+    print(f"  best model Severe recall (TEST): {severe_rec:.4f}")
+
+    # Attach threshold-aware test metrics onto best record for transparency
+    for item in all_metrics:
+        if item["model_name"] == best_name:
+            item["tests_at_threshold"] = best_tests_at_threshold
+            item["test_threshold"] = chosen_threshold
+
     best_bundle = {
         "severity_model": best_pair["severity_model"],
         "tests_model": best_pair["tests_model"],
@@ -394,13 +545,24 @@ def train_all() -> dict:
         "version": MODEL_VERSION,
         "feature_list": feature_list,
         "test_list": test_list,
+        "test_threshold": chosen_threshold,
     }
     best_path = MODELS_DIR / "best_model.joblib"
     joblib.dump(best_bundle, best_path)
 
+    # Also store threshold on the per-model file for the winner
+    winner_path = MODELS_DIR / f"{best_name.lower()}.joblib"
+    winner_bundle = joblib.load(winner_path)
+    winner_bundle["test_threshold"] = chosen_threshold
+    joblib.dump(winner_bundle, winner_path)
+
     metrics_payload = {
         "version": MODEL_VERSION,
         "best_model": best_name,
+        "test_threshold": chosen_threshold,
+        "threshold_val_micro_f1": threshold_scores,
+        "severe_recall_test": severe_rec,
+        "best_tests_at_threshold": best_tests_at_threshold,
         "models": {
             item["model_name"]: {
                 "severity": item["severity"],
@@ -415,14 +577,14 @@ def train_all() -> dict:
         json.dumps(metrics_payload, indent=2), encoding="utf-8"
     )
 
-    best_pred = best_pair["severity_model"].predict(x_test)
     cm_path = REPORTS_DIR / "confusion_matrix_best.png"
     _save_confusion_matrix(y_sev_test, best_pred, best_name, cm_path)
 
     cmp_path = REPORTS_DIR / "model_comparison.png"
     _save_comparison_chart(all_metrics, cmp_path)
 
-    _print_comparison_table(all_metrics, best_name)
+    _print_comparison_table(all_metrics, best_name, chosen_threshold)
+    print(f"Severe recall (best, TEST): {severe_rec:.4f}")
 
     print("\n--- Saved ---")
     print(f"Best model   -> {best_path}")

@@ -44,10 +44,18 @@ TEST_CONFIDENCE_MIN = 0.5
 # ---------------------------------------------------------------------------
 # Augmentation / synthetic feature generation
 # ---------------------------------------------------------------------------
-AUGMENT_COPIES = 4
+AUGMENT_COPIES = 8
+# Keep a random fraction of present symptoms on copies 2..N (copy 1 keeps all)
+KEEP_SYMPTOM_MIN = 0.4
+KEEP_SYMPTOM_MAX = 0.8
+MIN_SYMPTOMS = 3
+# Legacy (unused after sparse-augmentation fix; kept for reference)
 DROP_SYMPTOM_PROB = 0.3
 GENDER_MOSTLY_PROB = 0.75
 CONDITION_PROB = 0.15
+
+# Threshold candidates tuned on a train-only validation split
+TEST_THRESHOLD_CANDIDATES = (0.2, 0.3, 0.4, 0.5)
 
 # Duration ranges: (min_days, max_days)
 DURATION_ACUTE_RANGE = (1, 10)       # Chronic == No
