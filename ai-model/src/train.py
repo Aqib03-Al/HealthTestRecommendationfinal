@@ -1,6 +1,7 @@
 """
 Train Decision Tree, Naive Bayes, and Random Forest for severity + tests.
-Pick the best by average of severity macro F1 and tests macro F1.
+
+Select best severity model and best tests model SEPARATELY.
 Tune test probability threshold on a train-only validation split.
 """
 
@@ -38,7 +39,7 @@ from src.config import (
     TRAINING_DATA_CSV,
 )
 
-MODEL_VERSION = "v1"
+MODEL_VERSION = "v2"
 SEVERITY_LABELS = ["Mild", "Moderate", "Severe"]
 
 
@@ -83,7 +84,10 @@ def _encode_gender_if_text(
 
 
 def _make_model_pair(model_name: str) -> tuple[object, object]:
-    """Return (severity_model, tests_model) for a named algorithm."""
+    """
+    Return (severity_model, tests_model).
+    class_weight='balanced' ONLY on severity for DT/RF. Tests models unweighted.
+    """
     if model_name == "DecisionTree":
         severity = DecisionTreeClassifier(
             max_depth=12,
@@ -94,7 +98,6 @@ def _make_model_pair(model_name: str) -> tuple[object, object]:
         tests = DecisionTreeClassifier(
             max_depth=12,
             min_samples_leaf=3,
-            class_weight="balanced",
             random_state=RANDOM_STATE,
         )
     elif model_name == "NaiveBayes":
@@ -111,7 +114,6 @@ def _make_model_pair(model_name: str) -> tuple[object, object]:
         tests = RandomForestClassifier(
             n_estimators=200,
             min_samples_leaf=2,
-            class_weight="balanced",
             random_state=RANDOM_STATE,
             n_jobs=-1,
         )
@@ -267,7 +269,7 @@ def _tune_test_threshold(
             best_threshold = float(threshold)
 
     print(
-        f"  chosen test_threshold={best_threshold}  "
+        f"  chosen threshold={best_threshold}  "
         f"(val micro F1={best_micro:.4f})"
     )
     return best_threshold, per_threshold
@@ -286,7 +288,10 @@ def _severe_recall(y_true, y_pred) -> float:
 
 
 def _print_comparison_table(
-    all_metrics: list[dict], best_name: str, threshold: float
+    all_metrics: list[dict],
+    best_severity_name: str,
+    best_tests_name: str,
+    threshold: float,
 ) -> None:
     headers = [
         "Model",
@@ -297,7 +302,6 @@ def _print_comparison_table(
         "Test microF1",
         "Test macroF1",
         "MacroAct",
-        "Score",
     ]
     rows: list[list[str]] = []
     for item in all_metrics:
@@ -305,9 +309,14 @@ def _print_comparison_table(
         tst = item["tests"]
         cv_mean = sev["cv_macro_f1_mean"]
         cv_std = sev["cv_macro_f1_std"]
+        marker = ""
+        if item["model_name"] == best_severity_name:
+            marker += " [SEV]"
+        if item["model_name"] == best_tests_name:
+            marker += " [TESTS]"
         rows.append(
             [
-                item["model_name"],
+                item["model_name"] + marker,
                 f"{sev['train_accuracy']:.3f}",
                 f"{sev['test_accuracy']:.3f}",
                 f"{sev['macro_f1']:.3f}",
@@ -315,22 +324,28 @@ def _print_comparison_table(
                 f"{tst['micro_f1']:.3f}",
                 f"{tst['macro_f1']:.3f}",
                 f"{tst['macro_f1_active_labels']:.3f}",
-                f"{item['combined_score']:.3f}",
             ]
         )
 
     widths = [max(len(h), *(len(r[i]) for r in rows)) for i, h in enumerate(headers)]
     line = "  ".join(h.ljust(widths[i]) for i, h in enumerate(headers))
     print("\n" + "=" * len(line))
-    print("MODEL COMPARISON")
+    print("MODEL COMPARISON (separate winners per task)")
     print("=" * len(line))
     print(line)
     print("-" * len(line))
     for row in rows:
         print("  ".join(row[i].ljust(widths[i]) for i in range(len(headers))))
     print("=" * len(line))
-    print(f"Best model: {best_name}")
-    print(f"Chosen test_threshold: {threshold}")
+    print(
+        f"Best SEVERITY model: {best_severity_name}  "
+        f"(reason: highest severity macro F1 on TEST)"
+    )
+    print(
+        f"Best TESTS model:    {best_tests_name}  "
+        f"(reason: highest tests micro F1 on TEST; tie-break macro F1)"
+    )
+    print(f"Chosen threshold:    {threshold}  (tuned on TRAIN val only)")
 
 
 def _save_confusion_matrix(
@@ -370,20 +385,20 @@ def _save_confusion_matrix(
 def _save_comparison_chart(all_metrics: list[dict], output_path: Path) -> None:
     names = [item["model_name"] for item in all_metrics]
     sev_f1 = [item["severity"]["macro_f1"] for item in all_metrics]
-    test_f1 = [item["tests"]["macro_f1"] for item in all_metrics]
-    combined = [item["combined_score"] for item in all_metrics]
+    test_micro = [item["tests"]["micro_f1"] for item in all_metrics]
+    test_macro = [item["tests"]["macro_f1"] for item in all_metrics]
 
     x_pos = np.arange(len(names))
     width = 0.25
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.bar(x_pos - width, sev_f1, width, label="Severity macro F1")
-    ax.bar(x_pos, test_f1, width, label="Tests macro F1")
-    ax.bar(x_pos + width, combined, width, label="Combined score")
+    ax.bar(x_pos, test_micro, width, label="Tests micro F1")
+    ax.bar(x_pos + width, test_macro, width, label="Tests macro F1")
     ax.set_xticks(x_pos)
     ax.set_xticklabels(names)
     ax.set_ylim(0, 1.05)
     ax.set_ylabel("Score")
-    ax.set_title("Model comparison")
+    ax.set_title("Model comparison (per-task selection)")
     ax.legend()
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -392,9 +407,9 @@ def _save_comparison_chart(all_metrics: list[dict], output_path: Path) -> None:
 
 
 def train_all() -> dict:
-    """Train all models, tune threshold, save artefacts, return metrics dict."""
+    """Train all models, pick per-task winners, tune threshold, save artefacts."""
     print("=" * 60)
-    print("TRAIN MODELS")
+    print("TRAIN MODELS (v2 — separate severity / tests winners)")
     print("=" * 60)
 
     data = pd.read_csv(TRAINING_DATA_CSV)
@@ -461,7 +476,6 @@ def train_all() -> dict:
         sev_metrics["cv_macro_f1"] = f"{cv_mean:.4f} +/- {cv_std:.4f}"
 
         tst_metrics = _tests_holdout_metrics(tests_model, x_test, y_tst_test)
-        combined = (sev_metrics["macro_f1"] + float(tst_metrics["macro_f1"])) / 2.0
 
         print(
             f"  severity TRAIN acc={sev_metrics['train_accuracy']:.4f}  "
@@ -487,7 +501,6 @@ def train_all() -> dict:
             "model_name": model_name,
             "severity": sev_metrics,
             "tests": tst_metrics,
-            "combined_score": float(combined),
         }
         all_metrics.append(record)
         fitted[model_name] = {
@@ -500,7 +513,8 @@ def train_all() -> dict:
             {
                 "severity_model": severity_model,
                 "tests_model": tests_model,
-                "model_name": model_name,
+                "severity_model_name": model_name,
+                "tests_model_name": model_name,
                 "version": MODEL_VERSION,
                 "feature_list": feature_list,
                 "test_list": test_list,
@@ -509,57 +523,78 @@ def train_all() -> dict:
         )
         print(f"  saved -> {model_path}")
 
-    best = max(all_metrics, key=lambda item: item["combined_score"])
-    best_name = best["model_name"]
-    best_pair = fitted[best_name]
+    # --- Separate winners ---
+    best_sev_item = max(all_metrics, key=lambda item: item["severity"]["macro_f1"])
+    best_severity_name = best_sev_item["model_name"]
 
-    print(f"\n--- Threshold tuning on TRAIN only ({best_name}) ---")
-    _, tests_template = _make_model_pair(best_name)
+    best_tst_item = max(
+        all_metrics,
+        key=lambda item: (
+            float(item["tests"]["micro_f1"]),
+            float(item["tests"]["macro_f1"]),
+        ),
+    )
+    best_tests_name = best_tst_item["model_name"]
+
+    print("\n--- Selection ---")
+    print(
+        f"Best SEVERITY: {best_severity_name}  "
+        f"macro F1={best_sev_item['severity']['macro_f1']:.4f}"
+    )
+    print(
+        f"Best TESTS:    {best_tests_name}  "
+        f"micro F1={best_tst_item['tests']['micro_f1']:.4f}  "
+        f"macro F1={best_tst_item['tests']['macro_f1']:.4f}"
+    )
+
+    print(f"\n--- Threshold tuning on TRAIN only ({best_tests_name}) ---")
+    _, tests_template = _make_model_pair(best_tests_name)
     chosen_threshold, threshold_scores = _tune_test_threshold(
         tests_template, x_train, y_tst_train, groups_train
     )
 
-    # Re-score best model tests on holdout TEST using chosen threshold (report only)
-    test_proba = _positive_proba_matrix(best_pair["tests_model"], x_test)
+    best_severity_model = fitted[best_severity_name]["severity_model"]
+    best_tests_model = fitted[best_tests_name]["tests_model"]
+
+    test_proba = _positive_proba_matrix(best_tests_model, x_test)
     y_tst_pred_thr = (test_proba >= chosen_threshold).astype(int)
     best_tests_at_threshold = _tests_metrics_from_pred(y_tst_test, y_tst_pred_thr)
     print(
-        f"  best model TEST micro F1 @ threshold {chosen_threshold}: "
+        f"  best TESTS model TEST micro F1 @ threshold {chosen_threshold}: "
         f"{best_tests_at_threshold['micro_f1']:.4f}"
     )
 
-    best_pred = best_pair["severity_model"].predict(x_test)
-    severe_rec = _severe_recall(y_sev_test, best_pred)
-    print(f"  best model Severe recall (TEST): {severe_rec:.4f}")
-
-    # Attach threshold-aware test metrics onto best record for transparency
-    for item in all_metrics:
-        if item["model_name"] == best_name:
-            item["tests_at_threshold"] = best_tests_at_threshold
-            item["test_threshold"] = chosen_threshold
+    best_sev_pred = best_severity_model.predict(x_test)
+    severe_rec = _severe_recall(y_sev_test, best_sev_pred)
+    print(f"  best SEVERITY model Severe recall (TEST): {severe_rec:.4f}")
 
     best_bundle = {
-        "severity_model": best_pair["severity_model"],
-        "tests_model": best_pair["tests_model"],
-        "model_name": best_name,
-        "version": MODEL_VERSION,
+        "severity_model": best_severity_model,
+        "severity_model_name": best_severity_name,
+        "tests_model": best_tests_model,
+        "tests_model_name": best_tests_name,
+        "threshold": chosen_threshold,
         "feature_list": feature_list,
         "test_list": test_list,
-        "test_threshold": chosen_threshold,
+        "version": MODEL_VERSION,
     }
     best_path = MODELS_DIR / "best_model.joblib"
     joblib.dump(best_bundle, best_path)
 
-    # Also store threshold on the per-model file for the winner
-    winner_path = MODELS_DIR / f"{best_name.lower()}.joblib"
-    winner_bundle = joblib.load(winner_path)
-    winner_bundle["test_threshold"] = chosen_threshold
-    joblib.dump(winner_bundle, winner_path)
-
     metrics_payload = {
         "version": MODEL_VERSION,
-        "best_model": best_name,
-        "test_threshold": chosen_threshold,
+        "selection": {
+            "best_severity_model": best_severity_name,
+            "best_severity_reason": "highest severity macro F1 on TEST holdout",
+            "best_severity_macro_f1": best_sev_item["severity"]["macro_f1"],
+            "best_tests_model": best_tests_name,
+            "best_tests_reason": (
+                "highest tests micro F1 on TEST holdout; tie-break macro F1"
+            ),
+            "best_tests_micro_f1": best_tst_item["tests"]["micro_f1"],
+            "best_tests_macro_f1": best_tst_item["tests"]["macro_f1"],
+        },
+        "threshold": chosen_threshold,
         "threshold_val_micro_f1": threshold_scores,
         "severe_recall_test": severe_rec,
         "best_tests_at_threshold": best_tests_at_threshold,
@@ -567,7 +602,8 @@ def train_all() -> dict:
             item["model_name"]: {
                 "severity": item["severity"],
                 "tests": item["tests"],
-                "combined_score": item["combined_score"],
+                "chosen_for_severity": item["model_name"] == best_severity_name,
+                "chosen_for_tests": item["model_name"] == best_tests_name,
             }
             for item in all_metrics
         },
@@ -578,13 +614,17 @@ def train_all() -> dict:
     )
 
     cm_path = REPORTS_DIR / "confusion_matrix_best.png"
-    _save_confusion_matrix(y_sev_test, best_pred, best_name, cm_path)
+    _save_confusion_matrix(
+        y_sev_test, best_sev_pred, best_severity_name, cm_path
+    )
 
     cmp_path = REPORTS_DIR / "model_comparison.png"
     _save_comparison_chart(all_metrics, cmp_path)
 
-    _print_comparison_table(all_metrics, best_name, chosen_threshold)
-    print(f"Severe recall (best, TEST): {severe_rec:.4f}")
+    _print_comparison_table(
+        all_metrics, best_severity_name, best_tests_name, chosen_threshold
+    )
+    print(f"Severe recall (best severity model, TEST): {severe_rec:.4f}")
 
     print("\n--- Saved ---")
     print(f"Best model   -> {best_path}")

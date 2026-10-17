@@ -66,7 +66,6 @@ def load_model(model_path=BEST_MODEL_PATH, *, force_reload: bool = False) -> dic
     required = {
         "severity_model",
         "tests_model",
-        "model_name",
         "version",
         "feature_list",
         "test_list",
@@ -74,6 +73,14 @@ def load_model(model_path=BEST_MODEL_PATH, *, force_reload: bool = False) -> dic
     missing = required - set(bundle.keys())
     if missing:
         raise ValueError(f"Model bundle missing keys: {sorted(missing)}")
+
+    # Normalize naming for v1 (single model_name) and v2 (per-task names)
+    if "severity_model_name" not in bundle:
+        bundle["severity_model_name"] = bundle.get("model_name", "unknown")
+    if "tests_model_name" not in bundle:
+        bundle["tests_model_name"] = bundle.get("model_name", "unknown")
+    if "threshold" not in bundle and "test_threshold" in bundle:
+        bundle["threshold"] = bundle["test_threshold"]
 
     _bundle_cache = bundle
     return bundle
@@ -265,6 +272,8 @@ def _resolve_threshold(
 ) -> float:
     if override is not None:
         return float(override)
+    if "threshold" in bundle:
+        return float(bundle["threshold"])
     if "test_threshold" in bundle:
         return float(bundle["test_threshold"])
     return float(TEST_CONFIDENCE_MIN)
@@ -343,7 +352,9 @@ def predict(
         "top_tests": top_tests,
         "warnings": warnings,
         "test_threshold": float(threshold),
-        "model_name": str(bundle["model_name"]),
+        "threshold": float(threshold),
+        "severity_model": str(bundle["severity_model_name"]),
+        "tests_model": str(bundle["tests_model_name"]),
         "version": str(bundle["version"]),
     }
     return _py(result)
@@ -355,8 +366,11 @@ def _print_result(title: str, result: dict[str, Any]) -> None:
     print("=" * 60)
     print(f"Severity:     {result['severity']}  ({result['severity_confidence']:.2%})")
     print(f"Probabilities:{result['severity_probabilities']}")
-    print(f"Threshold:    {result['test_threshold']}")
-    print(f"Model:        {result['model_name']} ({result['version']})")
+    print(f"Threshold:    {result['threshold']}")
+    print(
+        f"Models:       severity={result['severity_model']}  "
+        f"tests={result['tests_model']}  ({result['version']})"
+    )
     if result["warnings"]:
         print("Warnings:")
         for warning in result["warnings"]:
