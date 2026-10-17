@@ -33,7 +33,13 @@ TRAINING_DATA_CSV = PROCESSED_DIR / "training_data.csv"
 FEATURE_LIST_PATH = PROCESSED_DIR / "feature_list.json"
 TEST_LIST_PATH = PROCESSED_DIR / "test_list.json"
 
+BEST_MODEL_PATH = MODELS_DIR / "best_model.joblib"
+METRICS_PATH = MODELS_DIR / "metrics.json"
+
 RANDOM_STATE = 42
+
+# Minimum predicted probability to include a test in recommendations
+TEST_CONFIDENCE_MIN = 0.5
 
 # ---------------------------------------------------------------------------
 # Augmentation / synthetic feature generation

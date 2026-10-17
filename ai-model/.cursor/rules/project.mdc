@@ -1,6 +1,7 @@
 ---
 alwaysApply: true
 ---
+- Before starting any task, read docs/PROGRESS.md and docs/PLAN.md. After finishing a step, update both files.
 - Project context is in PROJECT_CONTEXT.md; read it before working.
 - Python 3.11, pandas, numpy, scikit-learn, shap, joblib, fastapi, uvicorn, pytest.
 - All paths, thresholds and random_state (=42) come from config.py. No hard-coded values in other files.
