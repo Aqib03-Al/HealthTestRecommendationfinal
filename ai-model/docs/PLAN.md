@@ -9,7 +9,7 @@ Last updated: October 18, 2026
       TEST scored once; t_severe rule (Severe recall target 0.80);
       tests threshold from OOF micro F1. Bundle version "v3"
 - [x] Step 7: src/explain.py — SHAP reasons for severity and each test, fallback to feature importance; priority Recommended / Likely needed / Consider
-- [ ] Step 8: api/main.py — FastAPI: POST /predict, GET /health, GET /symptoms, GET /tests
+- [x] Step 8: api/main.py — FastAPI: POST /predict, GET /health, GET /symptoms, GET /tests
 - [ ] Step 9: tests/ — pytest for model and API
 - [ ] Step 10: README + run_all script
 
@@ -21,5 +21,4 @@ Last updated: October 18, 2026
 - Doctor-feedback retraining (self-improvement), model versioning, more data
 
 ## Suggested next step
-**Step 8 — FastAPI** so `POST /predict` returns the Step 7 fields
-(`severity_explanation`, per-test `priority` / `explanation`, `consider_tests`).
+**Step 9 — pytest** for model + API (contract and validation).

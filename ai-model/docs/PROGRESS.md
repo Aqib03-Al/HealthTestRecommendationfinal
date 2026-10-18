@@ -148,5 +148,29 @@ After the explainers exist, a repeat call on the same row is about 0.21 s.
 
 Chart for the notebook sample (dengue 5, Severe): `reports/shap_example_severity.png`.
 
+## Step 8 — FastAPI service ✅  (Oct 18, 2026)
+`api/main.py` — load model + SHAP explainers once at startup, warm-up predict, then serve:
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /predict` | Severity + tests + explanations (full `predict()` JSON) |
+| `GET /symptoms` | 131 symptoms `{name, display_name}` from feature_list |
+| `GET /tests` | 46 tests from `data/mapping/tests.csv` |
+| `GET /health` | `{status, version, severity_model, tests_model}` |
+
+**Request contract** (`PredictRequest`, snake_case for .NET): `symptoms`, `age` 1–120,
+`gender` male|female, `duration_days` 0–365, `intensity` 1–10, `frequency` 0|1|2 (default 1),
+`conditions` ⊂ {diabetes, hypertension, asthma} → mapped to `has_*` flags.
+
+**Input reach check** (`src/check_inputs.py`, same heart-attack symptoms):
+- age 25, no conditions → Severe probs `{Mild: 0.0127, Moderate: 0.2211, Severe: 0.7662}`
+- age 75, hypertension+diabetes → `{Mild: 0.0057, Moderate: 0.0524, Severe: 0.9419}`
+- Probabilities differ → age / conditions reach the model (no `predict.py` fix needed).
+
+**Smoke (TestClient):** health 200 v3/RF/RF; symptoms 131; tests 46; dengue predict 200
+(Severe 0.4417, CBC Recommended, Dengue NS1/IgM Likely needed); intensity=15 → 422.
+
+Docs: `docs/API.md`. Run: `uvicorn api.main:app --port 8000 --reload`
+
 ## Where we are now
-**Core model version 1 plus explanations.** Next: Step 8 FastAPI (`POST /predict` should return these reason fields).
+**Core model v3 + explanations + FastAPI.** Next: Step 9 pytest.
