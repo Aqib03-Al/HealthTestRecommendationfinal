@@ -20,6 +20,10 @@ import pandas as pd
 
 from src.config import BEST_MODEL_PATH, TESTS_CSV, TEST_CONFIDENCE_MIN
 
+# Step 7 display bands. The model cutoff stays the saved tests_threshold.
+_PRIORITY_RECOMMENDED_MIN = 0.8
+_CONSIDER_PROBABILITY_MIN = 0.2
+
 _DEMOGRAPHIC_KEYS = (
     "age",
     "duration_days",
@@ -283,6 +287,15 @@ def _resolve_threshold(
     return float(TEST_CONFIDENCE_MIN)
 
 
+def _priority_label(probability: float, tests_threshold: float) -> str:
+    """Recommended at >= 0.8, Likely needed at the saved tests cutoff."""
+    if probability >= _PRIORITY_RECOMMENDED_MIN:
+        return "Recommended"
+    if probability >= tests_threshold:
+        return "Likely needed"
+    return "Consider"
+
+
 def _severity_from_probabilities(
     proba_map: dict[str, float], t_severe: float | None
 ) -> str:
@@ -311,7 +324,8 @@ def predict(
     """
     Predict severity and recommended tests for one patient payload.
 
-    Returns plain-Python dict with severity, tests, top_tests, warnings.
+    Returns plain-Python dict with severity, tests, top_tests, warnings,
+    plus severity reasons and per-test priority / explanation.
     """
     bundle = load_model(model_path, force_reload=force_reload)
     feature_list: list[str] = list(bundle["feature_list"])
@@ -350,7 +364,7 @@ def predict(
         )
 
     all_tests.sort(key=lambda item: item["confidence"], reverse=True)
-    recommended = [item for item in all_tests if item["confidence"] >= threshold]
+    above_cutoff = [item for item in all_tests if item["confidence"] >= threshold]
     top_tests = [
         {
             "test": item["test"],
@@ -359,6 +373,39 @@ def predict(
         }
         for item in all_tests[:5]
     ]
+
+    from src.explain import explain_severity, explain_test, reason_sentence
+
+    severity_reasons = explain_severity(x_row, severity_label)
+    severity_explanation = reason_sentence(severity_label, severity_reasons)
+
+    recommended: list[dict[str, Any]] = []
+    for item in above_cutoff:
+        reasons = explain_test(x_row, item["column"])
+        recommended.append(
+            {
+                **item,
+                "priority": _priority_label(item["probability"], threshold),
+                "reasons": reasons,
+                "explanation": reason_sentence("Recommended", reasons),
+            }
+        )
+
+    consider_tests: list[dict[str, Any]] = []
+    for item in all_tests:
+        probability = item["probability"]
+        if probability < _CONSIDER_PROBABILITY_MIN or probability >= threshold:
+            continue
+        reasons = explain_test(x_row, item["column"])
+        consider_tests.append(
+            {
+                "name": item["test"],
+                "probability": probability,
+                "priority": "Consider",
+                "reasons": reasons,
+                "explanation": reason_sentence("Consider", reasons),
+            }
+        )
 
     warnings: list[str] = []
     if unknown_symptoms:
@@ -369,11 +416,14 @@ def predict(
     result = {
         "severity": severity_label,
         "severity_confidence": round(float(severity_conf), 4),
+        "severity_reasons": severity_reasons,
+        "severity_explanation": severity_explanation,
         "severity_probabilities": {
             str(key): round(float(value), 4)
             for key, value in severity_proba.items()
         },
         "recommended_tests": recommended,
+        "consider_tests": consider_tests,
         "top_tests": top_tests,
         "warnings": warnings,
         "test_threshold": float(threshold),
@@ -392,6 +442,7 @@ def _print_result(title: str, result: dict[str, Any]) -> None:
     print(title)
     print("=" * 60)
     print(f"Severity:     {result['severity']}  ({result['severity_confidence']:.2%})")
+    print(f"Why:          {result.get('severity_explanation', '')}")
     print(f"Probabilities:{result['severity_probabilities']}")
     print(
         f"Threshold:    tests={result['threshold']}  "
@@ -407,7 +458,21 @@ def _print_result(title: str, result: dict[str, Any]) -> None:
             print(f"  - {warning}")
     print(f"Recommended ({len(result['recommended_tests'])}):")
     for item in result["recommended_tests"]:
-        print(f"  - {item['test']:<35}  conf={item['confidence']:.3f}")
+        priority = item.get("priority", "")
+        print(
+            f"  - {item['test']:<35}  conf={item['confidence']:.3f}  "
+            f"{priority}"
+        )
+        if item.get("explanation"):
+            print(f"      {item['explanation']}")
+    consider = result.get("consider_tests") or []
+    print(f"Consider ({len(consider)}):")
+    for item in consider:
+        print(
+            f"  - {item['name']:<35}  p={item['probability']:.3f}  "
+            f"{item['priority']}"
+        )
+        print(f"      {item['explanation']}")
     print("Top 5 tests:")
     for item in result["top_tests"]:
         print(f"  - {item['test']:<35}  p={item['probability']:.3f}")

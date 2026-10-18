@@ -7,6 +7,7 @@ Uses real symptom names from data/processed/clean_dataset.csv.
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -145,7 +146,9 @@ def run_checks(*, force_reload: bool = True) -> str:
     lines.append("=" * 70)
 
     for title, payload in cases:
+        started = time.perf_counter()
         result = predict(payload, force_reload=force_reload)
+        elapsed = time.perf_counter() - started
         force_reload = False  # only reload once
 
         lines.append("")
@@ -158,10 +161,28 @@ def run_checks(*, force_reload: bool = True) -> str:
             f"threshold: {result['test_threshold']}"
         )
         lines.append(f"probs: {result['severity_probabilities']}")
+        lines.append(f"severity_explanation: {result['severity_explanation']}")
+        lines.append(f"predict_seconds: {elapsed:.3f}")
         lines.append(
             "recommended: "
             + _format_tests(result["recommended_tests"], key="confidence")
         )
+        lines.append("recommended detail:")
+        if not result["recommended_tests"]:
+            lines.append("  (none)")
+        for item in result["recommended_tests"]:
+            lines.append(
+                f"  - {item['test']} | {item['priority']} | "
+                f"p={item['probability']:.3f} | {item['explanation']}"
+            )
+        lines.append("consider_tests:")
+        if not result["consider_tests"]:
+            lines.append("  (none)")
+        for item in result["consider_tests"]:
+            lines.append(
+                f"  - {item['name']} | {item['priority']} | "
+                f"p={item['probability']:.3f} | {item['explanation']}"
+            )
         lines.append(
             "top_tests: " + _format_tests(result["top_tests"], key="probability")
         )

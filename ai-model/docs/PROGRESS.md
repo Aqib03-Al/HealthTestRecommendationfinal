@@ -107,5 +107,46 @@ Saved on branch `ml-model`. This is the first complete, defensible model:
 - Predict + notebooks 04 and 05 show these results
 - Not in git: models/*.joblib, reports/, data/processed/, venv
 
+## Step 7 — Explanations + test priority ✅  (Oct 18, 2026)
+`src/explain.py` loads the v3 bundle once and caches one `shap.TreeExplainer` per forest (shap 0.51). No retrain.
+
+**SHAP shapes (one row):**
+- Severity: `(1, 139, 3)` in `classes_` order Mild, Moderate, Severe. Reasons use the predicted class.
+- Tests: `(1, 139, 92)` = 46 outputs × 2 classes. Class 1 of test `i` is column `i * 2 + 1`.
+- Multi-output node values are normalized across all 92 columns, so those SHAP numbers are about `1/46` of the probability. Sign and rank are unchanged. Checked: ECG `sum(shap)+base` × 46 ≈ 0.89, matching `predict_proba`.
+
+**Reason rules:** top 3 features with positive SHAP that the patient has (symptom = 1, or age / duration / intensity / frequency > 0, or `has_*` = 1). Absent symptoms are never a reason. `gender` / `is_female` are skipped. If SHAP fails or nothing qualifies, fallback is the patient's present symptoms ranked by that model's `feature_importances_`.
+
+**New predict fields** (existing fields kept):
+- `severity_reasons`, `severity_explanation` — e.g. "Severe because of intensity 8/10, high fever and joint pain."
+- Each recommended test: `reasons`, `explanation` ("Recommended because of ..."), `priority`
+  - **Recommended** if probability >= 0.8
+  - **Likely needed** if probability >= tests threshold (0.4)
+- `consider_tests`: 0.2 <= probability < 0.4, with `name`, `probability`, `priority` "Consider", `reasons`, `explanation`
+
+**Timing** (`reports/check_explain.txt`, full `predict()` call):
+| Case | seconds |
+|------|---------|
+| a (also loads the joblib bundle and builds both explainers) | 7.019 |
+| b | 0.435 |
+| c | 0.348 |
+| d | 0.438 |
+| e | 0.445 |
+| f | 0.461 |
+
+After the explainers exist, a repeat call on the same row is about 0.21 s.
+
+**Cases a–f explanations** (same severity and recommended tests as Step 6d):
+| Case | Severity sentence | Priority notes |
+|------|-------------------|----------------|
+| a Dengue ALL | Severe because of intensity 8/10, vomiting and joint pain. | CBC 0.987, Dengue NS1 0.915, Dengue IgM/IgG 0.915, all Recommended |
+| b Dengue 5 | Severe because of intensity 8/10, high fever and joint pain. | CBC Recommended 0.921; NS1 and IgM/IgG Likely needed 0.584 |
+| c Common Cold | Mild because of intensity 3/10, continuous sneezing and age 30. | CBC Recommended 0.856 |
+| d Heart attack | Severe because of intensity 9/10, breathlessness and sweating. | Lipid, ECG, Troponin I all Recommended |
+| e Malaria 4 | Severe because of intensity 8/10, vomiting and sweating. | CBC Recommended 0.885; MP Likely needed 0.523 |
+| f Typhoid 4 | Moderate because of chills, high fever and age 30. | CBC Recommended 0.928. Blood Culture and Typhidot are Consider at 0.257 |
+
+Chart for the notebook sample (dengue 5, Severe): `reports/shap_example_severity.png`.
+
 ## Where we are now
-**Core model version 1 is complete.** Next: Step 7 explain.py (why a test was recommended), then FastAPI.
+**Core model version 1 plus explanations.** Next: Step 8 FastAPI (`POST /predict` should return these reason fields).
