@@ -1,4 +1,4 @@
-Last updated: October 17, 2026
+Last updated: October 18, 2026
 
 ## Step 1 — Project structure ✅
 - Clean ai-model structure; branch ml-model; venv; raw itachi9604 data in data/raw/itchi
@@ -55,5 +55,57 @@ Last updated: October 17, 2026
 | e Malaria 4 | Severe 0.50 | CBC, Malaria MP |
 | f Typhoid 4 | Moderate 0.58 | CBC (Typhidot≈0.26 still &lt; 0.3) |
 
+## Step 6d — v3 selection protocol ✅  (Oct 18, 2026)
+TEST is no longer used to pick the model. Selection is 5-fold GroupKFold on TRAIN
+(base_id). class_weight="balanced" only on DT/RF severity. RF grid:
+min_samples_leaf {2, 4} × max_depth {None, 20}, n_estimators=200.
+
+**CV (TRAIN only):**
+| Model | Sev CV macro F1 | Tests CV micro F1 | Tests CV macro F1 |
+|-------|-----------------|-------------------|-------------------|
+| DecisionTree | 0.731 ± 0.031 | 0.697 ± 0.012 | 0.517 ± 0.027 |
+| NaiveBayes | 0.471 ± 0.012 | 0.909 ± 0.007 | 0.868 ± 0.014 |
+| **RandomForest** | **0.860 ± 0.007** | **0.930 ± 0.009** | 0.838 ± 0.009 |
+
+- Best severity: **RandomForest** (highest CV macro F1). Params: leaf=2, max_depth=None
+- Best tests: **RandomForest** (highest CV micro F1). Params: leaf=2, max_depth=None
+- OOF t_severe grid: 0.20→recall 0.986 / F1 0.699; 0.25→0.957 / 0.759; 0.30→0.930 / 0.794;
+  0.35→0.900 / 0.826; **0.40→0.866 / 0.846**; 0.45→0.789 / 0.853; 0.50→0.725 / 0.851
+- **Chosen t_severe = 0.40** (highest t with OOF Severe recall ≥ 0.80)
+- OOF tests thresholds: 0.2→0.921, 0.3→0.964, **0.4→0.966**, 0.5→0.930. **Chosen 0.4**
+
+**TEST once (after refit on full TRAIN):**
+| metric | argmax | t_severe=0.40 |
+|--------|--------|----------------|
+| accuracy | 0.8852 | 0.8852 |
+| macro precision | 0.8610 | 0.8564 |
+| macro recall | 0.8495 | 0.8696 |
+| macro F1 | 0.8545 | 0.8606 |
+| Severe recall | 0.7143 | **0.8214** |
+
+- Severity train acc (argmax) 0.9738 vs test acc 0.8852 (gap 0.0885)
+- Tests @ 0.4: micro F1 0.969, macro F1 0.788, active-label macro F1 0.953,
+  Hamming 0.0029, subset acc 0.918 (8 tests had 0 positives in TEST)
+- Bundle `models/best_model.joblib` version **v3**
+
+**Cases a–f** (`reports/check_after.txt`, tests threshold 0.4, t_severe 0.4):
+| Case | Severity | Recommended |
+|------|----------|-------------|
+| a Dengue ALL | Severe 0.58 | CBC, Dengue NS1, Dengue IgM/IgG |
+| b Dengue 5 | Severe 0.45 | CBC, Dengue NS1, Dengue IgM/IgG |
+| c Common Cold | Mild 0.49 | CBC |
+| d Heart attack | Severe 0.93 | Lipid, ECG, Troponin I |
+| e Malaria 4 | Severe 0.50 | CBC, Malaria MP |
+| f Typhoid 4 | Moderate 0.58 | CBC (Typhidot 0.26 < 0.4) |
+
+## Checkpoint — core model version 1 ✅  (Oct 18, 2026)
+Saved on branch `ml-model`. This is the first complete, defensible model:
+- Data: 304 unique rows × 8 sparse copies = 2432 rows; Disease not used as a feature
+- Selection: TRAIN GroupKFold only; TEST scored once
+- Bundle v3: RandomForest for severity and tests (leaf=2, max_depth=None)
+- t_severe=0.40 (TEST Severe recall 0.82); tests cutoff=0.40 (TEST micro F1 0.97)
+- Predict + notebooks 04 and 05 show these results
+- Not in git: models/*.joblib, reports/, data/processed/, venv
+
 ## Where we are now
-**Phase 1 Steps 1–6c done (v2 bundle).** Next: Step 7 explain.py, then FastAPI.
+**Core model version 1 is complete.** Next: Step 7 explain.py (why a test was recommended), then FastAPI.

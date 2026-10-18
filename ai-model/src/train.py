@@ -1,8 +1,8 @@
 """
-Train Decision Tree, Naive Bayes, and Random Forest for severity + tests.
+Train DT / NB / RF with selection on TRAIN cross-validation only.
 
-Select best severity model and best tests model SEPARATELY.
-Tune test probability threshold on a train-only validation split.
+The held-out TEST set is scored once, at the end.
+Severe cases use a probability rule tuned on out-of-fold train predictions.
 """
 
 from __future__ import annotations
@@ -35,12 +35,21 @@ from src.config import (
     RANDOM_STATE,
     REPORTS_DIR,
     TEST_LIST_PATH,
-    TEST_THRESHOLD_CANDIDATES,
     TRAINING_DATA_CSV,
 )
 
-MODEL_VERSION = "v2"
+MODEL_VERSION = "v3"
 SEVERITY_LABELS = ["Mild", "Moderate", "Severe"]
+N_CV_SPLITS = 5
+
+# Grids fixed by the v3 protocol (config.py is not edited in this step).
+RF_N_ESTIMATORS = 200
+RF_MIN_SAMPLES_LEAF = (2, 4)
+RF_MAX_DEPTH = (None, 20)
+T_SEVERE_GRID = (0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50)
+TESTS_THRESHOLD_GRID = (0.2, 0.3, 0.4, 0.5)
+SEVERE_RECALL_TARGET = 0.80
+MACRO_F1_DROP_MAX = 0.03
 
 
 def _load_feature_and_test_lists() -> tuple[list[str], list[str]]:
@@ -69,13 +78,9 @@ def _encode_gender_if_text(
     normalised = gender_series.astype(str).str.strip().str.lower()
     data["is_female"] = (normalised == "female").astype(int)
     data = data.drop(columns=["gender"])
-
     feature_list = [
         "is_female" if name == "gender" else name for name in feature_list
     ]
-    if "is_female" not in feature_list and "gender" not in feature_list:
-        feature_list.append("is_female")
-
     FEATURE_LIST_PATH.write_text(
         json.dumps(feature_list, indent=2), encoding="utf-8"
     )
@@ -83,50 +88,99 @@ def _encode_gender_if_text(
     return data, feature_list
 
 
-def _make_model_pair(model_name: str) -> tuple[object, object]:
-    """
-    Return (severity_model, tests_model).
-    class_weight='balanced' ONLY on severity for DT/RF. Tests models unweighted.
-    """
+def _severity_estimator(model_name: str, rf_params: dict | None = None):
+    """class_weight='balanced' only on DT/RF severity models."""
     if model_name == "DecisionTree":
-        severity = DecisionTreeClassifier(
+        return DecisionTreeClassifier(
             max_depth=12,
             min_samples_leaf=3,
             class_weight="balanced",
             random_state=RANDOM_STATE,
         )
-        tests = DecisionTreeClassifier(
-            max_depth=12,
-            min_samples_leaf=3,
-            random_state=RANDOM_STATE,
-        )
-    elif model_name == "NaiveBayes":
-        severity = GaussianNB()
-        tests = MultiOutputClassifier(BernoulliNB())
-    elif model_name == "RandomForest":
-        severity = RandomForestClassifier(
-            n_estimators=200,
-            min_samples_leaf=2,
+    if model_name == "NaiveBayes":
+        return GaussianNB()
+    if model_name == "RandomForest":
+        params = rf_params or {"min_samples_leaf": 2, "max_depth": None}
+        return RandomForestClassifier(
+            n_estimators=RF_N_ESTIMATORS,
+            min_samples_leaf=params["min_samples_leaf"],
+            max_depth=params["max_depth"],
             class_weight="balanced",
             random_state=RANDOM_STATE,
             n_jobs=-1,
         )
-        tests = RandomForestClassifier(
-            n_estimators=200,
-            min_samples_leaf=2,
+    raise ValueError(f"Unknown model: {model_name}")
+
+
+def _tests_estimator(model_name: str, rf_params: dict | None = None):
+    """Tests models are never class-weighted."""
+    if model_name == "DecisionTree":
+        return DecisionTreeClassifier(
+            max_depth=12,
+            min_samples_leaf=3,
+            random_state=RANDOM_STATE,
+        )
+    if model_name == "NaiveBayes":
+        return MultiOutputClassifier(BernoulliNB())
+    if model_name == "RandomForest":
+        params = rf_params or {"min_samples_leaf": 2, "max_depth": None}
+        return RandomForestClassifier(
+            n_estimators=RF_N_ESTIMATORS,
+            min_samples_leaf=params["min_samples_leaf"],
+            max_depth=params["max_depth"],
             random_state=RANDOM_STATE,
             n_jobs=-1,
         )
-    else:
-        raise ValueError(f"Unknown model: {model_name}")
-    return severity, tests
+    raise ValueError(f"Unknown model: {model_name}")
+
+
+def _group_folds(x_data, y_data, groups):
+    """GroupKFold is deterministic (no random_state parameter in sklearn)."""
+    folder = GroupKFold(n_splits=N_CV_SPLITS)
+    return folder.split(x_data, y_data, groups)
+
+
+def _cv_severity(estimator, x_data, y_data, groups) -> tuple[float, float]:
+    scores: list[float] = []
+    for train_idx, test_idx in _group_folds(x_data, y_data, groups):
+        model = clone(estimator)
+        model.fit(x_data[train_idx], y_data[train_idx])
+        pred = model.predict(x_data[test_idx])
+        scores.append(
+            float(
+                f1_score(
+                    y_data[test_idx], pred, average="macro", zero_division=0
+                )
+            )
+        )
+    return float(np.mean(scores)), float(np.std(scores))
+
+
+def _cv_tests(estimator, x_data, y_data, groups) -> dict[str, float]:
+    micro_scores: list[float] = []
+    macro_scores: list[float] = []
+    for train_idx, test_idx in _group_folds(x_data, y_data, groups):
+        model = clone(estimator)
+        model.fit(x_data[train_idx], y_data[train_idx])
+        pred = model.predict(x_data[test_idx])
+        y_true = y_data[test_idx]
+        micro_scores.append(
+            float(f1_score(y_true, pred, average="micro", zero_division=0))
+        )
+        macro_scores.append(
+            float(f1_score(y_true, pred, average="macro", zero_division=0))
+        )
+    return {
+        "micro_f1_mean": float(np.mean(micro_scores)),
+        "micro_f1_std": float(np.std(micro_scores)),
+        "macro_f1_mean": float(np.mean(macro_scores)),
+        "macro_f1_std": float(np.std(macro_scores)),
+    }
 
 
 def _positive_proba_matrix(tests_model, x_data: np.ndarray) -> np.ndarray:
-    """Return (n_samples, n_tests) positive-class probabilities."""
     if not hasattr(tests_model, "predict_proba"):
         return np.asarray(tests_model.predict(x_data), dtype=float)
-
     proba_output = tests_model.predict_proba(x_data)
     if isinstance(proba_output, list):
         columns: list[np.ndarray] = []
@@ -136,143 +190,51 @@ def _positive_proba_matrix(tests_model, x_data: np.ndarray) -> np.ndarray:
             else:
                 columns.append(class_proba[:, -1])
         return np.column_stack(columns)
-
     return np.asarray(proba_output, dtype=float)
 
 
-def _severity_holdout_metrics(
-    severity_model, x_train, y_train, x_test, y_test
-) -> dict[str, float]:
-    train_pred = severity_model.predict(x_train)
-    test_pred = severity_model.predict(x_test)
-    return {
-        "train_accuracy": float(accuracy_score(y_train, train_pred)),
-        "test_accuracy": float(accuracy_score(y_test, test_pred)),
-        "macro_precision": float(
-            precision_score(y_test, test_pred, average="macro", zero_division=0)
-        ),
-        "macro_recall": float(
-            recall_score(y_test, test_pred, average="macro", zero_division=0)
-        ),
-        "macro_f1": float(
-            f1_score(y_test, test_pred, average="macro", zero_division=0)
-        ),
-    }
+def _oof_severity_proba(estimator, x_data, y_data, groups) -> np.ndarray:
+    """Out-of-fold class probabilities on TRAIN. Columns follow SEVERITY_LABELS."""
+    oof = np.zeros((len(y_data), len(SEVERITY_LABELS)), dtype=float)
+    for train_idx, test_idx in _group_folds(x_data, y_data, groups):
+        model = clone(estimator)
+        model.fit(x_data[train_idx], y_data[train_idx])
+        proba = model.predict_proba(x_data[test_idx])
+        for col_idx, class_name in enumerate(model.classes_):
+            label_idx = SEVERITY_LABELS.index(str(class_name))
+            oof[test_idx, label_idx] = proba[:, col_idx]
+    return oof
 
 
-def _severity_group_cv_macro_f1(
-    severity_model, x_all: np.ndarray, y_all: np.ndarray, groups: np.ndarray
-) -> tuple[float, float]:
-    """5-fold GroupKFold macro F1 -> (mean, std)."""
-    group_kfold = GroupKFold(n_splits=5)
-    fold_scores: list[float] = []
-    for train_idx, test_idx in group_kfold.split(x_all, y_all, groups):
-        fold_model = clone(severity_model)
-        fold_model.fit(x_all[train_idx], y_all[train_idx])
-        fold_pred = fold_model.predict(x_all[test_idx])
-        fold_scores.append(
-            float(
-                f1_score(
-                    y_all[test_idx],
-                    fold_pred,
-                    average="macro",
-                    zero_division=0,
-                )
-            )
-        )
-    return float(np.mean(fold_scores)), float(np.std(fold_scores))
+def _oof_tests_proba(estimator, x_data, y_data, groups) -> np.ndarray:
+    n_tests = y_data.shape[1]
+    oof = np.zeros((len(y_data), n_tests), dtype=float)
+    for train_idx, test_idx in _group_folds(x_data, y_data, groups):
+        model = clone(estimator)
+        model.fit(x_data[train_idx], y_data[train_idx])
+        oof[test_idx] = _positive_proba_matrix(model, x_data[test_idx])
+    return oof
 
 
-def _tests_metrics_from_pred(
-    y_true: np.ndarray, y_pred: np.ndarray
-) -> dict[str, float | int]:
-    """micro/macro F1, Hamming, subset + macro F1 on labels with >=1 positive."""
-    macro_all = float(
-        f1_score(y_true, y_pred, average="macro", zero_division=0)
-    )
-    positive_mask = y_true.sum(axis=0) >= 1
-    n_zero = int((~positive_mask).sum())
-    n_active = int(positive_mask.sum())
-    if n_active > 0:
-        macro_active = float(
-            f1_score(
-                y_true[:, positive_mask],
-                y_pred[:, positive_mask],
-                average="macro",
-                zero_division=0,
-            )
-        )
-    else:
-        macro_active = 0.0
-
-    return {
-        "micro_f1": float(
-            f1_score(y_true, y_pred, average="micro", zero_division=0)
-        ),
-        "macro_f1": macro_all,
-        "macro_f1_active_labels": macro_active,
-        "n_tests_zero_positives_in_eval": n_zero,
-        "n_tests_with_positives_in_eval": n_active,
-        "hamming_loss": float(hamming_loss(y_true, y_pred)),
-        "subset_accuracy": float(accuracy_score(y_true, y_pred)),
-    }
+def _argmax_labels(proba: np.ndarray) -> np.ndarray:
+    indexes = np.argmax(proba, axis=1)
+    return np.array([SEVERITY_LABELS[i] for i in indexes])
 
 
-def _tests_holdout_metrics(tests_model, x_test, y_test) -> dict[str, float | int]:
-    test_pred = tests_model.predict(x_test)
-    return _tests_metrics_from_pred(y_test, np.asarray(test_pred))
-
-
-def _tune_test_threshold(
-    tests_model_template,
-    x_train: np.ndarray,
-    y_train: np.ndarray,
-    groups_train: np.ndarray,
-) -> tuple[float, dict[str, float]]:
-    """
-    Split TRAIN further with GroupShuffleSplit; pick threshold by val micro F1.
-    Never touches the held-out test set.
-    """
-    splitter = GroupShuffleSplit(
-        n_splits=1, test_size=0.2, random_state=RANDOM_STATE
-    )
-    fit_idx, val_idx = next(splitter.split(x_train, y_train, groups_train))
-
-    fit_groups = set(groups_train[fit_idx])
-    val_groups = set(groups_train[val_idx])
-    overlap = fit_groups & val_groups
-    print(
-        f"  threshold tune split: fit={len(fit_idx)} val={len(val_idx)}  "
-        f"base_id overlap={len(overlap)} (expect 0)"
-    )
-    if overlap:
-        raise RuntimeError("base_id leak in threshold validation split")
-
-    model = clone(tests_model_template)
-    model.fit(x_train[fit_idx], y_train[fit_idx])
-    val_proba = _positive_proba_matrix(model, x_train[val_idx])
-    y_val = y_train[val_idx]
-
-    best_threshold = float(TEST_THRESHOLD_CANDIDATES[0])
-    best_micro = -1.0
-    per_threshold: dict[str, float] = {}
-
-    for threshold in TEST_THRESHOLD_CANDIDATES:
-        y_hat = (val_proba >= threshold).astype(int)
-        micro = float(
-            f1_score(y_val, y_hat, average="micro", zero_division=0)
-        )
-        per_threshold[str(threshold)] = micro
-        print(f"    threshold={threshold:.1f}  val micro F1={micro:.4f}")
-        if micro > best_micro:
-            best_micro = micro
-            best_threshold = float(threshold)
-
-    print(
-        f"  chosen threshold={best_threshold}  "
-        f"(val micro F1={best_micro:.4f})"
-    )
-    return best_threshold, per_threshold
+def _rule_labels(proba: np.ndarray, t_severe: float) -> np.ndarray:
+    """If P(Severe) >= t -> Severe, else argmax of Mild vs Moderate."""
+    severe_idx = SEVERITY_LABELS.index("Severe")
+    mild_idx = SEVERITY_LABELS.index("Mild")
+    moderate_idx = SEVERITY_LABELS.index("Moderate")
+    labels: list[str] = []
+    for row in proba:
+        if float(row[severe_idx]) >= t_severe:
+            labels.append("Severe")
+        elif float(row[mild_idx]) >= float(row[moderate_idx]):
+            labels.append("Mild")
+        else:
+            labels.append("Moderate")
+    return np.array(labels)
 
 
 def _severe_recall(y_true, y_pred) -> float:
@@ -287,70 +249,263 @@ def _severe_recall(y_true, y_pred) -> float:
     )
 
 
-def _print_comparison_table(
-    all_metrics: list[dict],
-    best_severity_name: str,
-    best_tests_name: str,
-    threshold: float,
-) -> None:
-    headers = [
-        "Model",
-        "TrainAcc",
-        "TestAcc",
-        "Sev F1",
-        "Sev CV F1",
-        "Test microF1",
-        "Test macroF1",
-        "MacroAct",
-    ]
-    rows: list[list[str]] = []
-    for item in all_metrics:
-        sev = item["severity"]
-        tst = item["tests"]
-        cv_mean = sev["cv_macro_f1_mean"]
-        cv_std = sev["cv_macro_f1_std"]
-        marker = ""
-        if item["model_name"] == best_severity_name:
-            marker += " [SEV]"
-        if item["model_name"] == best_tests_name:
-            marker += " [TESTS]"
-        rows.append(
-            [
-                item["model_name"] + marker,
-                f"{sev['train_accuracy']:.3f}",
-                f"{sev['test_accuracy']:.3f}",
-                f"{sev['macro_f1']:.3f}",
-                f"{cv_mean:.3f}+/-{cv_std:.3f}",
-                f"{tst['micro_f1']:.3f}",
-                f"{tst['macro_f1']:.3f}",
-                f"{tst['macro_f1_active_labels']:.3f}",
-            ]
+def _severity_score_dict(y_true, y_pred) -> dict[str, float]:
+    return {
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "macro_precision": float(
+            precision_score(y_true, y_pred, average="macro", zero_division=0)
+        ),
+        "macro_recall": float(
+            recall_score(y_true, y_pred, average="macro", zero_division=0)
+        ),
+        "macro_f1": float(
+            f1_score(y_true, y_pred, average="macro", zero_division=0)
+        ),
+        "severe_recall": _severe_recall(y_true, y_pred),
+    }
+
+
+def _tests_metrics_from_pred(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
+    positive_mask = y_true.sum(axis=0) >= 1
+    n_active = int(positive_mask.sum())
+    if n_active > 0:
+        macro_active = float(
+            f1_score(
+                y_true[:, positive_mask],
+                y_pred[:, positive_mask],
+                average="macro",
+                zero_division=0,
+            )
+        )
+    else:
+        macro_active = 0.0
+    return {
+        "micro_f1": float(
+            f1_score(y_true, y_pred, average="micro", zero_division=0)
+        ),
+        "macro_f1": float(
+            f1_score(y_true, y_pred, average="macro", zero_division=0)
+        ),
+        "macro_f1_active_labels": macro_active,
+        "n_tests_zero_positives_in_eval": int((~positive_mask).sum()),
+        "n_tests_with_positives_in_eval": n_active,
+        "hamming_loss": float(hamming_loss(y_true, y_pred)),
+        "subset_accuracy": float(accuracy_score(y_true, y_pred)),
+    }
+
+
+def _search_random_forest_severity(x_train, y_sev, groups) -> tuple[dict, float, float, list]:
+    best = None
+    grid_rows: list[dict] = []
+    print("  RF severity grid (CV macro F1):")
+    for leaf in RF_MIN_SAMPLES_LEAF:
+        for depth in RF_MAX_DEPTH:
+            params = {"min_samples_leaf": leaf, "max_depth": depth}
+            estimator = _severity_estimator("RandomForest", params)
+            mean_f1, std_f1 = _cv_severity(estimator, x_train, y_sev, groups)
+            depth_label = "None" if depth is None else str(depth)
+            print(
+                f"    leaf={leaf} max_depth={depth_label}  "
+                f"CV macro F1={mean_f1:.4f} +/- {std_f1:.4f}"
+            )
+            row = {
+                "min_samples_leaf": leaf,
+                "max_depth": depth,
+                "cv_macro_f1_mean": mean_f1,
+                "cv_macro_f1_std": std_f1,
+            }
+            grid_rows.append(row)
+            rank = (mean_f1, -std_f1)
+            if best is None or rank > best[0]:
+                best = (rank, params, mean_f1, std_f1)
+    assert best is not None
+    return best[1], best[2], best[3], grid_rows
+
+
+def _search_random_forest_tests(x_train, y_tests, groups) -> tuple[dict, dict, list]:
+    best = None
+    grid_rows: list[dict] = []
+    print("  RF tests grid (CV micro F1, tie-break macro F1):")
+    for leaf in RF_MIN_SAMPLES_LEAF:
+        for depth in RF_MAX_DEPTH:
+            params = {"min_samples_leaf": leaf, "max_depth": depth}
+            estimator = _tests_estimator("RandomForest", params)
+            scores = _cv_tests(estimator, x_train, y_tests, groups)
+            depth_label = "None" if depth is None else str(depth)
+            print(
+                f"    leaf={leaf} max_depth={depth_label}  "
+                f"CV micro F1={scores['micro_f1_mean']:.4f} +/- {scores['micro_f1_std']:.4f}  "
+                f"macro F1={scores['macro_f1_mean']:.4f} +/- {scores['macro_f1_std']:.4f}"
+            )
+            row = {"min_samples_leaf": leaf, "max_depth": depth, **scores}
+            grid_rows.append(row)
+            rank = (
+                scores["micro_f1_mean"],
+                scores["macro_f1_mean"],
+                -scores["micro_f1_std"],
+            )
+            if best is None or rank > best[0]:
+                best = (rank, params, scores)
+    assert best is not None
+    return best[1], best[2], grid_rows
+
+
+def _choose_t_severe(y_true, oof_proba) -> tuple[float, list[dict], str]:
+    argmax_pred = _argmax_labels(oof_proba)
+    argmax_f1 = float(
+        f1_score(y_true, argmax_pred, average="macro", zero_division=0)
+    )
+    argmax_severe = _severe_recall(y_true, argmax_pred)
+    print(
+        f"  OOF argmax: Severe recall={argmax_severe:.4f}  "
+        f"macro F1={argmax_f1:.4f}"
+    )
+    print("  t_severe grid (OOF only):")
+    print(f"  {'t':>6}  {'Severe recall':>14}  {'macro F1':>10}")
+    grid: list[dict] = []
+    for t_value in T_SEVERE_GRID:
+        pred = _rule_labels(oof_proba, t_value)
+        severe_rec = _severe_recall(y_true, pred)
+        macro_f1 = float(
+            f1_score(y_true, pred, average="macro", zero_division=0)
+        )
+        print(f"  {t_value:6.2f}  {severe_rec:14.4f}  {macro_f1:10.4f}")
+        grid.append(
+            {
+                "t_severe": float(t_value),
+                "severe_recall": severe_rec,
+                "macro_f1": macro_f1,
+            }
         )
 
-    widths = [max(len(h), *(len(r[i]) for r in rows)) for i, h in enumerate(headers)]
-    line = "  ".join(h.ljust(widths[i]) for i, h in enumerate(headers))
-    print("\n" + "=" * len(line))
-    print("MODEL COMPARISON (separate winners per task)")
-    print("=" * len(line))
-    print(line)
-    print("-" * len(line))
+    meeting = [row for row in grid if row["severe_recall"] >= SEVERE_RECALL_TARGET]
+    if meeting:
+        # Highest t; if several share it, keep the best macro F1.
+        meeting.sort(
+            key=lambda row: (row["t_severe"], row["macro_f1"]), reverse=True
+        )
+        chosen = meeting[0]
+        reason = (
+            f"highest t_severe with OOF Severe recall >= {SEVERE_RECALL_TARGET:.2f}"
+            " (tie-break macro F1)"
+        )
+        print(
+            f"  chosen t_severe={chosen['t_severe']}  "
+            f"Severe recall={chosen['severe_recall']:.4f}  "
+            f"macro F1={chosen['macro_f1']:.4f}"
+        )
+        print(f"  reason: {reason}")
+        return float(chosen["t_severe"]), grid, reason
+
+    floor = argmax_f1 - MACRO_F1_DROP_MAX
+    eligible = [row for row in grid if row["macro_f1"] >= floor - 1e-12]
+    if not eligible:
+        raise RuntimeError(
+            "No t_severe reaches Severe recall "
+            f"{SEVERE_RECALL_TARGET:.2f}, and none stay within "
+            f"{MACRO_F1_DROP_MAX:.2f} macro F1 of argmax "
+            f"({argmax_f1:.4f}). Stopping instead of inventing a rule."
+        )
+    eligible.sort(
+        key=lambda row: (row["severe_recall"], row["macro_f1"], row["t_severe"]),
+        reverse=True,
+    )
+    chosen = eligible[0]
+    reason = (
+        f"no t reached Severe recall {SEVERE_RECALL_TARGET:.2f}; "
+        f"best OOF Severe recall with macro F1 drop <= {MACRO_F1_DROP_MAX:.2f} "
+        f"from argmax ({argmax_f1:.4f})"
+    )
+    print(
+        f"  chosen t_severe={chosen['t_severe']}  "
+        f"Severe recall={chosen['severe_recall']:.4f}  "
+        f"macro F1={chosen['macro_f1']:.4f}"
+    )
+    print(f"  reason: {reason}")
+    return float(chosen["t_severe"]), grid, reason
+
+
+def _choose_tests_threshold(y_true, oof_proba) -> tuple[float, list[dict]]:
+    print("  tests threshold grid (OOF micro F1):")
+    print(f"  {'threshold':>10}  {'micro F1':>10}")
+    grid: list[dict] = []
+    for threshold in TESTS_THRESHOLD_GRID:
+        pred = (oof_proba >= threshold).astype(int)
+        micro = float(f1_score(y_true, pred, average="micro", zero_division=0))
+        print(f"  {threshold:10.1f}  {micro:10.4f}")
+        grid.append({"threshold": float(threshold), "micro_f1": micro})
+    # Best micro F1; exact ties keep the higher threshold.
+    best = max(grid, key=lambda row: (row["micro_f1"], row["threshold"]))
+    print(f"  chosen tests_threshold={best['threshold']}  micro F1={best['micro_f1']:.4f}")
+    return float(best["threshold"]), grid
+
+
+def _print_cv_table(rows: list[dict], best_sev: str, best_tests: str) -> None:
+    headers = [
+        "Model",
+        "Sev CV F1",
+        "Tests CV micro",
+        "Tests CV macro",
+    ]
+    lines: list[list[str]] = []
     for row in rows:
-        print("  ".join(row[i].ljust(widths[i]) for i in range(len(headers))))
-    print("=" * len(line))
-    print(
-        f"Best SEVERITY model: {best_severity_name}  "
-        f"(reason: highest severity macro F1 on TEST)"
-    )
-    print(
-        f"Best TESTS model:    {best_tests_name}  "
-        f"(reason: highest tests micro F1 on TEST; tie-break macro F1)"
-    )
-    print(f"Chosen threshold:    {threshold}  (tuned on TRAIN val only)")
+        marker = ""
+        if row["model_name"] == best_sev:
+            marker += " [SEV]"
+        if row["model_name"] == best_tests:
+            marker += " [TESTS]"
+        lines.append(
+            [
+                row["model_name"] + marker,
+                f"{row['sev_mean']:.3f}+/-{row['sev_std']:.3f}",
+                f"{row['tests_micro_mean']:.3f}+/-{row['tests_micro_std']:.3f}",
+                f"{row['tests_macro_mean']:.3f}+/-{row['tests_macro_std']:.3f}",
+            ]
+        )
+    widths = [
+        max(len(headers[i]), *(len(line[i]) for line in lines))
+        for i in range(len(headers))
+    ]
+    bar = "  ".join(headers[i].ljust(widths[i]) for i in range(len(headers)))
+    print("\n" + "=" * len(bar))
+    print("CV COMPARISON (TRAIN GroupKFold only — TEST not used)")
+    print("=" * len(bar))
+    print(bar)
+    print("-" * len(bar))
+    for line in lines:
+        print("  ".join(line[i].ljust(widths[i]) for i in range(len(headers))))
+    print("=" * len(bar))
+    print(f"Best SEVERITY: {best_sev}  (highest CV severity macro F1)")
+    print(f"Best TESTS:    {best_tests}  (highest CV tests micro F1, tie-break macro F1)")
 
 
-def _save_confusion_matrix(
-    y_true, y_pred, model_name: str, output_path: Path
-) -> None:
+def _print_final_table(argmax_scores: dict, rule_scores: dict, tests_scores: dict) -> None:
+    print("\nFINAL TEST (scored once)")
+    print(f"{'metric':<18} {'argmax':>10} {'t_severe':>10}")
+    for key in (
+        "accuracy",
+        "macro_precision",
+        "macro_recall",
+        "macro_f1",
+        "severe_recall",
+    ):
+        print(f"{key:<18} {argmax_scores[key]:10.4f} {rule_scores[key]:10.4f}")
+    print("\nTests @ chosen threshold:")
+    for key in (
+        "micro_f1",
+        "macro_f1",
+        "macro_f1_active_labels",
+        "hamming_loss",
+        "subset_accuracy",
+    ):
+        print(f"  {key}: {tests_scores[key]:.4f}")
+    print(
+        f"  zero-positive tests in TEST: "
+        f"{tests_scores['n_tests_zero_positives_in_eval']}"
+    )
+
+
+def _save_confusion_matrix(y_true, y_pred, title: str, output_path: Path) -> None:
     matrix = confusion_matrix(y_true, y_pred, labels=SEVERITY_LABELS)
     fig, ax = plt.subplots(figsize=(6, 5))
     image = ax.imshow(matrix, interpolation="nearest", cmap="Blues")
@@ -362,10 +517,10 @@ def _save_confusion_matrix(
         yticklabels=SEVERITY_LABELS,
         xlabel="Predicted",
         ylabel="True",
-        title=f"Severity confusion matrix ({model_name})",
+        title=title,
     )
     plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
-    threshold = matrix.max() / 2.0 if matrix.max() else 0.5
+    limit = matrix.max() / 2.0 if matrix.max() else 0.5
     for row_idx in range(matrix.shape[0]):
         for col_idx in range(matrix.shape[1]):
             ax.text(
@@ -374,7 +529,7 @@ def _save_confusion_matrix(
                 str(matrix[row_idx, col_idx]),
                 ha="center",
                 va="center",
-                color="white" if matrix[row_idx, col_idx] > threshold else "black",
+                color="white" if matrix[row_idx, col_idx] > limit else "black",
             )
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -382,23 +537,22 @@ def _save_confusion_matrix(
     plt.close(fig)
 
 
-def _save_comparison_chart(all_metrics: list[dict], output_path: Path) -> None:
-    names = [item["model_name"] for item in all_metrics]
-    sev_f1 = [item["severity"]["macro_f1"] for item in all_metrics]
-    test_micro = [item["tests"]["micro_f1"] for item in all_metrics]
-    test_macro = [item["tests"]["macro_f1"] for item in all_metrics]
-
+def _save_comparison_chart(rows: list[dict], output_path: Path) -> None:
+    names = [row["model_name"] for row in rows]
+    sev = [row["sev_mean"] for row in rows]
+    micro = [row["tests_micro_mean"] for row in rows]
+    macro = [row["tests_macro_mean"] for row in rows]
     x_pos = np.arange(len(names))
     width = 0.25
     fig, ax = plt.subplots(figsize=(8, 5))
-    ax.bar(x_pos - width, sev_f1, width, label="Severity macro F1")
-    ax.bar(x_pos, test_micro, width, label="Tests micro F1")
-    ax.bar(x_pos + width, test_macro, width, label="Tests macro F1")
+    ax.bar(x_pos - width, sev, width, label="CV severity macro F1")
+    ax.bar(x_pos, micro, width, label="CV tests micro F1")
+    ax.bar(x_pos + width, macro, width, label="CV tests macro F1")
     ax.set_xticks(x_pos)
     ax.set_xticklabels(names)
     ax.set_ylim(0, 1.05)
-    ax.set_ylabel("Score")
-    ax.set_title("Model comparison (per-task selection)")
+    ax.set_ylabel("CV mean score")
+    ax.set_title("Model comparison (train CV)")
     ax.legend()
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -406,10 +560,23 @@ def _save_comparison_chart(all_metrics: list[dict], output_path: Path) -> None:
     plt.close(fig)
 
 
+def _json_ready(value):
+    if isinstance(value, dict):
+        return {str(k): _json_ready(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_ready(v) for v in value]
+    if isinstance(value, (np.floating,)):
+        return float(value)
+    if isinstance(value, (np.integer,)):
+        return int(value)
+    if isinstance(value, (np.bool_,)):
+        return bool(value)
+    return value
+
+
 def train_all() -> dict:
-    """Train all models, pick per-task winners, tune threshold, save artefacts."""
     print("=" * 60)
-    print("TRAIN MODELS (v2 — separate severity / tests winners)")
+    print("TRAIN MODELS v3 — select on TRAIN CV, score TEST once")
     print("=" * 60)
 
     data = pd.read_csv(TRAINING_DATA_CSV)
@@ -422,10 +589,6 @@ def train_all() -> dict:
         raise ValueError(f"Missing feature columns: {missing_features}")
     if missing_tests:
         raise ValueError(f"Missing test columns: {missing_tests}")
-    if "base_id" not in data.columns:
-        raise ValueError("training_data.csv must include base_id for group split")
-    if "severity" not in data.columns:
-        raise ValueError("training_data.csv must include severity target")
 
     x_all = data[feature_list].to_numpy()
     y_severity = data["severity"].astype(str).to_numpy()
@@ -436,7 +599,6 @@ def train_all() -> dict:
         n_splits=1, test_size=0.2, random_state=RANDOM_STATE
     )
     train_idx, test_idx = next(splitter.split(x_all, y_severity, groups))
-
     train_groups = set(groups[train_idx])
     test_groups = set(groups[test_idx])
     overlap = train_groups & test_groups
@@ -451,129 +613,158 @@ def train_all() -> dict:
     y_tst_train, y_tst_test = y_tests[train_idx], y_tests[test_idx]
     groups_train = groups[train_idx]
 
-    model_names = ["DecisionTree", "NaiveBayes", "RandomForest"]
-    all_metrics: list[dict] = []
-    fitted: dict[str, dict] = {}
+    # ------------------------------------------------------------------
+    # 2. Model selection on TRAIN only
+    # ------------------------------------------------------------------
+    print("\n--- Random forest grid on TRAIN CV ---")
+    sev_rf_params, sev_rf_mean, sev_rf_std, sev_rf_grid = (
+        _search_random_forest_severity(x_train, y_sev_train, groups_train)
+    )
+    tst_rf_params, tst_rf_scores, tst_rf_grid = _search_random_forest_tests(
+        x_train, y_tst_train, groups_train
+    )
+    print(
+        "  best RF severity: "
+        f"leaf={sev_rf_params['min_samples_leaf']} "
+        f"max_depth={sev_rf_params['max_depth']}  "
+        f"CV macro F1={sev_rf_mean:.4f} +/- {sev_rf_std:.4f}"
+    )
+    print(
+        "  best RF tests: "
+        f"leaf={tst_rf_params['min_samples_leaf']} "
+        f"max_depth={tst_rf_params['max_depth']}  "
+        f"CV micro F1={tst_rf_scores['micro_f1_mean']:.4f}"
+    )
+
+    print("\n--- CV for DecisionTree and NaiveBayes (TRAIN only) ---")
+    cv_rows: list[dict] = []
+    for model_name in ("DecisionTree", "NaiveBayes", "RandomForest"):
+        if model_name == "RandomForest":
+            sev_mean, sev_std = sev_rf_mean, sev_rf_std
+            tests_cv = tst_rf_scores
+        else:
+            sev_mean, sev_std = _cv_severity(
+                _severity_estimator(model_name),
+                x_train,
+                y_sev_train,
+                groups_train,
+            )
+            tests_cv = _cv_tests(
+                _tests_estimator(model_name),
+                x_train,
+                y_tst_train,
+                groups_train,
+            )
+            print(
+                f"  {model_name}: sev CV F1={sev_mean:.4f} +/- {sev_std:.4f}  "
+                f"tests micro={tests_cv['micro_f1_mean']:.4f} +/- {tests_cv['micro_f1_std']:.4f}  "
+                f"macro={tests_cv['macro_f1_mean']:.4f} +/- {tests_cv['macro_f1_std']:.4f}"
+            )
+        cv_rows.append(
+            {
+                "model_name": model_name,
+                "sev_mean": sev_mean,
+                "sev_std": sev_std,
+                "tests_micro_mean": tests_cv["micro_f1_mean"],
+                "tests_micro_std": tests_cv["micro_f1_std"],
+                "tests_macro_mean": tests_cv["macro_f1_mean"],
+                "tests_macro_std": tests_cv["macro_f1_std"],
+            }
+        )
+
+    best_sev_row = max(cv_rows, key=lambda row: (row["sev_mean"], -row["sev_std"]))
+    best_tst_row = max(
+        cv_rows,
+        key=lambda row: (row["tests_micro_mean"], row["tests_macro_mean"]),
+    )
+    best_severity_name = best_sev_row["model_name"]
+    best_tests_name = best_tst_row["model_name"]
+    _print_cv_table(cv_rows, best_severity_name, best_tests_name)
+
+    sev_params = sev_rf_params if best_severity_name == "RandomForest" else None
+    tst_params = tst_rf_params if best_tests_name == "RandomForest" else None
+
+    # ------------------------------------------------------------------
+    # 3–5. OOF probabilities and threshold rules (TRAIN only)
+    # ------------------------------------------------------------------
+    print(f"\n--- OOF severity probabilities ({best_severity_name}) ---")
+    oof_sev = _oof_severity_proba(
+        _severity_estimator(best_severity_name, sev_params),
+        x_train,
+        y_sev_train,
+        groups_train,
+    )
+    t_severe, t_grid, t_reason = _choose_t_severe(y_sev_train, oof_sev)
+
+    print(f"\n--- OOF tests probabilities ({best_tests_name}) ---")
+    oof_tests = _oof_tests_proba(
+        _tests_estimator(best_tests_name, tst_params),
+        x_train,
+        y_tst_train,
+        groups_train,
+    )
+    tests_threshold, tests_grid = _choose_tests_threshold(y_tst_train, oof_tests)
+
+    # ------------------------------------------------------------------
+    # 6. Refit on the full TRAIN set
+    # ------------------------------------------------------------------
+    print("\n--- Refit chosen models on full TRAIN ---")
+    severity_model = _severity_estimator(best_severity_name, sev_params)
+    tests_model = _tests_estimator(best_tests_name, tst_params)
+    severity_model.fit(x_train, y_sev_train)
+    tests_model.fit(x_train, y_tst_train)
+
+    # ------------------------------------------------------------------
+    # 7. TEST once
+    # ------------------------------------------------------------------
+    print("\n--- FINAL TEST EVALUATION (once) ---")
+    train_pred_argmax = severity_model.predict(x_train)
+    train_accuracy = float(accuracy_score(y_sev_train, train_pred_argmax))
+
+    test_proba = severity_model.predict_proba(x_test)
+    aligned = np.zeros((len(x_test), len(SEVERITY_LABELS)))
+    for col_idx, class_name in enumerate(severity_model.classes_):
+        aligned[:, SEVERITY_LABELS.index(str(class_name))] = test_proba[:, col_idx]
+    argmax_pred = _argmax_labels(aligned)
+    rule_pred = _rule_labels(aligned, t_severe)
+    argmax_scores = _severity_score_dict(y_sev_test, argmax_pred)
+    rule_scores = _severity_score_dict(y_sev_test, rule_pred)
+    test_accuracy_argmax = argmax_scores["accuracy"]
+
+    tests_proba = _positive_proba_matrix(tests_model, x_test)
+    tests_pred = (tests_proba >= tests_threshold).astype(int)
+    tests_scores = _tests_metrics_from_pred(y_tst_test, tests_pred)
+
+    print(
+        f"Severity TRAIN acc (argmax)={train_accuracy:.4f}  "
+        f"TEST acc (argmax)={test_accuracy_argmax:.4f}  "
+        f"gap={train_accuracy - test_accuracy_argmax:.4f}"
+    )
+    print(
+        f"Severe recall TEST argmax={argmax_scores['severe_recall']:.4f}  "
+        f"with t_severe={t_severe} -> {rule_scores['severe_recall']:.4f}"
+    )
+    _print_final_table(argmax_scores, rule_scores, tests_scores)
+
+    rf_params = {
+        "n_estimators": RF_N_ESTIMATORS,
+        "severity": sev_params,
+        "tests": tst_params,
+        "severity_grid_best": sev_rf_params,
+        "tests_grid_best": tst_rf_params,
+    }
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    for model_name in model_names:
-        print(f"\n--- Training {model_name} ---")
-        severity_model, tests_model = _make_model_pair(model_name)
-
-        severity_model.fit(x_train, y_sev_train)
-        tests_model.fit(x_train, y_tst_train)
-
-        sev_metrics = _severity_holdout_metrics(
-            severity_model, x_train, y_sev_train, x_test, y_sev_test
-        )
-        cv_mean, cv_std = _severity_group_cv_macro_f1(
-            severity_model, x_all, y_severity, groups
-        )
-        sev_metrics["cv_macro_f1_mean"] = cv_mean
-        sev_metrics["cv_macro_f1_std"] = cv_std
-        sev_metrics["cv_macro_f1"] = f"{cv_mean:.4f} +/- {cv_std:.4f}"
-
-        tst_metrics = _tests_holdout_metrics(tests_model, x_test, y_tst_test)
-
-        print(
-            f"  severity TRAIN acc={sev_metrics['train_accuracy']:.4f}  "
-            f"TEST acc={sev_metrics['test_accuracy']:.4f}  "
-            f"gap={sev_metrics['train_accuracy'] - sev_metrics['test_accuracy']:.4f}"
-        )
-        print(
-            f"  severity macro F1={sev_metrics['macro_f1']:.4f}  "
-            f"CV F1={sev_metrics['cv_macro_f1']}"
-        )
-        print(
-            f"  tests micro F1={tst_metrics['micro_f1']:.4f}  "
-            f"macro F1={tst_metrics['macro_f1']:.4f}  "
-            f"macro F1 (active labels)={tst_metrics['macro_f1_active_labels']:.4f}  "
-            f"(zero-positive tests in eval: {tst_metrics['n_tests_zero_positives_in_eval']})"
-        )
-        print(
-            f"  hamming={tst_metrics['hamming_loss']:.4f}  "
-            f"subset={tst_metrics['subset_accuracy']:.4f}"
-        )
-
-        record = {
-            "model_name": model_name,
-            "severity": sev_metrics,
-            "tests": tst_metrics,
-        }
-        all_metrics.append(record)
-        fitted[model_name] = {
-            "severity_model": severity_model,
-            "tests_model": tests_model,
-        }
-
-        model_path = MODELS_DIR / f"{model_name.lower()}.joblib"
-        joblib.dump(
-            {
-                "severity_model": severity_model,
-                "tests_model": tests_model,
-                "severity_model_name": model_name,
-                "tests_model_name": model_name,
-                "version": MODEL_VERSION,
-                "feature_list": feature_list,
-                "test_list": test_list,
-            },
-            model_path,
-        )
-        print(f"  saved -> {model_path}")
-
-    # --- Separate winners ---
-    best_sev_item = max(all_metrics, key=lambda item: item["severity"]["macro_f1"])
-    best_severity_name = best_sev_item["model_name"]
-
-    best_tst_item = max(
-        all_metrics,
-        key=lambda item: (
-            float(item["tests"]["micro_f1"]),
-            float(item["tests"]["macro_f1"]),
-        ),
-    )
-    best_tests_name = best_tst_item["model_name"]
-
-    print("\n--- Selection ---")
-    print(
-        f"Best SEVERITY: {best_severity_name}  "
-        f"macro F1={best_sev_item['severity']['macro_f1']:.4f}"
-    )
-    print(
-        f"Best TESTS:    {best_tests_name}  "
-        f"micro F1={best_tst_item['tests']['micro_f1']:.4f}  "
-        f"macro F1={best_tst_item['tests']['macro_f1']:.4f}"
-    )
-
-    print(f"\n--- Threshold tuning on TRAIN only ({best_tests_name}) ---")
-    _, tests_template = _make_model_pair(best_tests_name)
-    chosen_threshold, threshold_scores = _tune_test_threshold(
-        tests_template, x_train, y_tst_train, groups_train
-    )
-
-    best_severity_model = fitted[best_severity_name]["severity_model"]
-    best_tests_model = fitted[best_tests_name]["tests_model"]
-
-    test_proba = _positive_proba_matrix(best_tests_model, x_test)
-    y_tst_pred_thr = (test_proba >= chosen_threshold).astype(int)
-    best_tests_at_threshold = _tests_metrics_from_pred(y_tst_test, y_tst_pred_thr)
-    print(
-        f"  best TESTS model TEST micro F1 @ threshold {chosen_threshold}: "
-        f"{best_tests_at_threshold['micro_f1']:.4f}"
-    )
-
-    best_sev_pred = best_severity_model.predict(x_test)
-    severe_rec = _severe_recall(y_sev_test, best_sev_pred)
-    print(f"  best SEVERITY model Severe recall (TEST): {severe_rec:.4f}")
-
     best_bundle = {
-        "severity_model": best_severity_model,
+        "severity_model": severity_model,
         "severity_model_name": best_severity_name,
-        "tests_model": best_tests_model,
+        "tests_model": tests_model,
         "tests_model_name": best_tests_name,
-        "threshold": chosen_threshold,
+        "t_severe": t_severe,
+        "tests_threshold": tests_threshold,
+        "rf_params": rf_params,
         "feature_list": feature_list,
         "test_list": test_list,
         "version": MODEL_VERSION,
@@ -585,46 +776,80 @@ def train_all() -> dict:
         "version": MODEL_VERSION,
         "selection": {
             "best_severity_model": best_severity_name,
-            "best_severity_reason": "highest severity macro F1 on TEST holdout",
-            "best_severity_macro_f1": best_sev_item["severity"]["macro_f1"],
+            "best_severity_reason": "highest CV severity macro F1 on TRAIN GroupKFold",
+            "best_severity_cv_macro_f1_mean": best_sev_row["sev_mean"],
+            "best_severity_cv_macro_f1_std": best_sev_row["sev_std"],
             "best_tests_model": best_tests_name,
             "best_tests_reason": (
-                "highest tests micro F1 on TEST holdout; tie-break macro F1"
+                "highest CV tests micro F1 on TRAIN GroupKFold; tie-break CV macro F1"
             ),
-            "best_tests_micro_f1": best_tst_item["tests"]["micro_f1"],
-            "best_tests_macro_f1": best_tst_item["tests"]["macro_f1"],
+            "best_tests_cv_micro_f1_mean": best_tst_row["tests_micro_mean"],
+            "best_tests_cv_macro_f1_mean": best_tst_row["tests_macro_mean"],
         },
-        "threshold": chosen_threshold,
-        "threshold_val_micro_f1": threshold_scores,
-        "severe_recall_test": severe_rec,
-        "best_tests_at_threshold": best_tests_at_threshold,
-        "models": {
-            item["model_name"]: {
-                "severity": item["severity"],
-                "tests": item["tests"],
-                "chosen_for_severity": item["model_name"] == best_severity_name,
-                "chosen_for_tests": item["model_name"] == best_tests_name,
+        "rf_params": rf_params,
+        "rf_severity_grid": sev_rf_grid,
+        "rf_tests_grid": tst_rf_grid,
+        "t_severe": t_severe,
+        "t_severe_reason": t_reason,
+        "t_severe_grid": t_grid,
+        "tests_threshold": tests_threshold,
+        "threshold": tests_threshold,
+        "tests_threshold_grid": tests_grid,
+        "cv": {
+            row["model_name"]: {
+                "severity_macro_f1_mean": row["sev_mean"],
+                "severity_macro_f1_std": row["sev_std"],
+                "tests_micro_f1_mean": row["tests_micro_mean"],
+                "tests_micro_f1_std": row["tests_micro_std"],
+                "tests_macro_f1_mean": row["tests_macro_mean"],
+                "tests_macro_f1_std": row["tests_macro_std"],
+                "chosen_for_severity": row["model_name"] == best_severity_name,
+                "chosen_for_tests": row["model_name"] == best_tests_name,
             }
-            for item in all_metrics
+            for row in cv_rows
         },
+        "models": {
+            row["model_name"]: {
+                "severity": {
+                    "cv_macro_f1_mean": row["sev_mean"],
+                    "cv_macro_f1_std": row["sev_std"],
+                    "cv_macro_f1": f"{row['sev_mean']:.4f} +/- {row['sev_std']:.4f}",
+                },
+                "tests": {
+                    "micro_f1": row["tests_micro_mean"],
+                    "macro_f1": row["tests_macro_mean"],
+                    "micro_f1_std": row["tests_micro_std"],
+                    "macro_f1_std": row["tests_macro_std"],
+                },
+                "chosen_for_severity": row["model_name"] == best_severity_name,
+                "chosen_for_tests": row["model_name"] == best_tests_name,
+            }
+            for row in cv_rows
+        },
+        "final_test": {
+            "severity_train_accuracy_argmax": train_accuracy,
+            "severity_argmax": argmax_scores,
+            "severity_t_severe_rule": rule_scores,
+            "tests": tests_scores,
+            "overfit_gap_argmax": train_accuracy - test_accuracy_argmax,
+        },
+        "severe_recall_test": rule_scores["severe_recall"],
+        "severe_recall_test_argmax": argmax_scores["severe_recall"],
     }
     metrics_path = MODELS_DIR / "metrics.json"
     metrics_path.write_text(
-        json.dumps(metrics_payload, indent=2), encoding="utf-8"
+        json.dumps(_json_ready(metrics_payload), indent=2), encoding="utf-8"
     )
 
     cm_path = REPORTS_DIR / "confusion_matrix_best.png"
     _save_confusion_matrix(
-        y_sev_test, best_sev_pred, best_severity_name, cm_path
+        y_sev_test,
+        rule_pred,
+        f"Severity confusion ({best_severity_name}, t_severe={t_severe})",
+        cm_path,
     )
-
     cmp_path = REPORTS_DIR / "model_comparison.png"
-    _save_comparison_chart(all_metrics, cmp_path)
-
-    _print_comparison_table(
-        all_metrics, best_severity_name, best_tests_name, chosen_threshold
-    )
-    print(f"Severe recall (best severity model, TEST): {severe_rec:.4f}")
+    _save_comparison_chart(cv_rows, cmp_path)
 
     print("\n--- Saved ---")
     print(f"Best model   -> {best_path}")
@@ -632,7 +857,7 @@ def train_all() -> dict:
     print(f"Confusion    -> {cm_path}")
     print(f"Comparison   -> {cmp_path}")
     print("\nDone.")
-    return metrics_payload
+    return _json_ready(metrics_payload)
 
 
 if __name__ == "__main__":

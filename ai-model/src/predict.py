@@ -79,6 +79,8 @@ def load_model(model_path=BEST_MODEL_PATH, *, force_reload: bool = False) -> dic
         bundle["severity_model_name"] = bundle.get("model_name", "unknown")
     if "tests_model_name" not in bundle:
         bundle["tests_model_name"] = bundle.get("model_name", "unknown")
+    if "tests_threshold" in bundle and "threshold" not in bundle:
+        bundle["threshold"] = bundle["tests_threshold"]
     if "threshold" not in bundle and "test_threshold" in bundle:
         bundle["threshold"] = bundle["test_threshold"]
 
@@ -272,11 +274,31 @@ def _resolve_threshold(
 ) -> float:
     if override is not None:
         return float(override)
+    if "tests_threshold" in bundle:
+        return float(bundle["tests_threshold"])
     if "threshold" in bundle:
         return float(bundle["threshold"])
     if "test_threshold" in bundle:
         return float(bundle["test_threshold"])
     return float(TEST_CONFIDENCE_MIN)
+
+
+def _severity_from_probabilities(
+    proba_map: dict[str, float], t_severe: float | None
+) -> str:
+    """
+    v3 rule: P(Severe) >= t_severe -> Severe, else argmax of Mild vs Moderate.
+    Older bundles without t_severe keep plain argmax over all classes.
+    """
+    if t_severe is None:
+        return max(proba_map, key=proba_map.get)
+    if float(proba_map.get("Severe", 0.0)) >= float(t_severe):
+        return "Severe"
+    mild = float(proba_map.get("Mild", 0.0))
+    moderate = float(proba_map.get("Moderate", 0.0))
+    if mild >= moderate:
+        return "Mild"
+    return "Moderate"
 
 
 def predict(
@@ -301,10 +323,13 @@ def predict(
 
     x_row, unknown_symptoms = build_feature_vector(payload, feature_list)
 
-    severity_label = str(severity_model.predict(x_row)[0])
-    severity_conf, severity_proba = _severity_confidence(
-        severity_model, x_row, severity_label
+    raw_label = str(severity_model.predict(x_row)[0])
+    _, severity_proba = _severity_confidence(severity_model, x_row, raw_label)
+    t_severe = bundle.get("t_severe")
+    severity_label = _severity_from_probabilities(
+        severity_proba, None if t_severe is None else float(t_severe)
     )
+    severity_conf = float(severity_proba.get(severity_label, 0.0))
 
     test_conf = _test_confidences(tests_model, x_row, test_list)
 
@@ -353,6 +378,8 @@ def predict(
         "warnings": warnings,
         "test_threshold": float(threshold),
         "threshold": float(threshold),
+        "tests_threshold": float(threshold),
+        "t_severe": None if t_severe is None else float(t_severe),
         "severity_model": str(bundle["severity_model_name"]),
         "tests_model": str(bundle["tests_model_name"]),
         "version": str(bundle["version"]),
@@ -366,7 +393,10 @@ def _print_result(title: str, result: dict[str, Any]) -> None:
     print("=" * 60)
     print(f"Severity:     {result['severity']}  ({result['severity_confidence']:.2%})")
     print(f"Probabilities:{result['severity_probabilities']}")
-    print(f"Threshold:    {result['threshold']}")
+    print(
+        f"Threshold:    tests={result['threshold']}  "
+        f"t_severe={result.get('t_severe')}"
+    )
     print(
         f"Models:       severity={result['severity_model']}  "
         f"tests={result['tests_model']}  ({result['version']})"
