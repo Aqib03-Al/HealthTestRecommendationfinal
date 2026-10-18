@@ -36,6 +36,7 @@ public class AppDbContext : DbContext
         b.Entity<Symptom>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.MlFeatureName).HasMaxLength(100);
             e.Property(x => x.Category).HasMaxLength(100);
         });
         b.Entity<Question>(e =>
@@ -57,12 +58,19 @@ public class AppDbContext : DbContext
         {
             e.Property(x => x.Value).HasMaxLength(500).IsRequired();
         });
-        b.Entity<SeverityResult>(e => e.Property(x => x.AiResponseSnapshotJson).HasMaxLength(4000));
+        b.Entity<SeverityResult>(e =>
+        {
+            // Full ML JSON can exceed 4000 characters once explanations are included.
+            e.Property(x => x.AiResponseSnapshotJson).HasColumnType("nvarchar(max)");
+            e.Property(x => x.SeverityExplanation).HasMaxLength(1000);
+            e.Property(x => x.ModelVersion).HasMaxLength(50);
+        });
         b.Entity<RecommendedTest>(e =>
         {
             e.Property(x => x.Explanation).HasMaxLength(2000).IsRequired();
             e.Property(x => x.Reason).HasMaxLength(1000);
             e.Property(x => x.SeverityJustification).HasMaxLength(1000);
+            e.Property(x => x.Priority).HasMaxLength(30);
         });
 
         b.Entity<DoctorPatient>(e =>

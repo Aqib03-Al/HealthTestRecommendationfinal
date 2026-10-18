@@ -172,5 +172,19 @@ Chart for the notebook sample (dengue 5, Severe): `reports/shap_example_severity
 
 Docs: `docs/API.md`. Run: `uvicorn api.main:app --port 8000 --reload`
 
+## Phase 2 — ASP.NET ML integration ✅  (Oct 18, 2026)
+`RecommendationEngine` = `ML` calls `http://localhost:8000`. `File` still uses `FileBasedRecommendationService`.
+
+- `Symptoms.MlFeatureName` set for the 10 seeded symptoms (Fever → `high_fever`, Sore Throat → `throat_irritation`, Nausea → `nausea`, Shortness of Breath → `breathlessness`)
+- 46 tests from `tests.csv` upserted by name; existing rows left as they were
+- Results store severity confidence, explanation, model version, full JSON, plus per-test probability and priority
+- If FastAPI is down, the review page shows "The analysis service is currently unavailable. Please try again." and the session stays open
+
+**Live check** (Headache + Fever + Back Pain, age 42, male, diabetes, intensity 7, duration 4, frequency Sometimes):
+- SeverityResult session 5: Severe, confidence 0.4751, version v3
+- Explanation: "Severe because of intensity 7/10, existing diabetes and high fever."
+- CBC Recommended 0.9569; Dengue NS1 and Dengue IgM/IgG Consider 0.3855
+- Unreachable API: session 6 stayed `IsSubmitted = false` with no SeverityResult
+
 ## Where we are now
-**Core model v3 + explanations + FastAPI.** Next: Step 9 pytest.
+**Model v3 is served by FastAPI and used by the MVC app.** Next: reseed all 131 symptoms, then Step 9 pytest.

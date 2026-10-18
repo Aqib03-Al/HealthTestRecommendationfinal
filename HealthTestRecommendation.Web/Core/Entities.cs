@@ -23,6 +23,7 @@ public class Symptom
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    public string? MlFeatureName { get; set; }
     public string? Category { get; set; }
     public bool IsActive { get; set; } = true;
     public int DisplayOrder { get; set; }
@@ -94,6 +95,9 @@ public class SeverityResult
     public int Id { get; set; }
     public int SessionId { get; set; }
     public SeverityLevel SeverityLevel { get; set; }
+    public float? SeverityConfidence { get; set; }
+    public string? SeverityExplanation { get; set; }
+    public string? ModelVersion { get; set; }
     public string? AiResponseSnapshotJson { get; set; }
     public DateTime CalculatedAt { get; set; } = DateTime.UtcNow;
     public UserSession Session { get; set; } = null!;
@@ -108,6 +112,8 @@ public class RecommendedTest
     public string Explanation { get; set; } = string.Empty;
     public string? Reason { get; set; }
     public string? SeverityJustification { get; set; }
+    public float? Probability { get; set; }
+    public string? Priority { get; set; }
     public SeverityResult SeverityResult { get; set; } = null!;
     public MedicalTest MedicalTest { get; set; } = null!;
 }

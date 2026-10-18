@@ -241,6 +241,13 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                     b.Property<int>("MedicalTestId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Priority")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<float?>("Probability")
+                        .HasColumnType("real");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -270,14 +277,24 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("AiResponseSnapshotJson")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CalculatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ModelVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<int>("SessionId")
                         .HasColumnType("int");
+
+                    b.Property<float?>("SeverityConfidence")
+                        .HasColumnType("real");
+
+                    b.Property<string>("SeverityExplanation")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int>("SeverityLevel")
                         .HasColumnType("int");
@@ -344,6 +361,10 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<string>("MlFeatureName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -562,7 +583,7 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                     b.HasOne("HealthTestRecommendation.Core.Entities.RecommendedTest", "RecommendedTest")
                         .WithMany()
                         .HasForeignKey("RecommendedTestId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("MedicalTest");
 

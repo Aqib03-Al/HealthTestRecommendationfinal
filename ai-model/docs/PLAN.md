@@ -13,12 +13,21 @@ Last updated: October 18, 2026
 - [ ] Step 9: tests/ — pytest for model and API
 - [ ] Step 10: README + run_all script
 
-## Phase 2 — .NET integration (later)
-- MlRecommendationService calling FastAPI, remove rule-based service and admin rules/symptoms pages,
-  seed Symptoms and MedicalTests from feature_list.json / tests.csv, add age & gender to symptom form
+## Phase 2 — .NET integration
+- [x] MlRecommendationService calling FastAPI (`RecommendationEngine`: `ML` or `File`)
+- [x] Seed existing symptom `MlFeatureName` values and upsert tests from `tests.csv`
+- [ ] Full 131-symptom reseed from feature_list.json
+- [ ] Add age and gender on the symptom form for every patient (gender is required on Review only when the profile is empty)
+
+## Cleanup after the ML flow is verified
+Delete these only after the ML path stays the default:
+- `recommendation-rules.json`
+- `FileBasedRecommendationService` and `StubRecommendationService`
+- Admin Rules page
+- Their old tests
 
 ## Phase 3 — Enhancements (later)
 - Doctor-feedback retraining (self-improvement), model versioning, more data
 
 ## Suggested next step
-**Step 9 — pytest** for model + API (contract and validation).
+**131-symptom reseed**, then Step 9 pytest for the Python API.

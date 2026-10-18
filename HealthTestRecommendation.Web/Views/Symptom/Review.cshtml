@@ -81,8 +81,23 @@
             <input type="hidden" name="sessionId" value="@Model.SessionId" />
             <div class="mb-3">
                 <label class="form-label" for="age-input">Age</label>
-                <input class="form-control" id="age-input" name="age" value="@Model.Age" type="number" min="1" max="120" placeholder="Optional" />
+                <input class="form-control" id="age-input" name="age" value="@Model.Age" type="number" min="1" max="120" required />
             </div>
+            @if (string.IsNullOrWhiteSpace(Model.Gender))
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="gender-input">Gender</label>
+                    <select class="form-select" id="gender-input" name="gender" required>
+                        <option value="">Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </div>
+            }
+            else
+            {
+                <p class="small text-muted mb-3">Gender on file: <strong>@Model.Gender</strong></p>
+            }
             <div class="mb-3">
                 <label class="form-label" for="conditions-input">Pre-existing conditions</label>
                 <input class="form-control" id="conditions-input" name="preExistingConditions" value="@Model.PreExistingConditions" placeholder="Optional — e.g. diabetes, hypertension" />

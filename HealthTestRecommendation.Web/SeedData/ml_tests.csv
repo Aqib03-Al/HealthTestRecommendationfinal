@@ -1,0 +1,47 @@
+TestName,Description
+CBC,Complete Blood Count - checks red and white blood cells and platelets for infection or anemia
+ESR,Erythrocyte Sedimentation Rate - shows inflammation in the body
+CRP,C-Reactive Protein - measures inflammation or infection
+Blood Sugar Fasting,Measures blood glucose after 8-10 hours of fasting
+Blood Sugar Random,Measures blood glucose at any time of the day
+HbA1c,Average blood sugar level over the last 3 months
+Lipid Profile,Measures cholesterol and triglycerides for heart risk
+LFT,Liver Function Test - checks liver enzymes and bilirubin
+RFT,Renal Function Test - checks kidney function (urea and creatinine)
+Serum Electrolytes,Measures sodium potassium and chloride levels
+Urine RE,Urine Routine Examination - checks for infection sugar and protein
+Urine Culture,Identifies bacteria causing urinary infection
+Stool RE,Stool Routine Examination - checks for infection and parasites
+Blood Culture,Detects bacteria in the blood
+Typhidot,Rapid blood test for typhoid fever
+Malaria Parasite (MP) Test,Detects malaria parasites in blood
+Dengue NS1 Antigen,Early detection of dengue virus (first 5 days)
+Dengue IgM/IgG,Detects antibodies against dengue virus
+Chest X-Ray,Image of lungs and heart
+Sputum AFB,Detects tuberculosis bacteria in sputum
+GeneXpert MTB/RIF,Rapid molecular test for tuberculosis and drug resistance
+Spirometry,Lung function test for asthma and breathing problems
+ECG,Electrocardiogram - records heart electrical activity
+Troponin I,Blood test for heart muscle damage (heart attack)
+TSH,Thyroid Stimulating Hormone - screens thyroid function
+Free T4,Measures active thyroid hormone
+HBsAg,Screening test for Hepatitis B
+Anti-HCV,Screening test for Hepatitis C
+Anti-HDV,Screening test for Hepatitis D
+HAV IgM,Detects recent Hepatitis A infection
+HEV IgM,Detects recent Hepatitis E infection
+HIV ELISA,Screening test for HIV infection
+CD4 Count,Measures immune cells in HIV patients
+Serum IgE,Measures antibodies related to allergy
+Rheumatoid Factor,Blood test for rheumatoid arthritis
+X-Ray Joint,Image of the affected joint
+X-Ray Cervical Spine,Image of the neck spine
+Ultrasound Abdomen,Image of liver gallbladder kidneys and abdomen
+CT Scan Brain,Detailed image of the brain for bleeding or stroke
+H. pylori Test,Detects H. pylori bacteria causing stomach ulcers
+Upper GI Endoscopy,Camera examination of food pipe and stomach
+Proctoscopy,Examination of the rectum and anus for piles
+Skin Scraping KOH,Detects fungal infection from a skin sample
+Pus Culture,Identifies bacteria in a skin wound or pus
+Venous Doppler Ultrasound,Checks blood flow in leg veins
+Skin Examination (Dermatologist),Clinical skin check by a dermatologist (no lab test needed)

@@ -101,6 +101,7 @@ namespace HealthTestRecommendation.Web.Models.Symptom
         public int SessionId { get; set; }
         public List<UserResponse> Responses { get; set; } = new();
         public int? Age { get; set; }
+        public string? Gender { get; set; }
         public string? PreExistingConditions { get; set; }
     }
 }

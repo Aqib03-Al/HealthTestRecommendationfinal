@@ -148,16 +148,53 @@ public class SymptomController : Controller
         ViewData["PatientNav"] = "symptoms";
         ViewData["Title"] = "Review assessment";
         SetChatUserDisplayNames();
-        return View(new ReviewViewModel { SessionId = sessionId, Responses = session.UserResponses.ToList(), Age = user?.Age, PreExistingConditions = user?.PreExistingConditions });
+        return View(new ReviewViewModel
+        {
+            SessionId = sessionId,
+            Responses = session.UserResponses.ToList(),
+            Age = user?.Age,
+            Gender = user?.Gender,
+            PreExistingConditions = user?.PreExistingConditions
+        });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Submit(int sessionId, int? age, string? preExistingConditions, CancellationToken ct)
+    public async Task<IActionResult> Submit(int sessionId, int? age, string? preExistingConditions, string? gender, CancellationToken ct)
     {
-        var result = await _submission.SubmitAndGetRecommendationsAsync(sessionId, age, preExistingConditions, ct);
-        if (result == null) return RedirectToAction(nameof(Review), new { sessionId });
-        var userId = HttpContext.Session.GetCurrentUserId();
-        await _activityLog.LogUserAsync(userId, "AssessmentSubmitted", sessionId, "Assessment submitted for recommendations", ct);
-        return RedirectToAction("Index", "Results", new { sessionId });
+        var session = await _sessions.GetByIdAsync(sessionId, ct);
+        if (session == null) return NotFound();
+        if (session.UserId != HttpContext.Session.GetCurrentUserId()) return Forbid();
+        if (session.IsSubmitted) return RedirectToAction("Index", "Results", new { sessionId });
+
+        var user = await _users.GetByIdAsync(session.UserId, ct);
+        var genderToUse = string.IsNullOrWhiteSpace(user?.Gender) ? gender : user.Gender;
+        if (string.IsNullOrWhiteSpace(genderToUse))
+        {
+            TempData["Error"] = "Please select Male or Female.";
+            return RedirectToAction(nameof(Review), new { sessionId });
+        }
+
+        try
+        {
+            var result = await _submission.SubmitAndGetRecommendationsAsync(sessionId, age ?? user?.Age, preExistingConditions, genderToUse, ct);
+            if (result == null) return RedirectToAction(nameof(Review), new { sessionId });
+            await _activityLog.LogUserAsync(session.UserId, "AssessmentSubmitted", sessionId, "Assessment submitted for recommendations", ct);
+            return RedirectToAction("Index", "Results", new { sessionId });
+        }
+        catch (MlServiceUnavailableException)
+        {
+            TempData["Error"] = "The analysis service is currently unavailable. Please try again.";
+            return RedirectToAction(nameof(Review), new { sessionId });
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction(nameof(Review), new { sessionId });
+        }
+        catch (ArgumentException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction(nameof(Review), new { sessionId });
+        }
     }
 }

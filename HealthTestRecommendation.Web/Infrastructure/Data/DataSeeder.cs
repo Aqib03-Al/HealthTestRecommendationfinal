@@ -1,5 +1,7 @@
 using HealthTestRecommendation.Core.Entities;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HealthTestRecommendation.Infrastructure.Data;
 
@@ -183,6 +185,71 @@ public static class DataSeeder
             if (exists) continue;
             db.MedicalTests.Add(required);
         }
+        await db.SaveChangesAsync();
+
+        await ApplyMlFeatureNamesAsync(db);
+        await UpsertMlTestsAsync(db, _);
+    }
+
+    private static readonly Dictionary<string, string> MlFeatureNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Headache"] = "headache",
+        ["Fever"] = "high_fever",
+        ["Cough"] = "cough",
+        ["Fatigue"] = "fatigue",
+        ["Dizziness"] = "dizziness",
+        ["Chest Pain"] = "chest_pain",
+        ["Shortness of Breath"] = "breathlessness",
+        ["Nausea"] = "nausea",
+        ["Sore Throat"] = "throat_irritation",
+        ["Back Pain"] = "back_pain"
+    };
+
+    private static async Task ApplyMlFeatureNamesAsync(AppDbContext db)
+    {
+        var symptoms = await db.Symptoms.ToListAsync();
+        var changed = false;
+        foreach (var symptom in symptoms)
+        {
+            if (!MlFeatureNames.TryGetValue(symptom.Name, out var feature)) continue;
+            if (string.Equals(symptom.MlFeatureName, feature, StringComparison.Ordinal)) continue;
+            symptom.MlFeatureName = feature;
+            changed = true;
+        }
+
+        if (changed) await db.SaveChangesAsync();
+    }
+
+    private static async Task UpsertMlTestsAsync(AppDbContext db, IServiceProvider services)
+    {
+        var env = services.GetService<IWebHostEnvironment>();
+        var path = env == null
+            ? Path.Combine(AppContext.BaseDirectory, "SeedData", "ml_tests.csv")
+            : Path.Combine(env.ContentRootPath, "SeedData", "ml_tests.csv");
+        if (!File.Exists(path))
+            throw new FileNotFoundException($"ML test catalogue not found at {path}");
+
+        var existingNames = (await db.MedicalTests.Select(t => t.Name).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var line in File.ReadAllLines(path).Skip(1))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0) continue;
+            var comma = trimmed.IndexOf(',');
+            if (comma <= 0) continue;
+            var name = trimmed[..comma].Trim();
+            var description = trimmed[(comma + 1)..].Trim();
+            if (existingNames.Contains(name)) continue;
+            db.MedicalTests.Add(new MedicalTest
+            {
+                Name = name,
+                Description = description,
+                IsActive = true
+            });
+            existingNames.Add(name);
+        }
+
         await db.SaveChangesAsync();
     }
 }
