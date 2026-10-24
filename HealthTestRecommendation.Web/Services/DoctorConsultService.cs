@@ -7,8 +7,6 @@ namespace HealthTestRecommendation.Web.Services;
 
 public class DoctorConsultService
 {
-    public const string RecommendationEngineLabel = "JSON Rules Engine";
-
     private readonly AppDbContext _db;
     private readonly DoctorModuleOptions _options;
 

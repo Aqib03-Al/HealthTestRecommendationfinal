@@ -87,11 +87,6 @@ namespace HealthTestRecommendation.Core.Interfaces
         Task<List<UserSession>> GetByUserIdAsync(int userId, CancellationToken ct = default);
     }
 
-    public interface ISeverityRuleRepository
-    {
-        Task<List<SeverityRule>> GetAllActiveAsync(CancellationToken ct = default);
-    }
-
     public interface ISeverityResultRepository
     {
         Task<SeverityResult> AddAsync(SeverityResult result, CancellationToken ct = default);

@@ -11,7 +11,6 @@ public class AppDbContext : DbContext
     public DbSet<Symptom> Symptoms => Set<Symptom>();
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<MedicalTest> MedicalTests => Set<MedicalTest>();
-    public DbSet<SeverityRule> SeverityRules => Set<SeverityRule>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<UserResponse> UserResponses => Set<UserResponse>();
     public DbSet<SeverityResult> SeverityResults => Set<SeverityResult>();

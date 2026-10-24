@@ -4,33 +4,6 @@ using HealthTestRecommendation.Core.Interfaces;
 
 namespace HealthTestRecommendation.Application.Services;
 
-public class StubRecommendationService : IRecommendationService
-{
-    private readonly IMedicalTestRepository _testRepository;
-    public StubRecommendationService(IMedicalTestRepository testRepository) => _testRepository = testRepository;
-
-    public async Task<RecommendationResultDto> GetRecommendationsAsync(SymptomAnalysisRequestDto request, CancellationToken ct = default)
-    {
-        var first = (await _testRepository.GetAllActiveAsync(ct)).FirstOrDefault();
-        if (first == null) return new RecommendationResultDto { SeverityLevel = "Moderate" };
-        return new RecommendationResultDto
-        {
-            SeverityLevel = "Moderate",
-            RecommendedTests = new List<RecommendedTestItemDto>
-            {
-                new()
-                {
-                    TestId = first.Id,
-                    TestName = first.Name,
-                    Explanation = $"Based on your inputs, {first.Name} is recommended. (Stub response, AI integration pending.)",
-                    Reason = "Initial symptom-analysis flow",
-                    SeverityJustification = "Moderate based on current rules."
-                }
-            }
-        };
-    }
-}
-
 public class SymptomSubmissionService
 {
     private readonly IUserSessionRepository _sessionRepository;

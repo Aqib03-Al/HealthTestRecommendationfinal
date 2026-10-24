@@ -74,6 +74,7 @@ public class PatientsController : Controller
             PatientName = assignment.Patient.Name,
             SessionId = sessionId.Value,
             Session = session,
+            RecommendationEngine = FormatModelLabel(session.SeverityResult?.ModelVersion),
             AvailableTests = tests,
             ExistingReview = existingReview
         });
@@ -172,4 +173,7 @@ public class PatientsController : Controller
             Sessions = rows
         });
     }
+
+    private static string FormatModelLabel(string? modelVersion) =>
+        string.IsNullOrWhiteSpace(modelVersion) ? "ML model" : $"ML model ({modelVersion.Trim()})";
 }

@@ -13,29 +13,44 @@ public class MedicalTestsController : Controller
 {
     private readonly IMedicalTestRepository _repo;
     private readonly ActivityLogService _activityLog;
-    public MedicalTestsController(IMedicalTestRepository repo, ActivityLogService activityLog) { _repo = repo; _activityLog = activityLog; }
-    public async Task<IActionResult> Index(CancellationToken ct) => View(await _repo.GetAllAsync(ct));
-    public IActionResult Create() => View("Edit", new MedicalTest { IsActive = true });
-    public async Task<IActionResult> Edit(int id, CancellationToken ct) => View(await _repo.GetByIdAsync(id, ct));
+
+    public MedicalTestsController(IMedicalTestRepository repo, ActivityLogService activityLog)
+    {
+        _repo = repo;
+        _activityLog = activityLog;
+    }
+
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        ViewData["Title"] = "Medical Tests";
+        ViewData["AdminNav"] = "medicaltests";
+        return View(await _repo.GetAllAsync(ct));
+    }
+
+    public async Task<IActionResult> Edit(int id, CancellationToken ct)
+    {
+        ViewData["Title"] = "Edit Test";
+        ViewData["AdminNav"] = "medicaltests";
+        var test = await _repo.GetByIdAsync(id, ct);
+        if (test == null) return NotFound();
+        return View(test);
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(MedicalTest model, CancellationToken ct)
     {
+        if (model.Id == 0) return BadRequest();
+
+        var existing = await _repo.GetByIdAsync(model.Id, ct);
+        if (existing == null) return NotFound();
+
+        existing.Description = model.Description;
+        await _repo.UpdateAsync(existing, ct);
+
         var adminId = HttpContext.Session.GetCurrentUserId();
-        if (model.Id == 0)
-        {
-            var created = await _repo.AddAsync(model, ct);
-            if (adminId.HasValue)
-                await _activityLog.LogAdminAsync(adminId.Value, "Create", "MedicalTest", created.Id.ToString(), created.Name, ct);
-        }
-        else
-        {
-            var e = await _repo.GetByIdAsync(model.Id, ct);
-            if (e == null) return NotFound();
-            e.Name = model.Name; e.Description = model.Description; e.Category = model.Category; e.IsActive = model.IsActive;
-            await _repo.UpdateAsync(e, ct);
-            if (adminId.HasValue)
-                await _activityLog.LogAdminAsync(adminId.Value, "Update", "MedicalTest", e.Id.ToString(), e.Name, ct);
-        }
+        if (adminId.HasValue)
+            await _activityLog.LogAdminAsync(adminId.Value, "Update", "MedicalTest", existing.Id.ToString(), existing.Name, ct);
+
         return RedirectToAction(nameof(Index));
     }
 }

@@ -1,11 +1,21 @@
 @model HealthTestRecommendation.Core.Entities.MedicalTest
-<h2>@(Model?.Id > 0 ? "Edit Test" : "Add Test")</h2>
+<h2>Edit Test</h2>
+<p class="text-muted small">Tests are defined by the AI model. Only descriptions can be edited.</p>
 <form asp-action="Save" method="post">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
-    <div class="mb-3"><label class="form-label">Name</label><input asp-for="Name" class="form-control" /></div>
+    <div class="mb-3">
+        <label class="form-label" asp-for="Name">Name</label>
+        <input asp-for="Name" class="form-control" readonly />
+    </div>
     <div class="mb-3"><label class="form-label">Description</label><textarea asp-for="Description" class="form-control"></textarea></div>
-    <div class="mb-3"><label class="form-label">Category</label><input asp-for="Category" class="form-control" /></div>
-    <div class="form-check mb-3"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active</label></div>
+    <div class="mb-3">
+        <label class="form-label">Category</label>
+        <input asp-for="Category" class="form-control" readonly />
+    </div>
+    <div class="form-check mb-3">
+        <input asp-for="IsActive" class="form-check-input" disabled />
+        <label asp-for="IsActive" class="form-check-label">Active</label>
+    </div>
     <button class="btn btn-primary">Save</button> <a asp-action="Index" class="btn btn-secondary">Cancel</a>
 </form>

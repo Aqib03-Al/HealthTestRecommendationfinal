@@ -53,18 +53,6 @@ public class MedicalTest
     public ICollection<RecommendedTest> RecommendedTests { get; set; } = new List<RecommendedTest>();
 }
 
-public class SeverityRule
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string ConditionExpression { get; set; } = string.Empty;
-    public string RecommendedTestIds { get; set; } = string.Empty;
-    public SeverityLevel SeverityLevel { get; set; }
-    public string? ExplanationTemplate { get; set; }
-    public bool IsActive { get; set; } = true;
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-}
-
 public class UserSession
 {
     public int Id { get; set; }

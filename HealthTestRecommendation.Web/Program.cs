@@ -17,27 +17,18 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISymptomRepository, SymptomRepository>();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 builder.Services.AddScoped<IMedicalTestRepository, MedicalTestRepository>();
-builder.Services.AddScoped<ISeverityRuleRepository, SeverityRuleRepository>();
 builder.Services.AddScoped<IUserSessionRepository, UserSessionRepository>();
 builder.Services.AddScoped<ISeverityResultRepository, SeverityResultRepository>();
 builder.Services.AddScoped<IRecommendedTestRepository, RecommendedTestRepository>();
 
-var recommendationEngine = builder.Configuration["RecommendationEngine"] ?? "File";
-if (string.Equals(recommendationEngine, "ML", StringComparison.OrdinalIgnoreCase))
+var mlBaseUrl = builder.Configuration["MlApi:BaseUrl"] ?? "http://localhost:8000";
+if (!mlBaseUrl.EndsWith('/')) mlBaseUrl += "/";
+var mlTimeout = builder.Configuration.GetValue("MlApi:TimeoutSeconds", 15);
+builder.Services.AddHttpClient<IRecommendationService, MlRecommendationService>(client =>
 {
-    var mlBaseUrl = builder.Configuration["MlApi:BaseUrl"] ?? "http://localhost:8000";
-    if (!mlBaseUrl.EndsWith('/')) mlBaseUrl += "/";
-    var mlTimeout = builder.Configuration.GetValue("MlApi:TimeoutSeconds", 15);
-    builder.Services.AddHttpClient<IRecommendationService, MlRecommendationService>(client =>
-    {
-        client.BaseAddress = new Uri(mlBaseUrl);
-        client.Timeout = TimeSpan.FromSeconds(mlTimeout);
-    });
-}
-else
-{
-    builder.Services.AddScoped<IRecommendationService, FileBasedRecommendationService>();
-}
+    client.BaseAddress = new Uri(mlBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(mlTimeout);
+});
 
 builder.Services.AddScoped<SymptomSubmissionService>();
 builder.Services.AddScoped<AuthService>();

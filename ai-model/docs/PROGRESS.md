@@ -1,4 +1,4 @@
-Last updated: October 18, 2026
+Last updated: October 24, 2026
 
 ## Step 1 — Project structure ✅
 - Clean ai-model structure; branch ml-model; venv; raw itachi9604 data in data/raw/itchi
@@ -115,7 +115,7 @@ Saved on branch `ml-model`. This is the first complete, defensible model:
 - Tests: `(1, 139, 92)` = 46 outputs × 2 classes. Class 1 of test `i` is column `i * 2 + 1`.
 - Multi-output node values are normalized across all 92 columns, so those SHAP numbers are about `1/46` of the probability. Sign and rank are unchanged. Checked: ECG `sum(shap)+base` × 46 ≈ 0.89, matching `predict_proba`.
 
-**Reason rules:** top 3 features with positive SHAP that the patient has (symptom = 1, or age / duration / intensity / frequency > 0, or `has_*` = 1). Absent symptoms are never a reason. `gender` / `is_female` are skipped. If SHAP fails or nothing qualifies, fallback is the patient's present symptoms ranked by that model's `feature_importances_`.
+**Reason selection:** top 3 features with positive SHAP that the patient has (symptom = 1, or age / duration / intensity / frequency > 0, or `has_*` = 1). Absent symptoms are never a reason. `gender` / `is_female` are skipped. If SHAP fails or nothing qualifies, fallback is the patient's present symptoms ranked by that model's `feature_importances_`.
 
 **New predict fields** (existing fields kept):
 - `severity_reasons`, `severity_explanation` — e.g. "Severe because of intensity 8/10, high fever and joint pain."
@@ -173,7 +173,7 @@ Chart for the notebook sample (dengue 5, Severe): `reports/shap_example_severity
 Docs: `docs/API.md`. Run: `uvicorn api.main:app --port 8000 --reload`
 
 ## Phase 2 — ASP.NET ML integration ✅  (Oct 18, 2026)
-`RecommendationEngine` = `ML` calls `http://localhost:8000`. `File` still uses `FileBasedRecommendationService`.
+The MVC app calls `http://localhost:8000` through `MlRecommendationService` only.
 
 - `Symptoms.MlFeatureName` set for the 10 seeded symptoms (Fever → `high_fever`, Sore Throat → `throat_irritation`, Nausea → `nausea`, Shortness of Breath → `breathlessness`)
 - 46 tests from `tests.csv` upserted by name; existing rows left as they were
@@ -186,5 +186,12 @@ Docs: `docs/API.md`. Run: `uvicorn api.main:app --port 8000 --reload`
 - CBC Recommended 0.9569; Dengue NS1 and Dengue IgM/IgG Consider 0.3855
 - Unreachable API: session 6 stayed `IsSubmitted = false` with no SeverityResult
 
+## Cleanup — placeholder engine removed ✅  (Oct 24, 2026)
+The web app now has one recommendation path: `IRecommendationService` → `MlRecommendationService` → FastAPI. Removed the JSON placeholder service, the unused stand-in service, the admin recommendation page, admin symptom add/edit screens, and the unused severity table (migration `20261024062842`).
+
+Admin sidebar: Dashboard, Medical Tests, User Logs, Settings, Profile. Medical test names stay read-only; only descriptions can be edited. Doctor review shows `ML model (v3)` from `SeverityResult.ModelVersion`, or `ML model` when that field is empty.
+
+If FastAPI is down, the review page shows "The analysis service is currently unavailable. Please try again." and the session stays unsubmitted.
+
 ## Where we are now
-**Model v3 is served by FastAPI and used by the MVC app.** Next: reseed all 131 symptoms, then Step 9 pytest.
+**Model v3 is served by FastAPI and is the only recommendation engine in the MVC app.** Next: reseed all 131 symptoms, then Step 9 pytest.

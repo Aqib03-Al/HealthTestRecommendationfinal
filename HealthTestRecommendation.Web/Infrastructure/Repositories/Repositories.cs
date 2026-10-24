@@ -61,13 +61,6 @@ public class UserSessionRepository : IUserSessionRepository
     public Task<List<UserSession>> GetByUserIdAsync(int userId, CancellationToken ct = default) => _db.UserSessions.Where(s => s.UserId == userId).OrderByDescending(s => s.StartedAt).ToListAsync(ct);
 }
 
-public class SeverityRuleRepository : ISeverityRuleRepository
-{
-    private readonly AppDbContext _db;
-    public SeverityRuleRepository(AppDbContext db) => _db = db;
-    public Task<List<SeverityRule>> GetAllActiveAsync(CancellationToken ct = default) => _db.SeverityRules.Where(r => r.IsActive).ToListAsync(ct);
-}
-
 public class SeverityResultRepository : ISeverityResultRepository
 {
     private readonly AppDbContext _db;
