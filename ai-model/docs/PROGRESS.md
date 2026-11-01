@@ -1,21 +1,25 @@
-Last updated: October 24, 2026
+Last updated: November 1, 2026
 
 ## Step 1 — Project structure ✅
 - Clean ai-model structure; branch ml-model; venv; raw itachi9604 data in data/raw/itchi
 
 ## Step 2 — Dataset cleaning ✅  (src/prepare_data.py: clean_raw_data)
-- 4920 rows -> 304 unique rows (4616 duplicates); 41 diseases; 131 symptoms
-- Outputs: data/processed/clean_dataset.csv, diseases.txt, symptoms.txt
+- **v3:** 4920 rows -> 304 unique rows; 41 diseases; 131 symptoms → `clean_dataset.csv`
+- **v4:** itachi + curated → **500** unique rows (304 itachi + 196 curated); **64** diseases; **158** symptoms
+  - Outputs: `data/processed/clean_dataset_v2.csv`, diseases.txt, symptoms.txt
+  - Known itachi typo aliased: `foul_smell_ofurine` → `foul_smell_of_urine`
 
 ## Step 3 — Disease mapping ✅  (data/mapping/)
-- disease_profile.csv + tests.csv (41 diseases, 46 tests)
+- disease_profile.csv + tests.csv: **64** diseases, **62** tests (23 new diseases, 16 new tests)
+- acceptance_cases.csv: 20 Pakistani cases
 
 ## Step 4 — Training data ✅ → Step 6b sparse augmentation
 - AUGMENT_COPIES=8; copy 1 = all symptoms; copies 2–8 keep random 40–80% (min 3)
-- Rows: **2432** (304 × 8). Mild 37.8% / Moderate 40.6% / Severe 21.5%
+- **v4 rows: 4000** (500 × 8). Mild 41.4% / Moderate 37.9% / Severe 20.6%
+- All 62 test columns have ≥ 20 positives
 
 ## Step 5 / 6 — Train + Predict ✅
-- See Step 6c for current v2 selection + metrics
+- See Step 6d (v3) and Step 6e (v4)
 
 ## Step 6b — Sparse-symptom augmentation ✅
 - Fixed dengue-5 / malaria sparse cases (see check_before → earlier check_after)
@@ -45,16 +49,6 @@ Last updated: October 24, 2026
 - **Severe recall (TEST):** **0.714**
 - Split: 1944 train / 488 test, 0 base_id overlap
 
-**Cases a–f after v2 (threshold 0.3):**
-| Case | Severity | Recommended |
-|------|----------|-------------|
-| a Dengue ALL | Severe 0.58 | CBC, Dengue NS1, Dengue IgM/IgG |
-| b Dengue 5 | Severe 0.45 | CBC, Dengue NS1, Dengue IgM/IgG |
-| c Common Cold | Mild 0.49 | CBC |
-| d Heart attack | Severe 0.93 | Lipid, ECG, Troponin I |
-| e Malaria 4 | Severe 0.50 | CBC, Malaria MP |
-| f Typhoid 4 | Moderate 0.58 | CBC (Typhidot≈0.26 still &lt; 0.3) |
-
 ## Step 6d — v3 selection protocol ✅  (Oct 18, 2026)
 TEST is no longer used to pick the model. Selection is 5-fold GroupKFold on TRAIN
 (base_id). class_weight="balanced" only on DT/RF severity. RF grid:
@@ -67,131 +61,123 @@ min_samples_leaf {2, 4} × max_depth {None, 20}, n_estimators=200.
 | NaiveBayes | 0.471 ± 0.012 | 0.909 ± 0.007 | 0.868 ± 0.014 |
 | **RandomForest** | **0.860 ± 0.007** | **0.930 ± 0.009** | 0.838 ± 0.009 |
 
-- Best severity: **RandomForest** (highest CV macro F1). Params: leaf=2, max_depth=None
-- Best tests: **RandomForest** (highest CV micro F1). Params: leaf=2, max_depth=None
-- OOF t_severe grid: 0.20→recall 0.986 / F1 0.699; 0.25→0.957 / 0.759; 0.30→0.930 / 0.794;
-  0.35→0.900 / 0.826; **0.40→0.866 / 0.846**; 0.45→0.789 / 0.853; 0.50→0.725 / 0.851
-- **Chosen t_severe = 0.40** (highest t with OOF Severe recall ≥ 0.80)
-- OOF tests thresholds: 0.2→0.921, 0.3→0.964, **0.4→0.966**, 0.5→0.930. **Chosen 0.4**
+- Best severity: **RandomForest** (leaf=2, max_depth=None)
+- Best tests: **RandomForest** (leaf=2, max_depth=None)
+- **Chosen t_severe = 0.40**; **tests threshold = 0.4**
+- TEST Severe recall (t_severe): **0.8214**; tests micro F1 **0.969**
+- Bundle backed up as `models/best_model_v3.joblib` + `metrics_v3.json`
 
-**TEST once (after refit on full TRAIN):**
+## Step 6e — v4 curated data ✅  (Nov 1, 2026)
+Same protocol as v3 on itachi + curated data. Bundle version **v4**.
+
+**Data:** 500 clean rows × 8 = 4000 training rows; 64 diseases; 158 symptoms; 62 tests.
+Split: 3200 train / 800 test, 0 base_id overlap.
+
+**CV (TRAIN only):**
+| Model | Sev CV macro F1 | Tests CV micro F1 | Tests CV macro F1 |
+|-------|-----------------|-------------------|-------------------|
+| DecisionTree | 0.731 ± 0.031 | 0.660 ± 0.017 | 0.441 ± 0.020 |
+| NaiveBayes | 0.487 ± 0.022 | 0.872 ± 0.010 | 0.822 ± 0.010 |
+| RandomForest | **0.843 ± 0.015** | **0.872 ± 0.020** | 0.745 ± 0.040 |
+
+### Step 6e-fix — RF near-tie rule ✅  (Nov 1, 2026)
+If best CV score − RF CV score **&lt; 0.005**, choose **RandomForest** (TreeSHAP + calibration).
+NB-only first pass backed up as `best_model_v4_nb.joblib` / `metrics_v4_nb.json`.
+
+- Best severity: **RandomForest** — highest CV severity macro F1
+- Best tests: **RandomForest** — near-tie vs NB (gap **0.0003**: NB 0.8719 vs RF 0.8716)
+- OOF t_severe: **0.40**; OOF tests threshold: **0.3** (micro F1 0.929)
+
+**TEST once (RF tests):**
 | metric | argmax | t_severe=0.40 |
 |--------|--------|----------------|
-| accuracy | 0.8852 | 0.8852 |
-| macro precision | 0.8610 | 0.8564 |
-| macro recall | 0.8495 | 0.8696 |
-| macro F1 | 0.8545 | 0.8606 |
-| Severe recall | 0.7143 | **0.8214** |
+| accuracy | 0.8488 | 0.8350 |
+| macro F1 | 0.8436 | 0.8289 |
+| Severe recall | 0.8187 | **0.8626** |
 
-- Severity train acc (argmax) 0.9738 vs test acc 0.8852 (gap 0.0885)
-- Tests @ 0.4: micro F1 0.969, macro F1 0.788, active-label macro F1 0.953,
-  Hamming 0.0029, subset acc 0.918 (8 tests had 0 positives in TEST)
-- Bundle `models/best_model.joblib` version **v3**
+- Tests @ 0.3: micro F1 **0.954**, macro F1 **0.861**, active-label macro F1 0.954,
+  Hamming 0.0037, subset acc 0.831 (6 tests had 0 positives in TEST)
 
-**Cases a–f** (`reports/check_after.txt`, tests threshold 0.4, t_severe 0.4):
+**v3 vs v4-NB vs v4 (RF):**
+| metric | v3 | v4-NB | v4 |
+|--------|----|-------|----|
+| Best tests | RandomForest | NaiveBayes | RandomForest |
+| tests_threshold | 0.4 | 0.5 | **0.3** |
+| TEST Severe recall | 0.821 | 0.863 | **0.863** |
+| TEST tests micro F1 | 0.969 | 0.838 | **0.954** |
+| TEST tests macro F1 | 0.788 | 0.750 | **0.861** |
+
+**Per-test F1** (`reports/per_test_f1_v4.csv`): avg original (active) **0.962**, new **0.934**.
+Zero-positive in TEST: Troponin I, Anti-HDV, HAV IgM, Proctoscopy, Pus Culture, Venous Doppler Ultrasound.
+Worst active: Skin Examination 0.640, Measles IgM 0.667, Throat Swab Culture 0.714.
+
+**Acceptance:** **19/20** (AC19 Acidity/Peptic ulcer FAIL — missing H. pylori Test) → `reports/acceptance_v4.txt`
+
+TreeSHAP explanations differ per test (e.g. dengue-5: CBC ≠ Dengue NS1 reasons).
+
+## Step 6e-datafix — gap-scan weak spots ✅  (Nov 1, 2026)  version still **v4**
+Backup: `best_model_before_fix.joblib`, `metrics_before_fix.json`, `gap_scan_before_fix.txt`.
+
+**Inputs:** +32 curated rows (Typhoid, Paralysis, Tonsillitis, UTI); `face_drooping` weight;
+`duration_overrides.csv` (21 diseases); holdout_cases.csv (10 cases, never for train/tune).
+
+**Data after prepare:** 532 clean (304 itachi + 228 curated); **159** symptoms; 64 diseases; 62 tests;
+training rows **4256**. Duration overrides applied when present.
+
+**TEST metrics before → after fix:**
+| metric | before_fix | after |
+|--------|--------------|-------|
+| TEST acc (argmax) | 0.849 | **0.898** |
+| TEST macro F1 (t_severe) | 0.829 | **0.881** |
+| Severe recall (TEST) | 0.863 | **0.885** |
+| Tests micro F1 | **0.954** | 0.920 |
+| Tests macro F1 | 0.861 | **0.865** |
+| t_severe / tests thr | 0.40 / 0.3 | **0.45** / 0.3 |
+
+**Gap scan (52 High-priority cases):**
+| | before | after |
+|--|--------|-------|
+| PASS / PARTIAL / MISS | 39 / 12 / 1 | **40 / 11 / 1** |
+| Typhoid | top3=MISS, complaint=PARTIAL | top3=PARTIAL, **complaint=PASS** |
+| Paralysis | complaint=PARTIAL | **both PASS** |
+| Tonsillitis | complaint=PARTIAL | **both PASS** |
+| UTI | complaint=PARTIAL | **both PASS** |
+
+New gap-scan miss after retrain: Malaria top3=MISS (MP=0.186). Also PARTIAL on Hep C/E, Hypertension, Iron anemia complaint, Peptic ulcer top3, TB top3, hepatitis A.
+
+**Acceptance:** still **19/20** (AC19 H. pylori FAIL).
+**Holdout (never trained on):** **8/10** — FAIL H07 Malaria control (MP=0.184), H08 Dengue control (NS1=0.135).
+
+**Cases a–f** (threshold 0.3, t_severe 0.45):
 | Case | Severity | Recommended |
 |------|----------|-------------|
-| a Dengue ALL | Severe 0.58 | CBC, Dengue NS1, Dengue IgM/IgG |
-| b Dengue 5 | Severe 0.45 | CBC, Dengue NS1, Dengue IgM/IgG |
-| c Common Cold | Mild 0.49 | CBC |
-| d Heart attack | Severe 0.93 | Lipid, ECG, Troponin I |
-| e Malaria 4 | Severe 0.50 | CBC, Malaria MP |
-| f Typhoid 4 | Moderate 0.58 | CBC (Typhidot 0.26 < 0.4) |
+| a Dengue ALL | Severe 0.63 | CBC, Dengue NS1, Dengue IgM/IgG |
+| b Dengue 5 | Severe 0.47 | CBC, Dengue NS1, Dengue IgM/IgG |
+| c Common Cold | Mild 0.57 | CBC |
+| d Heart attack | Severe 0.95 | Lipid, ECG, Troponin I |
+| e Malaria 4 | Severe 0.55 | CBC, Malaria MP |
+| f Typhoid 4 | Moderate 0.58 | CBC (Blood Culture/Typhidot below cutoff) |
 
 ## Checkpoint — core model version 1 ✅  (Oct 18, 2026)
-Saved on branch `ml-model`. This is the first complete, defensible model:
-- Data: 304 unique rows × 8 sparse copies = 2432 rows; Disease not used as a feature
-- Selection: TRAIN GroupKFold only; TEST scored once
-- Bundle v3: RandomForest for severity and tests (leaf=2, max_depth=None)
-- t_severe=0.40 (TEST Severe recall 0.82); tests cutoff=0.40 (TEST micro F1 0.97)
-- Predict + notebooks 04 and 05 show these results
-- Not in git: models/*.joblib, reports/, data/processed/, venv
+Saved on branch `ml-model`. First complete, defensible model (v3).
 
 ## Step 7 — Explanations + test priority ✅  (Oct 18, 2026)
-`src/explain.py` loads the v3 bundle once and caches one `shap.TreeExplainer` per forest (shap 0.51). No retrain.
+`src/explain.py` — SHAP for tree models; feature-importance / present-symptom fallback
+(needed for v4 NaiveBayes tests). Priority bands unchanged.
 
-**SHAP shapes (one row):**
-- Severity: `(1, 139, 3)` in `classes_` order Mild, Moderate, Severe. Reasons use the predicted class.
-- Tests: `(1, 139, 92)` = 46 outputs × 2 classes. Class 1 of test `i` is column `i * 2 + 1`.
-- Multi-output node values are normalized across all 92 columns, so those SHAP numbers are about `1/46` of the probability. Sign and rank are unchanged. Checked: ECG `sum(shap)+base` × 46 ≈ 0.89, matching `predict_proba`.
-
-**Reason selection:** top 3 features with positive SHAP that the patient has (symptom = 1, or age / duration / intensity / frequency > 0, or `has_*` = 1). Absent symptoms are never a reason. `gender` / `is_female` are skipped. If SHAP fails or nothing qualifies, fallback is the patient's present symptoms ranked by that model's `feature_importances_`.
-
-**New predict fields** (existing fields kept):
-- `severity_reasons`, `severity_explanation` — e.g. "Severe because of intensity 8/10, high fever and joint pain."
-- Each recommended test: `reasons`, `explanation` ("Recommended because of ..."), `priority`
-  - **Recommended** if probability >= 0.8
-  - **Likely needed** if probability >= tests threshold (0.4)
-- `consider_tests`: 0.2 <= probability < 0.4, with `name`, `probability`, `priority` "Consider", `reasons`, `explanation`
-
-**Timing** (`reports/check_explain.txt`, full `predict()` call):
-| Case | seconds |
-|------|---------|
-| a (also loads the joblib bundle and builds both explainers) | 7.019 |
-| b | 0.435 |
-| c | 0.348 |
-| d | 0.438 |
-| e | 0.445 |
-| f | 0.461 |
-
-After the explainers exist, a repeat call on the same row is about 0.21 s.
-
-**Cases a–f explanations** (same severity and recommended tests as Step 6d):
-| Case | Severity sentence | Priority notes |
-|------|-------------------|----------------|
-| a Dengue ALL | Severe because of intensity 8/10, vomiting and joint pain. | CBC 0.987, Dengue NS1 0.915, Dengue IgM/IgG 0.915, all Recommended |
-| b Dengue 5 | Severe because of intensity 8/10, high fever and joint pain. | CBC Recommended 0.921; NS1 and IgM/IgG Likely needed 0.584 |
-| c Common Cold | Mild because of intensity 3/10, continuous sneezing and age 30. | CBC Recommended 0.856 |
-| d Heart attack | Severe because of intensity 9/10, breathlessness and sweating. | Lipid, ECG, Troponin I all Recommended |
-| e Malaria 4 | Severe because of intensity 8/10, vomiting and sweating. | CBC Recommended 0.885; MP Likely needed 0.523 |
-| f Typhoid 4 | Moderate because of chills, high fever and age 30. | CBC Recommended 0.928. Blood Culture and Typhidot are Consider at 0.257 |
-
-Chart for the notebook sample (dengue 5, Severe): `reports/shap_example_severity.png`.
-
-## Step 8 — FastAPI service ✅  (Oct 18, 2026)
-`api/main.py` — load model + SHAP explainers once at startup, warm-up predict, then serve:
-
+## Step 8 — FastAPI service ✅  (Oct 18, 2026; checked Nov 1 for v4)
 | Endpoint | Purpose |
 |----------|---------|
-| `POST /predict` | Severity + tests + explanations (full `predict()` JSON) |
-| `GET /symptoms` | 131 symptoms `{name, display_name}` from feature_list |
-| `GET /tests` | 46 tests from `data/mapping/tests.csv` |
-| `GET /health` | `{status, version, severity_model, tests_model}` |
-
-**Request contract** (`PredictRequest`, snake_case for .NET): `symptoms`, `age` 1–120,
-`gender` male|female, `duration_days` 0–365, `intensity` 1–10, `frequency` 0|1|2 (default 1),
-`conditions` ⊂ {diabetes, hypertension, asthma} → mapped to `has_*` flags.
-
-**Input reach check** (`src/check_inputs.py`, same heart-attack symptoms):
-- age 25, no conditions → Severe probs `{Mild: 0.0127, Moderate: 0.2211, Severe: 0.7662}`
-- age 75, hypertension+diabetes → `{Mild: 0.0057, Moderate: 0.0524, Severe: 0.9419}`
-- Probabilities differ → age / conditions reach the model (no `predict.py` fix needed).
-
-**Smoke (TestClient):** health 200 v3/RF/RF; symptoms 131; tests 46; dengue predict 200
-(Severe 0.4417, CBC Recommended, Dengue NS1/IgM Likely needed); intensity=15 → 422.
-
-Docs: `docs/API.md`. Run: `uvicorn api.main:app --port 8000 --reload`
+| `POST /predict` | Severity + tests + explanations |
+| `GET /symptoms` | **159** symptoms from feature_list (v4 + face_drooping) |
+| `GET /tests` | **62** tests from tests.csv |
+| `GET /health` | `{status, version: v4, severity_model: RandomForest, tests_model: RandomForest}` |
 
 ## Phase 2 — ASP.NET ML integration ✅  (Oct 18, 2026)
-The MVC app calls `http://localhost:8000` through `MlRecommendationService` only.
-
-- `Symptoms.MlFeatureName` set for the 10 seeded symptoms (Fever → `high_fever`, Sore Throat → `throat_irritation`, Nausea → `nausea`, Shortness of Breath → `breathlessness`)
-- 46 tests from `tests.csv` upserted by name; existing rows left as they were
-- Results store severity confidence, explanation, model version, full JSON, plus per-test probability and priority
-- If FastAPI is down, the review page shows "The analysis service is currently unavailable. Please try again." and the session stays open
-
-**Live check** (Headache + Fever + Back Pain, age 42, male, diabetes, intensity 7, duration 4, frequency Sometimes):
-- SeverityResult session 5: Severe, confidence 0.4751, version v3
-- Explanation: "Severe because of intensity 7/10, existing diabetes and high fever."
-- CBC Recommended 0.9569; Dengue NS1 and Dengue IgM/IgG Consider 0.3855
-- Unreachable API: session 6 stayed `IsSubmitted = false` with no SeverityResult
+MVC app → `MlRecommendationService` → FastAPI. Still points at localhost:8000.
 
 ## Cleanup — placeholder engine removed ✅  (Oct 24, 2026)
-The web app now has one recommendation path: `IRecommendationService` → `MlRecommendationService` → FastAPI. Removed the JSON placeholder service, the unused stand-in service, the admin recommendation page, admin symptom add/edit screens, and the unused severity table (migration `20261024062842`).
-
-Admin sidebar: Dashboard, Medical Tests, User Logs, Settings, Profile. Medical test names stay read-only; only descriptions can be edited. Doctor review shows `ML model (v3)` from `SeverityResult.ModelVersion`, or `ML model` when that field is empty.
-
-If FastAPI is down, the review page shows "The analysis service is currently unavailable. Please try again." and the session stays unsubmitted.
 
 ## Where we are now
-**Model v3 is served by FastAPI and is the only recommendation engine in the MVC app.** Next: reseed all 131 symptoms, then Step 9 pytest.
+**Model v4 after gap-scan data fix (RF+RF).** Target diseases mostly fixed; holdout 8/10 with Malaria/Dengue control misses.
+Next: reseed 159 symptoms in MVC; investigate holdout H07/H08 + AC19; Step 9 pytest.

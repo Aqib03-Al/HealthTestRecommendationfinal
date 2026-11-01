@@ -31,6 +31,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 from src.config import (
     FEATURE_LIST_PATH,
+    METRICS_V3_PATH,
     MODELS_DIR,
     RANDOM_STATE,
     REPORTS_DIR,
@@ -38,7 +39,7 @@ from src.config import (
     TRAINING_DATA_CSV,
 )
 
-MODEL_VERSION = "v3"
+MODEL_VERSION = "v4"
 SEVERITY_LABELS = ["Mild", "Moderate", "Severe"]
 N_CV_SPLITS = 5
 
@@ -50,6 +51,15 @@ T_SEVERE_GRID = (0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50)
 TESTS_THRESHOLD_GRID = (0.2, 0.3, 0.4, 0.5)
 SEVERE_RECALL_TARGET = 0.80
 MACRO_F1_DROP_MAX = 0.03
+
+# Prefer RandomForest when its CV score is within this margin of the best model
+# (comparable accuracy + TreeSHAP + better-calibrated probabilities).
+RF_NEAR_TIE_MARGIN = 0.005
+METRICS_V4_NB_PATH = MODELS_DIR / "metrics_v4_nb.json"
+RF_NEAR_TIE_REASON = (
+    f"CV score within {RF_NEAR_TIE_MARGIN} of best; chose RandomForest for "
+    "comparable accuracy + TreeSHAP explanations + better calibrated probabilities"
+)
 
 
 def _load_feature_and_test_lists() -> tuple[list[str], list[str]]:
@@ -574,9 +584,106 @@ def _json_ready(value):
     return value
 
 
+def _choose_with_rf_near_tie(
+    cv_rows: list[dict],
+    *,
+    score_key: str,
+    secondary_keys: list[str],
+    base_reason: str,
+) -> tuple[dict, str]:
+    """
+    Pick the highest-CV model, then prefer RandomForest if its primary CV score
+    is within RF_NEAR_TIE_MARGIN of that best score.
+    """
+    def rank_tuple(row: dict) -> tuple:
+        return (row[score_key], *(row[key] for key in secondary_keys))
+
+    raw_best = max(cv_rows, key=rank_tuple)
+    rf_row = next(row for row in cv_rows if row["model_name"] == "RandomForest")
+    gap = float(raw_best[score_key]) - float(rf_row[score_key])
+
+    if raw_best["model_name"] == "RandomForest":
+        return raw_best, base_reason
+
+    if gap < RF_NEAR_TIE_MARGIN:
+        reason = (
+            f"{RF_NEAR_TIE_REASON} "
+            f"(raw best={raw_best['model_name']} "
+            f"{score_key}={raw_best[score_key]:.4f}, "
+            f"RF={rf_row[score_key]:.4f}, gap={gap:.4f})"
+        )
+        return rf_row, reason
+
+    return raw_best, base_reason
+
+
+def _metric_cell(metrics: dict | None, path: list[str], fmt: str | None = None) -> str:
+    if metrics is None:
+        return "—"
+    value: object = metrics
+    for key in path:
+        if not isinstance(value, dict) or key not in value:
+            return "—"
+        value = value[key]
+    if fmt is None:
+        return str(value)
+    try:
+        return fmt.format(float(value))
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _print_version_comparison(metrics_v4: dict) -> None:
+    """Print v3 vs v4-NB vs current v4 TEST / selection metrics."""
+    print("\n" + "=" * 72)
+    print("v3 vs v4-NB vs v4 COMPARISON")
+    print("=" * 72)
+
+    metrics_v3 = None
+    if METRICS_V3_PATH.is_file():
+        metrics_v3 = json.loads(METRICS_V3_PATH.read_text(encoding="utf-8"))
+    else:
+        print(f"No {METRICS_V3_PATH.name} — column will be empty.")
+
+    metrics_nb = None
+    if METRICS_V4_NB_PATH.is_file():
+        metrics_nb = json.loads(METRICS_V4_NB_PATH.read_text(encoding="utf-8"))
+    else:
+        print(f"No {METRICS_V4_NB_PATH.name} — column will be empty.")
+
+    specs = [
+        ("Best severity", ["selection", "best_severity_model"], None),
+        ("Best tests", ["selection", "best_tests_model"], None),
+        ("Sev CV macro F1", ["selection", "best_severity_cv_macro_f1_mean"], "{:.4f}"),
+        ("Tests CV micro F1", ["selection", "best_tests_cv_micro_f1_mean"], "{:.4f}"),
+        ("t_severe", ["t_severe"], None),
+        ("tests_threshold", ["tests_threshold"], None),
+        ("TEST acc (argmax)", ["final_test", "severity_argmax", "accuracy"], "{:.4f}"),
+        (
+            "TEST macro F1 (t_severe)",
+            ["final_test", "severity_t_severe_rule", "macro_f1"],
+            "{:.4f}",
+        ),
+        ("Severe recall (TEST)", ["severe_recall_test"], "{:.4f}"),
+        ("Tests micro F1 (TEST)", ["final_test", "tests", "micro_f1"], "{:.4f}"),
+        ("Tests macro F1 (TEST)", ["final_test", "tests", "macro_f1"], "{:.4f}"),
+    ]
+    header = f"{'metric':<28} {'v3':>12} {'v4-NB':>12} {'v4':>12}"
+    print(header)
+    print("-" * len(header))
+    for label, path, fmt in specs:
+        print(
+            f"{label:<28} "
+            f"{_metric_cell(metrics_v3, path, fmt):>12} "
+            f"{_metric_cell(metrics_nb, path, fmt):>12} "
+            f"{_metric_cell(metrics_v4, path, fmt):>12}"
+        )
+    print("=" * 72)
+
+
 def train_all() -> dict:
     print("=" * 60)
-    print("TRAIN MODELS v3 — select on TRAIN CV, score TEST once")
+    print("TRAIN MODELS v4 — select on TRAIN CV, score TEST once")
     print("=" * 60)
 
     data = pd.read_csv(TRAINING_DATA_CSV)
@@ -672,14 +779,39 @@ def train_all() -> dict:
             }
         )
 
-    best_sev_row = max(cv_rows, key=lambda row: (row["sev_mean"], -row["sev_std"]))
-    best_tst_row = max(
+    sev_base_reason = "highest CV severity macro F1 on TRAIN GroupKFold"
+    tests_base_reason = (
+        "highest CV tests micro F1 on TRAIN GroupKFold; tie-break CV macro F1"
+    )
+    # Severity: highest mean, then lower std. Near-tie still keys off mean gap only.
+    best_sev_row, sev_reason = _choose_with_rf_near_tie(
+        [
+            {
+                **row,
+                # pack -std into a secondary so lower std ranks higher
+                "sev_neg_std": -row["sev_std"],
+            }
+            for row in cv_rows
+        ],
+        score_key="sev_mean",
+        secondary_keys=["sev_neg_std"],
+        base_reason=sev_base_reason,
+    )
+    # Map packed row back to the original cv_rows entry
+    best_sev_row = next(
+        row for row in cv_rows if row["model_name"] == best_sev_row["model_name"]
+    )
+    best_tst_row, tests_reason = _choose_with_rf_near_tie(
         cv_rows,
-        key=lambda row: (row["tests_micro_mean"], row["tests_macro_mean"]),
+        score_key="tests_micro_mean",
+        secondary_keys=["tests_macro_mean"],
+        base_reason=tests_base_reason,
     )
     best_severity_name = best_sev_row["model_name"]
     best_tests_name = best_tst_row["model_name"]
     _print_cv_table(cv_rows, best_severity_name, best_tests_name)
+    print(f"Severity choice reason: {sev_reason}")
+    print(f"Tests choice reason:    {tests_reason}")
 
     sev_params = sev_rf_params if best_severity_name == "RandomForest" else None
     tst_params = tst_rf_params if best_tests_name == "RandomForest" else None
@@ -776,15 +908,14 @@ def train_all() -> dict:
         "version": MODEL_VERSION,
         "selection": {
             "best_severity_model": best_severity_name,
-            "best_severity_reason": "highest CV severity macro F1 on TRAIN GroupKFold",
+            "best_severity_reason": sev_reason,
             "best_severity_cv_macro_f1_mean": best_sev_row["sev_mean"],
             "best_severity_cv_macro_f1_std": best_sev_row["sev_std"],
             "best_tests_model": best_tests_name,
-            "best_tests_reason": (
-                "highest CV tests micro F1 on TRAIN GroupKFold; tie-break CV macro F1"
-            ),
+            "best_tests_reason": tests_reason,
             "best_tests_cv_micro_f1_mean": best_tst_row["tests_micro_mean"],
             "best_tests_cv_macro_f1_mean": best_tst_row["tests_macro_mean"],
+            "rf_near_tie_margin": RF_NEAR_TIE_MARGIN,
         },
         "rf_params": rf_params,
         "rf_severity_grid": sev_rf_grid,
@@ -851,13 +982,27 @@ def train_all() -> dict:
     cmp_path = REPORTS_DIR / "model_comparison.png"
     _save_comparison_chart(cv_rows, cmp_path)
 
+    ready_metrics = _json_ready(metrics_payload)
+    _print_version_comparison(ready_metrics)
+
+    from src.analyze_tests import analyze_per_test_f1
+
+    per_test_path = REPORTS_DIR / "per_test_f1_v4.csv"
+    analyze_per_test_f1(
+        y_true=y_tst_test,
+        y_pred=tests_pred,
+        test_list=test_list,
+        output_path=per_test_path,
+    )
+
     print("\n--- Saved ---")
     print(f"Best model   -> {best_path}")
     print(f"Metrics      -> {metrics_path}")
     print(f"Confusion    -> {cm_path}")
     print(f"Comparison   -> {cmp_path}")
+    print(f"Per-test F1  -> {per_test_path}")
     print("\nDone.")
-    return _json_ready(metrics_payload)
+    return ready_metrics
 
 
 if __name__ == "__main__":

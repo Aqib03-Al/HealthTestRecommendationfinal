@@ -205,13 +205,20 @@ def reason_sentence(lead: str, reasons: list[str]) -> str:
     return f"{lead} because of {body}."
 
 
+def _model_importances(model, n_features: int) -> np.ndarray:
+    """Feature importances when available (RF/DT); zeros for NB / MultiOutput."""
+    if hasattr(model, "feature_importances_"):
+        return np.asarray(model.feature_importances_, dtype=float)
+    return np.zeros(n_features, dtype=float)
+
+
 def explain_severity(x_row: np.ndarray, predicted_label: str) -> list[str]:
     """Top 3 reasons for the predicted severity class."""
     bundle = _bundle()
     model = bundle["severity_model"]
     feature_list = list(bundle["feature_list"])
     row = _as_row(x_row)
-    importances = np.asarray(model.feature_importances_, dtype=float)
+    importances = _model_importances(model, len(feature_list))
 
     try:
         classes = [str(label) for label in model.classes_]
@@ -258,7 +265,7 @@ def explain_test(x_row: np.ndarray, test_name: str) -> list[str]:
     feature_list = list(bundle["feature_list"])
     test_list = list(bundle["test_list"])
     row = _as_row(x_row)
-    importances = np.asarray(model.feature_importances_, dtype=float)
+    importances = _model_importances(model, len(feature_list))
     test_index = _test_index(test_name, test_list)
 
     try:

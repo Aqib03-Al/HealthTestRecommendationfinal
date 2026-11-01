@@ -1,8 +1,8 @@
 """
 Data preparation pipeline.
 
-1) clean_raw_data()      - clean itachi CSVs -> clean_dataset.csv
-2) validate_mapping()    - check disease_profile.csv + tests.csv
+1) clean_raw_data()      - merge itachi + curated -> clean_dataset_v2.csv
+2) validate_mapping()    - check disease_profile.csv + tests.csv + symptom weights
 3) build_training_data() - one-hot, augment, synthetic features, severity, tests
 """
 
@@ -18,6 +18,8 @@ from src.config import (
     AUGMENT_COPIES,
     CLEAN_DATASET_CSV,
     CONDITION_PROB,
+    CURATED_DATASET_CSV,
+    CURATED_SYMPTOM_SEVERITY_CSV,
     DATASET_CSV,
     DISEASE_PROFILE_CSV,
     DISEASES_LIST_PATH,
@@ -28,6 +30,7 @@ from src.config import (
     INTENSITY_RANGE_BY_SEVERITY,
     KEEP_SYMPTOM_MAX,
     KEEP_SYMPTOM_MIN,
+    MAPPING_DIR,
     MIN_SYMPTOMS,
     PROCESSED_DIR,
     RANDOM_STATE,
@@ -55,6 +58,8 @@ from src.config import (
     TESTS_CSV,
     TRAINING_DATA_CSV,
 )
+
+DURATION_OVERRIDES_CSV = MAPPING_DIR / "duration_overrides.csv"
 
 
 # ===========================================================================
@@ -103,7 +108,7 @@ def find_symptoms_missing_severity(
     unique_symptoms: list[str],
     severity_table: pd.DataFrame,
 ) -> list[str]:
-    """Symptoms present in the dataset but absent from Symptom-severity.csv."""
+    """Symptoms present in the dataset but absent from the severity weight table."""
     severity_symptom_names = set(severity_table["Symptom"].tolist())
     return sorted(set(unique_symptoms) - severity_symptom_names)
 
@@ -120,58 +125,136 @@ def test_column_name(test_name: str) -> str:
     return f"test_{safe_name}"
 
 
-def load_severity_weight_map() -> dict[str, int]:
-    """Map normalised symptom name -> weight from Symptom-severity.csv."""
-    severity_table = pd.read_csv(SYMPTOM_SEVERITY_CSV)
-    severity_table["Symptom"] = severity_table["Symptom"].map(normalize_symptom_name)
-    weight_map: dict[str, int] = {}
-    for _, row in severity_table.iterrows():
-        weight_map[str(row["Symptom"])] = int(row["weight"])
-    return weight_map
-
-
-# ===========================================================================
-# Step 1 — clean raw data
-# ===========================================================================
-
-def clean_raw_data() -> pd.DataFrame:
-    """
-    Clean raw Kaggle CSVs and write processed outputs.
-
-    Returns the cleaned unique-row DataFrame (with base_id).
-    """
-    print("=" * 60)
-    print("CLEANING STEP - raw itachi dataset")
-    print("=" * 60)
-
-    raw_dataset = pd.read_csv(DATASET_CSV)
-    severity_table = pd.read_csv(SYMPTOM_SEVERITY_CSV)
-
-    rows_before = len(raw_dataset)
-    print(f"\nLoaded: {DATASET_CSV.name}")
-    print(f"Rows before cleaning: {rows_before}")
-    print(f"Columns: {list(raw_dataset.columns)}")
-
-    cleaned_dataset = raw_dataset.copy()
-    cleaned_dataset["Disease"] = cleaned_dataset["Disease"].astype(str).str.strip()
-
-    for column_name in symptom_column_names(cleaned_dataset):
-        cleaned_dataset[column_name] = cleaned_dataset[column_name].apply(
+def _normalise_disease_symptom_frame(dataset: pd.DataFrame) -> pd.DataFrame:
+    """Strip disease names and normalise every Symptom_* cell."""
+    cleaned = dataset.copy()
+    cleaned["Disease"] = cleaned["Disease"].astype(str).str.strip()
+    for column_name in symptom_column_names(cleaned):
+        cleaned[column_name] = cleaned[column_name].apply(
             lambda cell: normalize_symptom_name(cell)
             if pd.notna(cell) and str(cell).strip() != ""
             else cell
         )
+    return cleaned
 
-    severity_table = severity_table.copy()
-    severity_table["Symptom"] = severity_table["Symptom"].map(normalize_symptom_name)
 
-    cleaned_unique = cleaned_dataset.drop_duplicates().reset_index(drop=True)
+def _load_severity_table(csv_path: Path) -> pd.DataFrame:
+    """Load a Symptom,weight CSV and normalise symptom names."""
+    table = pd.read_csv(csv_path)
+    if "Symptom" not in table.columns or "weight" not in table.columns:
+        raise ValueError(
+            f"{csv_path.name} must have columns Symptom, weight"
+        )
+    table = table.copy()
+    table["Symptom"] = table["Symptom"].map(normalize_symptom_name)
+    table["weight"] = table["weight"].astype(int)
+    return table
+
+
+# Itachi Symptom-severity.csv typos that must map onto dataset symptom names.
+_SEVERITY_NAME_ALIASES = {
+    "foul_smell_ofurine": "foul_smell_of_urine",
+}
+
+
+def load_severity_weight_map() -> dict[str, int]:
+    """
+    Map normalised symptom name -> weight.
+
+    Merges itachi Symptom-severity.csv with curated_symptom_severity.csv
+    (curated fills / overrides missing names). Applies known itachi name aliases.
+    """
+    itachi_table = _load_severity_table(SYMPTOM_SEVERITY_CSV)
+    weight_map: dict[str, int] = {}
+    for _, row in itachi_table.iterrows():
+        name = str(row["Symptom"])
+        weight_map[name] = int(row["weight"])
+        alias = _SEVERITY_NAME_ALIASES.get(name)
+        if alias:
+            weight_map[alias] = int(row["weight"])
+
+    if CURATED_SYMPTOM_SEVERITY_CSV.is_file():
+        curated_table = _load_severity_table(CURATED_SYMPTOM_SEVERITY_CSV)
+        for _, row in curated_table.iterrows():
+            weight_map[str(row["Symptom"])] = int(row["weight"])
+
+    return weight_map
+
+
+def merged_severity_table() -> pd.DataFrame:
+    """DataFrame view of the merged symptom weight map (for missing-weight checks)."""
+    weight_map = load_severity_weight_map()
+    return pd.DataFrame(
+        {
+            "Symptom": list(weight_map.keys()),
+            "weight": list(weight_map.values()),
+        }
+    )
+
+
+# ===========================================================================
+# Step 1 — clean raw data (itachi + curated)
+# ===========================================================================
+
+def clean_raw_data() -> pd.DataFrame:
+    """
+    Load itachi + curated symptom tables, normalise, dedupe, write clean_dataset_v2.
+
+    Returns the cleaned unique-row DataFrame (with base_id and source).
+    """
+    print("=" * 60)
+    print("CLEANING STEP - itachi + curated")
+    print("=" * 60)
+
+    if not DATASET_CSV.is_file():
+        raise FileNotFoundError(f"Missing itachi dataset: {DATASET_CSV}")
+    if not CURATED_DATASET_CSV.is_file():
+        raise FileNotFoundError(f"Missing curated dataset: {CURATED_DATASET_CSV}")
+
+    itachi_raw = pd.read_csv(DATASET_CSV)
+    curated_raw = pd.read_csv(CURATED_DATASET_CSV)
+
+    print(f"\nLoaded itachi:  {DATASET_CSV}  ({len(itachi_raw)} rows)")
+    print(f"Loaded curated: {CURATED_DATASET_CSV}  ({len(curated_raw)} rows)")
+
+    itachi_clean = _normalise_disease_symptom_frame(itachi_raw)
+    itachi_clean["source"] = "itachi"
+
+    curated_clean = _normalise_disease_symptom_frame(curated_raw)
+    curated_clean["source"] = "curated"
+
+    # Align symptom columns so concat keeps Symptom_1..N in order
+    all_symptom_cols = sorted(
+        set(symptom_column_names(itachi_clean))
+        | set(symptom_column_names(curated_clean)),
+        key=lambda name: int(str(name).split("_", 1)[1]),
+    )
+    for frame in (itachi_clean, curated_clean):
+        for column_name in all_symptom_cols:
+            if column_name not in frame.columns:
+                frame[column_name] = pd.NA
+
+    ordered_columns = ["Disease"] + all_symptom_cols + ["source"]
+    combined = pd.concat(
+        [itachi_clean[ordered_columns], curated_clean[ordered_columns]],
+        ignore_index=True,
+    )
+
+    rows_before = len(combined)
+    # Exact Disease + symptom pattern; keep first (itachi preferred over curated)
+    dedupe_subset = ["Disease"] + all_symptom_cols
+    cleaned_unique = (
+        combined.drop_duplicates(subset=dedupe_subset, keep="first")
+        .reset_index(drop=True)
+    )
     cleaned_unique.insert(0, "base_id", range(len(cleaned_unique)))
 
     rows_after = len(cleaned_unique)
     unique_diseases = sorted(cleaned_unique["Disease"].unique().tolist())
     unique_symptoms = collect_unique_symptoms(cleaned_unique)
     rows_per_disease = cleaned_unique["Disease"].value_counts()
+    source_counts = cleaned_unique["source"].value_counts()
+    severity_table = merged_severity_table()
     missing_severity_weights = find_symptoms_missing_severity(
         unique_symptoms, severity_table
     )
@@ -182,9 +265,12 @@ def clean_raw_data() -> pd.DataFrame:
     save_text_list(unique_symptoms, SYMPTOMS_LIST_PATH)
 
     print("\n--- Summary ---")
-    print(f"Rows before:              {rows_before}")
+    print(f"Rows before (concat):     {rows_before}")
     print(f"Rows after (unique):      {rows_after}")
     print(f"Duplicates removed:       {rows_before - rows_after}")
+    print(f"Rows per source:")
+    for source_name in ("itachi", "curated"):
+        print(f"  {source_name:<10} {int(source_counts.get(source_name, 0))}")
     print(f"Number of diseases:       {len(unique_diseases)}")
     print(f"Number of symptoms:       {len(unique_symptoms)}")
     print(f"Rows per disease (min):   {int(rows_per_disease.min())}")
@@ -211,10 +297,11 @@ def clean_raw_data() -> pd.DataFrame:
 
 def validate_mapping() -> tuple[pd.DataFrame, pd.DataFrame]:
     """
-    Ensure disease_profile.csv and tests.csv cover the clean dataset.
+    Ensure disease_profile.csv, tests.csv, and symptom weights cover clean_dataset_v2.
 
-    - Every Disease in clean_dataset exists in disease_profile (exact match)
+    - Every Disease in clean_dataset_v2 exists in disease_profile (exact match after strip)
     - Every test listed in disease_profile exists in tests.csv
+    - Every symptom in the clean dataset has a severity weight
     - No empty required values
 
     Returns (disease_profile, tests_catalogue).
@@ -234,6 +321,10 @@ def validate_mapping() -> tuple[pd.DataFrame, pd.DataFrame]:
     clean_dataset = pd.read_csv(CLEAN_DATASET_CSV)
     disease_profile = pd.read_csv(DISEASE_PROFILE_CSV)
     tests_catalogue = pd.read_csv(TESTS_CSV)
+    # Deduplicate profile rows (mapping file may list new diseases twice)
+    disease_profile = disease_profile.drop_duplicates(
+        subset=["Disease"], keep="last"
+    ).reset_index(drop=True)
 
     required_profile_columns = [
         "Disease", "Tests", "BaseSeverity", "Gender", "AgeMin", "AgeMax", "Chronic",
@@ -274,13 +365,13 @@ def validate_mapping() -> tuple[pd.DataFrame, pd.DataFrame]:
                 f"Empty values in tests.csv['{column_name}'] at rows: {bad_rows}"
             )
 
-    # Exact disease coverage
+    # Exact disease coverage (strip both sides)
     clean_diseases = set(clean_dataset["Disease"].astype(str).str.strip().unique())
     profile_diseases = set(disease_profile["Disease"].astype(str).str.strip().unique())
     missing_in_profile = sorted(clean_diseases - profile_diseases)
     if missing_in_profile:
         errors.append(
-            "Diseases in clean_dataset missing from disease_profile.csv:\n    - "
+            "Diseases in clean_dataset_v2 missing from disease_profile.csv:\n    - "
             + "\n    - ".join(missing_in_profile)
         )
 
@@ -320,6 +411,17 @@ def validate_mapping() -> tuple[pd.DataFrame, pd.DataFrame]:
             + "\n    - ".join(sorted(unknown_tests))
         )
 
+    # Every symptom must have a weight (itachi + curated merged)
+    unique_symptoms = collect_unique_symptoms(clean_dataset)
+    weight_map = load_severity_weight_map()
+    missing_weights = sorted(set(unique_symptoms) - set(weight_map.keys()))
+    if missing_weights:
+        errors.append(
+            "Symptoms in clean_dataset_v2 missing a severity weight "
+            "(itachi + curated):\n    - "
+            + "\n    - ".join(missing_weights)
+        )
+
     # BaseSeverity / Gender / Chronic allowed values
     allowed_severity = set(SEVERITY_BASE_POINTS.keys())
     bad_severity = sorted(
@@ -350,6 +452,7 @@ def validate_mapping() -> tuple[pd.DataFrame, pd.DataFrame]:
     print(f"Diseases checked:     {len(clean_diseases)}")
     print(f"Profile rows:         {len(disease_profile)}")
     print(f"Tests in catalogue:   {len(catalogue_test_names)}")
+    print(f"Symptoms with weight: {len(unique_symptoms)}")
     print("Validation OK.")
     return disease_profile, tests_catalogue
 
@@ -424,8 +527,64 @@ def _sample_gender(gender_rule: str, rng: np.random.Generator) -> int:
     raise ValueError(f"Unknown Gender rule: {gender_rule}")
 
 
-def _sample_duration_days(is_chronic: bool, rng: np.random.Generator) -> int:
-    if is_chronic:
+def load_duration_overrides(
+    profile_diseases: set[str],
+) -> dict[str, tuple[int, int]]:
+    """
+    Load Disease -> (DurationMin, DurationMax) from duration_overrides.csv.
+
+    Every Disease in the file must exist in disease_profile (exact strip match).
+    """
+    if not DURATION_OVERRIDES_CSV.is_file():
+        print(f"Note: no {DURATION_OVERRIDES_CSV.name} — using acute/chronic ranges only.")
+        return {}
+
+    table = pd.read_csv(DURATION_OVERRIDES_CSV)
+    required = {"Disease", "DurationMin", "DurationMax"}
+    if not required.issubset(table.columns):
+        raise ValueError(
+            f"{DURATION_OVERRIDES_CSV.name} needs columns {sorted(required)}; "
+            f"found {list(table.columns)}"
+        )
+
+    overrides: dict[str, tuple[int, int]] = {}
+    missing: list[str] = []
+    for _, row in table.iterrows():
+        disease_name = str(row["Disease"]).strip()
+        if disease_name not in profile_diseases:
+            missing.append(disease_name)
+            continue
+        low = int(row["DurationMin"])
+        high = int(row["DurationMax"])
+        if low > high:
+            raise ValueError(
+                f"{DURATION_OVERRIDES_CSV.name}: DurationMin > DurationMax "
+                f"for '{disease_name}' ({low} > {high})"
+            )
+        overrides[disease_name] = (low, high)
+
+    if missing:
+        raise ValueError(
+            "duration_overrides.csv diseases missing from disease_profile.csv:\n  - "
+            + "\n  - ".join(sorted(missing))
+        )
+
+    print(
+        f"Duration overrides loaded: {len(overrides)} diseases "
+        f"from {DURATION_OVERRIDES_CSV.name}"
+    )
+    return overrides
+
+
+def _sample_duration_days(
+    is_chronic: bool,
+    rng: np.random.Generator,
+    *,
+    override_range: tuple[int, int] | None = None,
+) -> int:
+    if override_range is not None:
+        low, high = override_range
+    elif is_chronic:
         low, high = DURATION_CHRONIC_RANGE
     else:
         low, high = DURATION_ACUTE_RANGE
@@ -510,6 +669,7 @@ def build_training_data() -> pd.DataFrame:
         str(row["Disease"]).strip(): row
         for _, row in disease_profile.iterrows()
     }
+    duration_overrides = load_duration_overrides(set(profile_by_disease.keys()))
 
     # Ordered test columns from catalogue
     catalogue_test_names = [
@@ -533,6 +693,7 @@ def build_training_data() -> pd.DataFrame:
         age_min = int(profile_row["AgeMin"])
         age_max = int(profile_row["AgeMax"])
         is_chronic = str(profile_row["Chronic"]).strip() == "Yes"
+        duration_override = duration_overrides.get(disease_name)
 
         disease_tests = [
             token.strip()
@@ -554,7 +715,9 @@ def build_training_data() -> pd.DataFrame:
 
             age = int(rng.integers(age_min, age_max + 1))
             gender = _sample_gender(gender_rule, rng)
-            duration_days = _sample_duration_days(is_chronic, rng)
+            duration_days = _sample_duration_days(
+                is_chronic, rng, override_range=duration_override
+            )
             intensity = _sample_intensity(base_severity, rng)
             frequency = int(rng.integers(0, 3))  # 0 / 1 / 2
 
@@ -627,12 +790,27 @@ def build_training_data() -> pd.DataFrame:
     total_rows = len(training_data)
     severity_counts = training_data["severity"].value_counts()
     severity_percent = training_data["severity"].value_counts(normalize=True) * 100
+    n_diseases = int(clean_dataset["Disease"].nunique())
+    n_symptoms = len(symptom_list)
+    n_tests = len(test_columns)
 
     print(f"\nTotal training rows:  {total_rows}")
     print(f"Number of features:   {len(feature_names)}")
-    print(f"Number of test cols:  {len(test_columns)}")
+    print(f"Number of diseases:   {n_diseases}")
+    print(f"Number of symptoms:   {n_symptoms}")
+    print(f"Number of tests:      {n_tests}")
     print(f"base_id kept:         yes (for grouped splits)")
     print(f"Disease dropped:      yes")
+
+    if "source" in clean_dataset.columns:
+        source_counts = clean_dataset["source"].value_counts()
+        print("\n--- Clean rows per source ---")
+        for source_name in ("itachi", "curated"):
+            clean_count = int(source_counts.get(source_name, 0))
+            print(
+                f"  {source_name:<10} clean={clean_count:>4}  "
+                f"augmented~={clean_count * AUGMENT_COPIES}"
+            )
 
     print("\n--- Severity class balance ---")
     for label_name in ["Mild", "Moderate", "Severe"]:

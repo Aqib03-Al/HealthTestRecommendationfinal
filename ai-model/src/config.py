@@ -8,6 +8,8 @@ DATA_DIR = PROJECT_ROOT / "data"
 
 # Folder on disk is "itchi" (Kaggle itachi9604 dataset)
 RAW_DIR = DATA_DIR / "raw" / "itchi"
+# Folder on disk is "Curated" (Windows paths are case-insensitive)
+CURATED_DIR = DATA_DIR / "curated"
 PROCESSED_DIR = DATA_DIR / "processed"
 MAPPING_DIR = DATA_DIR / "mapping"
 
@@ -22,19 +24,28 @@ API_DIR = PROJECT_ROOT / "api"
 DATASET_CSV = RAW_DIR / "dataset.csv"
 SYMPTOM_SEVERITY_CSV = RAW_DIR / "Symptom-severity.csv"
 
-CLEAN_DATASET_CSV = PROCESSED_DIR / "clean_dataset.csv"
+CURATED_DATASET_CSV = CURATED_DIR / "curated_dataset.csv"
+CURATED_SYMPTOM_SEVERITY_CSV = CURATED_DIR / "curated_symptom_severity.csv"
+
+# v4 combined clean file (itachi + curated). Legacy v3 file kept as clean_dataset.csv.
+CLEAN_DATASET_CSV = PROCESSED_DIR / "clean_dataset_v2.csv"
+CLEAN_DATASET_V1_CSV = PROCESSED_DIR / "clean_dataset.csv"
+CLEAN_DATASET_V2_CSV = CLEAN_DATASET_CSV
 DISEASES_LIST_PATH = PROCESSED_DIR / "diseases.txt"
 SYMPTOMS_LIST_PATH = PROCESSED_DIR / "symptoms.txt"
 
 DISEASE_PROFILE_CSV = MAPPING_DIR / "disease_profile.csv"
 TESTS_CSV = MAPPING_DIR / "tests.csv"
+ACCEPTANCE_CASES_CSV = MAPPING_DIR / "acceptance_cases.csv"
 
 TRAINING_DATA_CSV = PROCESSED_DIR / "training_data.csv"
 FEATURE_LIST_PATH = PROCESSED_DIR / "feature_list.json"
 TEST_LIST_PATH = PROCESSED_DIR / "test_list.json"
 
 BEST_MODEL_PATH = MODELS_DIR / "best_model.joblib"
+BEST_MODEL_V3_PATH = MODELS_DIR / "best_model_v3.joblib"
 METRICS_PATH = MODELS_DIR / "metrics.json"
+METRICS_V3_PATH = MODELS_DIR / "metrics_v3.json"
 
 RANDOM_STATE = 42
 
