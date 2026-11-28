@@ -5,6 +5,10 @@ namespace HealthTestRecommendation.Core.DTOs
     public class RecommendationResultDto
     {
         public string SeverityLevel { get; set; } = string.Empty;
+        public double? SeverityConfidence { get; set; }
+        public string? SeverityExplanation { get; set; }
+        public string? ModelVersion { get; set; }
+        public string? RawJson { get; set; }
         public List<RecommendedTestItemDto> RecommendedTests { get; set; } = new();
     }
 
@@ -15,6 +19,8 @@ namespace HealthTestRecommendation.Core.DTOs
         public string Explanation { get; set; } = string.Empty;
         public string? Reason { get; set; }
         public string? SeverityJustification { get; set; }
+        public double? Probability { get; set; }
+        public string? Priority { get; set; }
     }
 
     public class SymptomAnalysisRequestDto
@@ -25,6 +31,7 @@ namespace HealthTestRecommendation.Core.DTOs
         public string? Frequency { get; set; }
         public int? Intensity { get; set; }
         public int? Age { get; set; }
+        public string? Gender { get; set; }
         public List<string> PreExistingConditions { get; set; } = new();
     }
 
@@ -32,6 +39,7 @@ namespace HealthTestRecommendation.Core.DTOs
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
+        public string? MlFeatureName { get; set; }
     }
 }
 
@@ -77,11 +85,6 @@ namespace HealthTestRecommendation.Core.Interfaces
         Task<UserSession> AddAsync(UserSession session, CancellationToken ct = default);
         Task UpdateAsync(UserSession session, CancellationToken ct = default);
         Task<List<UserSession>> GetByUserIdAsync(int userId, CancellationToken ct = default);
-    }
-
-    public interface ISeverityRuleRepository
-    {
-        Task<List<SeverityRule>> GetAllActiveAsync(CancellationToken ct = default);
     }
 
     public interface ISeverityResultRepository

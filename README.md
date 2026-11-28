@@ -3,9 +3,9 @@
 Restored ASP.NET Core 8.0 solution with:
 - Patient registration/login/profile
 - Symptom collection + follow-up flow
-- File-based recommendation engine using JSON rules (temporary AI placeholder)
+- ML recommendation engine served by FastAPI
 - Patient dashboard + results
-- Admin dashboard + symptom/test management
+- Admin dashboard, medical test catalog, user logs, and settings
 - Doctor portal (single doctor): patient consult, review AI recommendations, approve/override tests
 - SQL Server persistence (EF migrations)
 

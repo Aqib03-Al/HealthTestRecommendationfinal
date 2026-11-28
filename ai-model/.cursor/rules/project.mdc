@@ -1,0 +1,12 @@
+---
+alwaysApply: true
+---
+- Before starting any task, read docs/PROGRESS.md and docs/PLAN.md. After finishing a step, update both files.
+- Project context is in PROJECT_CONTEXT.md; read it before working.
+- Python 3.11, pandas, numpy, scikit-learn, shap, joblib, fastapi, uvicorn, pytest.
+- All paths, thresholds and random_state (=42) come from config.py. No hard-coded values in other files.
+- Never use the Disease column as a model input feature.
+- Keep code simple and commented; one responsibility per file.
+- After writing code, run it and show the output.
+- Only modify the files the user names for the current step.
+- Never invent metric numbers; print real ones.

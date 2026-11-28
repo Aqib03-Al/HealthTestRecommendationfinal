@@ -4,33 +4,6 @@ using HealthTestRecommendation.Core.Interfaces;
 
 namespace HealthTestRecommendation.Application.Services;
 
-public class StubRecommendationService : IRecommendationService
-{
-    private readonly IMedicalTestRepository _testRepository;
-    public StubRecommendationService(IMedicalTestRepository testRepository) => _testRepository = testRepository;
-
-    public async Task<RecommendationResultDto> GetRecommendationsAsync(SymptomAnalysisRequestDto request, CancellationToken ct = default)
-    {
-        var first = (await _testRepository.GetAllActiveAsync(ct)).FirstOrDefault();
-        if (first == null) return new RecommendationResultDto { SeverityLevel = "Moderate" };
-        return new RecommendationResultDto
-        {
-            SeverityLevel = "Moderate",
-            RecommendedTests = new List<RecommendedTestItemDto>
-            {
-                new()
-                {
-                    TestId = first.Id,
-                    TestName = first.Name,
-                    Explanation = $"Based on your inputs, {first.Name} is recommended. (Stub response, AI integration pending.)",
-                    Reason = "Initial symptom-analysis flow",
-                    SeverityJustification = "Moderate based on current rules."
-                }
-            }
-        };
-    }
-}
-
 public class SymptomSubmissionService
 {
     private readonly IUserSessionRepository _sessionRepository;
@@ -48,32 +21,75 @@ public class SymptomSubmissionService
         _medicalTestRepository = medicalTestRepository;
     }
 
-    public async Task<RecommendationResultDto?> SubmitAndGetRecommendationsAsync(int sessionId, int? age, string? preExistingConditions, CancellationToken ct = default)
+    public async Task<RecommendationResultDto?> SubmitAndGetRecommendationsAsync(int sessionId, int? age, string? preExistingConditions, string? gender, CancellationToken ct = default)
     {
         var session = await _sessionRepository.GetByIdWithResponsesAndResultAsync(sessionId, ct);
-        if (session == null || session.UserResponses.Count == 0) return null;
+        var guided = session?.SessionSymptoms.Count > 0;
+        if (session == null || (!guided && session.UserResponses.Count == 0)) return null;
 
-        var request = new SymptomAnalysisRequestDto
-        {
-            SessionId = sessionId,
-            Symptoms = session.UserResponses.Select(r => new SymptomInputDto { Id = r.SymptomId, Name = r.Question.Symptom.Name }).DistinctBy(x => x.Id).ToList(),
-            DurationDays = ParseMaxInt(session, "Duration"),
-            Frequency = ParseHighestFrequency(session),
-            Intensity = ParseMaxInt(session, "Intensity"),
-            Age = age,
-            PreExistingConditions = (preExistingConditions ?? "").Split(',', ';').Select(x => x.Trim()).Where(x => x.Length > 0).ToList()
-        };
+        var resolvedGender = string.IsNullOrWhiteSpace(session.User?.Gender) ? gender : session.User.Gender;
+        var request = guided
+            ? new SymptomAnalysisRequestDto
+            {
+                SessionId = sessionId,
+                Symptoms = session.SessionSymptoms
+                    .OrderBy(s => s.Source)
+                    .ThenBy(s => s.Id)
+                    .Select(s => new SymptomInputDto
+                    {
+                        Id = s.SymptomId,
+                        Name = s.Symptom.Name,
+                        MlFeatureName = s.Symptom.MlFeatureName
+                    })
+                    .DistinctBy(x => x.Id)
+                    .ToList(),
+                DurationDays = session.DurationDays,
+                Frequency = FrequencyWord(session.Frequency),
+                Intensity = session.Intensity,
+                Age = session.AssessmentAge ?? age ?? session.User?.Age,
+                Gender = string.IsNullOrWhiteSpace(session.AssessmentGender) ? resolvedGender : session.AssessmentGender,
+                PreExistingConditions = SplitList(session.Conditions)
+            }
+            : new SymptomAnalysisRequestDto
+            {
+                SessionId = sessionId,
+                Symptoms = session.UserResponses
+                    .Select(r => new SymptomInputDto
+                    {
+                        Id = r.SymptomId,
+                        Name = r.Question.Symptom.Name,
+                        MlFeatureName = r.Question.Symptom.MlFeatureName
+                    })
+                    .DistinctBy(x => x.Id)
+                    .ToList(),
+                DurationDays = ParseMaxInt(session, "Duration"),
+                Frequency = ParseHighestFrequency(session),
+                Intensity = ParseMaxInt(session, "Intensity"),
+                Age = age ?? session.User?.Age,
+                Gender = resolvedGender,
+                PreExistingConditions = SplitList(preExistingConditions)
+            };
 
+        // Call the model first. A failure must leave the session open and unsaved.
         var result = await _recommendationService.GetRecommendationsAsync(request, ct);
+        if (!Enum.TryParse<SeverityLevel>(result.SeverityLevel, true, out var sev))
+            throw new InvalidOperationException($"Unsupported severity '{result.SeverityLevel}'.");
+
+        if (string.IsNullOrWhiteSpace(session.User?.Gender) && !string.IsNullOrWhiteSpace(resolvedGender))
+            session.User!.Gender = ToProfileGender(resolvedGender);
+
         session.IsSubmitted = true;
         session.SubmittedAt = DateTime.UtcNow;
         await _sessionRepository.UpdateAsync(session, ct);
 
-        Enum.TryParse<SeverityLevel>(result.SeverityLevel, true, out var sev);
         var severityResult = await _severityResultRepository.AddAsync(new SeverityResult
         {
             SessionId = sessionId,
             SeverityLevel = sev,
+            SeverityConfidence = result.SeverityConfidence.HasValue ? (float)result.SeverityConfidence.Value : null,
+            SeverityExplanation = TrimTo(result.SeverityExplanation, 1000),
+            ModelVersion = TrimTo(result.ModelVersion, 50),
+            AiResponseSnapshotJson = result.RawJson,
             CalculatedAt = DateTime.UtcNow
         }, ct);
 
@@ -86,14 +102,39 @@ public class SymptomSubmissionService
             {
                 SeverityResultId = severityResult.Id,
                 MedicalTestId = t.Id,
-                Explanation = item.Explanation,
-                Reason = item.Reason,
-                SeverityJustification = item.SeverityJustification
+                Explanation = TrimTo(item.Explanation, 2000) ?? string.Empty,
+                Reason = TrimTo(item.Reason, 1000),
+                SeverityJustification = TrimTo(item.SeverityJustification, 1000),
+                Probability = item.Probability.HasValue ? (float)item.Probability.Value : null,
+                Priority = TrimTo(item.Priority, 30)
             });
         }
         if (recs.Count > 0) await _recommendedTestRepository.AddRangeAsync(recs, ct);
 
         return result;
+    }
+
+    private static List<string> SplitList(string? value) =>
+        (value ?? "").Split(',', ';').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+
+    private static string? FrequencyWord(int? frequency) => frequency switch
+    {
+        0 => "Rarely",
+        1 => "Sometimes",
+        2 => "Often",
+        _ => null
+    };
+
+    private static string? ToProfileGender(string gender)
+    {
+        var mapped = gender.Trim().ToLowerInvariant();
+        return mapped is "female" or "f" ? "Female" : mapped is "male" or "m" ? "Male" : gender.Trim();
+    }
+
+    private static string? TrimTo(string? value, int max)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        return value.Length <= max ? value : value[..max];
     }
 
     private static int? ParseMaxInt(UserSession session, string type)

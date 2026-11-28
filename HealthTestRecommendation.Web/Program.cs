@@ -17,11 +17,24 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISymptomRepository, SymptomRepository>();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 builder.Services.AddScoped<IMedicalTestRepository, MedicalTestRepository>();
-builder.Services.AddScoped<ISeverityRuleRepository, SeverityRuleRepository>();
 builder.Services.AddScoped<IUserSessionRepository, UserSessionRepository>();
 builder.Services.AddScoped<ISeverityResultRepository, SeverityResultRepository>();
 builder.Services.AddScoped<IRecommendedTestRepository, RecommendedTestRepository>();
-builder.Services.AddScoped<IRecommendationService, FileBasedRecommendationService>();
+
+var mlBaseUrl = builder.Configuration["MlApi:BaseUrl"] ?? "http://localhost:8000";
+if (!mlBaseUrl.EndsWith('/')) mlBaseUrl += "/";
+var mlTimeout = builder.Configuration.GetValue("MlApi:TimeoutSeconds", 15);
+builder.Services.AddHttpClient<IRecommendationService, MlRecommendationService>(client =>
+{
+    client.BaseAddress = new Uri(mlBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(mlTimeout);
+});
+
+builder.Services.AddSingleton(sp =>
+{
+    var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("AssessmentCatalog");
+    return AssessmentCatalog.Load(message => logger.LogWarning("{Message}", message));
+});
 builder.Services.AddScoped<SymptomSubmissionService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ActivityLogService>();
@@ -76,8 +89,15 @@ app.MapControllerRoute(
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var catalog = scope.ServiceProvider.GetRequiredService<AssessmentCatalog>();
+    app.Logger.LogInformation(
+        "Assessment catalog: {Symptoms} symptoms, {FollowUps} follow-ups, {Flags} red flags, {Skipped} CSV rows skipped.",
+        catalog.SymptomFeatures.Count,
+        catalog.FollowUps.Count,
+        catalog.RedFlags.Count,
+        catalog.SkippedRowCount);
     await DatabaseInitializer.InitializeAsync(db);
-    await DataSeeder.SeedAsync(db, scope.ServiceProvider);
+    await DataSeeder.SeedAsync(db, scope.ServiceProvider, catalog);
 }
 
 app.Run();

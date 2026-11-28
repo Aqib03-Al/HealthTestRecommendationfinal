@@ -38,7 +38,6 @@ public class DashboardController : Controller
 
         var totalPatients = await _db.Users.CountAsync(x => x.Role == UserRole.Patient, ct);
         var totalRecs = await _db.RecommendedTests.CountAsync(ct);
-        var inactiveRules = await _db.SeverityRules.CountAsync(x => !x.IsActive, ct);
 
         var today = DateTime.UtcNow.Date;
         var diff = ((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
@@ -71,8 +70,6 @@ public class DashboardController : Controller
             TotalPatientsFormatted = totalPatients.ToString("N0", CultureInfo.InvariantCulture),
             TotalTestsConducted = totalRecs,
             TotalTestsFormatted = totalRecs.ToString("N0", CultureInfo.InvariantCulture),
-            PendingRuleUpdates = inactiveRules,
-            HasPendingInactiveRules = inactiveRules > 0,
             WeekDayLabels = weekLabels,
             WeeklyScreenings = weekCounts,
             TopRecommendedTests = topRows,
@@ -326,7 +323,6 @@ public class DashboardController : Controller
     {
         "symptom" or "symptoms" => "adm-tag-definitions",
         "medicaltest" or "medicaltests" => "adm-tag-recommendations",
-        "severityrule" or "severityrules" => "adm-tag-recommendations",
         "user" or "users" => "adm-tag-security",
         _ => "adm-tag-neutral",
     };

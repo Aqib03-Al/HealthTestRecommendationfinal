@@ -20,13 +20,36 @@
     <div class="col-lg-5">
         <div class="adm-card p-3 mb-3">
             <h2 class="h6 fw-bold">Symptoms &amp; answers</h2>
-            @foreach (var r in session.UserResponses.OrderBy(x => x.Question.Symptom.Name).ThenBy(x => x.Question.OrderIndex))
+            @if (session.SessionSymptoms?.Count > 0)
             {
-                <div class="small mb-2 pb-2 border-bottom">
-                    <div class="fw-semibold text-primary">@r.Question.Symptom.Name</div>
-                    <div>@r.Question.QuestionText</div>
-                    <div class="text-muted">@r.Value</div>
+                @foreach (var item in session.SessionSymptoms.OrderBy(s => s.Source).ThenBy(s => s.Id))
+                {
+                    <div class="small mb-2 pb-2 border-bottom">
+                        <div class="fw-semibold text-primary">@item.Symptom.Name</div>
+                        @if (item.Source == SessionSymptomSource.FollowUp)
+                        {
+                            <div>Follow-up@(string.IsNullOrWhiteSpace(item.Prompt) ? "" : ": " + item.Prompt)</div>
+                        }
+                        else
+                        {
+                            <div class="text-muted">Selected symptom</div>
+                        }
+                    </div>
+                }
+                <div class="small text-muted mb-2">
+                    @session.DurationDays days · intensity @session.Intensity/10 · @HealthTestRecommendation.Web.Services.AssessmentFlow.FrequencyLabel(session.Frequency)
                 </div>
+            }
+            else
+            {
+                @foreach (var r in session.UserResponses.OrderBy(x => x.Question.Symptom.Name).ThenBy(x => x.Question.OrderIndex))
+                {
+                    <div class="small mb-2 pb-2 border-bottom">
+                        <div class="fw-semibold text-primary">@r.Question.Symptom.Name</div>
+                        <div>@r.Question.QuestionText</div>
+                        <div class="text-muted">@r.Value</div>
+                    </div>
+                }
             }
         </div>
         @if (session.SeverityResult != null)

@@ -241,6 +241,13 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                     b.Property<int>("MedicalTestId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Priority")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<float?>("Probability")
+                        .HasColumnType("real");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -261,6 +268,36 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                     b.ToTable("RecommendedTests");
                 });
 
+            modelBuilder.Entity("HealthTestRecommendation.Core.Entities.SessionSymptom", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Prompt")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SymptomId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("SymptomId");
+
+                    b.ToTable("SessionSymptoms");
+                });
+
             modelBuilder.Entity("HealthTestRecommendation.Core.Entities.SeverityResult", b =>
                 {
                     b.Property<int>("Id")
@@ -270,14 +307,24 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("AiResponseSnapshotJson")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CalculatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ModelVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<int>("SessionId")
                         .HasColumnType("int");
+
+                    b.Property<float?>("SeverityConfidence")
+                        .HasColumnType("real");
+
+                    b.Property<string>("SeverityExplanation")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int>("SeverityLevel")
                         .HasColumnType("int");
@@ -288,43 +335,6 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("SeverityResults");
-                });
-
-            modelBuilder.Entity("HealthTestRecommendation.Core.Entities.SeverityRule", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ConditionExpression")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ExplanationTemplate")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("RecommendedTestIds")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("SeverityLevel")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("SeverityRules");
                 });
 
             modelBuilder.Entity("HealthTestRecommendation.Core.Entities.Symptom", b =>
@@ -344,6 +354,10 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<string>("MlFeatureName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -477,7 +491,36 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AssessmentAge")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AssessmentGender")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Conditions")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("DurationDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FollowUpIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FollowUpQueueJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("Frequency")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Intensity")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsSubmitted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RedFlagAcknowledged")
                         .HasColumnType("bit");
 
                     b.Property<string>("SelectedSymptomIds")
@@ -492,6 +535,10 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
+
+                    b.Property<string>("WizardStep")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.HasKey("Id");
 
@@ -562,7 +609,7 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                     b.HasOne("HealthTestRecommendation.Core.Entities.RecommendedTest", "RecommendedTest")
                         .WithMany()
                         .HasForeignKey("RecommendedTestId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("MedicalTest");
 
@@ -599,6 +646,25 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
                     b.Navigation("MedicalTest");
 
                     b.Navigation("SeverityResult");
+                });
+
+            modelBuilder.Entity("HealthTestRecommendation.Core.Entities.SessionSymptom", b =>
+                {
+                    b.HasOne("HealthTestRecommendation.Core.Entities.UserSession", "Session")
+                        .WithMany("SessionSymptoms")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HealthTestRecommendation.Core.Entities.Symptom", "Symptom")
+                        .WithMany()
+                        .HasForeignKey("SymptomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+
+                    b.Navigation("Symptom");
                 });
 
             modelBuilder.Entity("HealthTestRecommendation.Core.Entities.SeverityResult", b =>
@@ -674,6 +740,8 @@ namespace HealthTestRecommendation.Infrastructure.Migrations
 
             modelBuilder.Entity("HealthTestRecommendation.Core.Entities.UserSession", b =>
                 {
+                    b.Navigation("SessionSymptoms");
+
                     b.Navigation("SeverityResult");
 
                     b.Navigation("UserResponses");

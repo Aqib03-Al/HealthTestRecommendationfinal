@@ -3,6 +3,7 @@ namespace HealthTestRecommendation.Core.Entities;
 public enum UserRole { Patient = 0, Admin = 1, Doctor = 2 }
 public enum SeverityLevel { Mild = 0, Moderate = 1, Severe = 2 }
 public enum DoctorTestDecisionType { Confirmed = 0, Rejected = 1, Added = 2 }
+public enum SessionSymptomSource { Selected = 0, FollowUp = 1 }
 
 public class User
 {
@@ -23,6 +24,7 @@ public class Symptom
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    public string? MlFeatureName { get; set; }
     public string? Category { get; set; }
     public bool IsActive { get; set; } = true;
     public int DisplayOrder { get; set; }
@@ -52,18 +54,6 @@ public class MedicalTest
     public ICollection<RecommendedTest> RecommendedTests { get; set; } = new List<RecommendedTest>();
 }
 
-public class SeverityRule
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string ConditionExpression { get; set; } = string.Empty;
-    public string RecommendedTestIds { get; set; } = string.Empty;
-    public SeverityLevel SeverityLevel { get; set; }
-    public string? ExplanationTemplate { get; set; }
-    public bool IsActive { get; set; } = true;
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-}
-
 public class UserSession
 {
     public int Id { get; set; }
@@ -72,9 +62,31 @@ public class UserSession
     public DateTime? SubmittedAt { get; set; }
     public bool IsSubmitted { get; set; }
     public string? SelectedSymptomIds { get; set; }
+    public int? AssessmentAge { get; set; }
+    public string? AssessmentGender { get; set; }
+    public int? DurationDays { get; set; }
+    public int? Intensity { get; set; }
+    public int? Frequency { get; set; }
+    public string? Conditions { get; set; }
+    public string? WizardStep { get; set; }
+    public int FollowUpIndex { get; set; }
+    public string? FollowUpQueueJson { get; set; }
+    public bool RedFlagAcknowledged { get; set; }
     public User User { get; set; } = null!;
     public ICollection<UserResponse> UserResponses { get; set; } = new List<UserResponse>();
+    public ICollection<SessionSymptom> SessionSymptoms { get; set; } = new List<SessionSymptom>();
     public SeverityResult? SeverityResult { get; set; }
+}
+
+public class SessionSymptom
+{
+    public int Id { get; set; }
+    public int SessionId { get; set; }
+    public int SymptomId { get; set; }
+    public SessionSymptomSource Source { get; set; }
+    public string? Prompt { get; set; }
+    public UserSession Session { get; set; } = null!;
+    public Symptom Symptom { get; set; } = null!;
 }
 
 public class UserResponse
@@ -94,6 +106,9 @@ public class SeverityResult
     public int Id { get; set; }
     public int SessionId { get; set; }
     public SeverityLevel SeverityLevel { get; set; }
+    public float? SeverityConfidence { get; set; }
+    public string? SeverityExplanation { get; set; }
+    public string? ModelVersion { get; set; }
     public string? AiResponseSnapshotJson { get; set; }
     public DateTime CalculatedAt { get; set; } = DateTime.UtcNow;
     public UserSession Session { get; set; } = null!;
@@ -108,6 +123,8 @@ public class RecommendedTest
     public string Explanation { get; set; } = string.Empty;
     public string? Reason { get; set; }
     public string? SeverityJustification { get; set; }
+    public float? Probability { get; set; }
+    public string? Priority { get; set; }
     public SeverityResult SeverityResult { get; set; } = null!;
     public MedicalTest MedicalTest { get; set; } = null!;
 }

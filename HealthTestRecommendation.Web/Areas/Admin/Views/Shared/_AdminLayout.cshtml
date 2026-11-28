@@ -72,9 +72,17 @@
                     <span class="material-symbols-outlined" aria-hidden="true">dashboard</span>
                     Dashboard
                 </a>
+                <a class="adm-nav-link @Active("medicaltests")" asp-area="Admin" asp-controller="MedicalTests" asp-action="Index">
+                    <span class="material-symbols-outlined" aria-hidden="true">science</span>
+                    Medical Tests
+                </a>
                 <a class="adm-nav-link @Active("userlogs")" asp-area="Admin" asp-controller="UserLogs" asp-action="Index">
                     <span class="material-symbols-outlined" aria-hidden="true">history</span>
                     User Logs
+                </a>
+                <a class="adm-nav-link @Active("settings")" asp-area="Admin" asp-controller="Settings" asp-action="Index">
+                    <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+                    Settings
                 </a>
                 <a class="adm-nav-link @Active("profile")" asp-area="Admin" asp-controller="Dashboard" asp-action="Profile">
                     <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>

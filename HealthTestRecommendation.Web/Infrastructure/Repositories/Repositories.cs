@@ -53,19 +53,13 @@ public class UserSessionRepository : IUserSessionRepository
     public Task<UserSession?> GetByIdWithResponsesAndResultAsync(int id, CancellationToken ct = default) => _db.UserSessions
         .Include(s => s.User)
         .Include(s => s.UserResponses).ThenInclude(r => r.Question).ThenInclude(q => q.Symptom)
+        .Include(s => s.SessionSymptoms).ThenInclude(s => s.Symptom)
         .Include(s => s.SeverityResult)!.ThenInclude(sr => sr!.RecommendedTests).ThenInclude(rt => rt.MedicalTest)
         .FirstOrDefaultAsync(s => s.Id == id, ct);
     public Task<UserSession?> GetByIdAsync(int id, CancellationToken ct = default) => _db.UserSessions.FirstOrDefaultAsync(s => s.Id == id, ct);
     public async Task<UserSession> AddAsync(UserSession session, CancellationToken ct = default) { _db.UserSessions.Add(session); await _db.SaveChangesAsync(ct); return session; }
     public async Task UpdateAsync(UserSession session, CancellationToken ct = default) { _db.UserSessions.Update(session); await _db.SaveChangesAsync(ct); }
     public Task<List<UserSession>> GetByUserIdAsync(int userId, CancellationToken ct = default) => _db.UserSessions.Where(s => s.UserId == userId).OrderByDescending(s => s.StartedAt).ToListAsync(ct);
-}
-
-public class SeverityRuleRepository : ISeverityRuleRepository
-{
-    private readonly AppDbContext _db;
-    public SeverityRuleRepository(AppDbContext db) => _db = db;
-    public Task<List<SeverityRule>> GetAllActiveAsync(CancellationToken ct = default) => _db.SeverityRules.Where(r => r.IsActive).ToListAsync(ct);
 }
 
 public class SeverityResultRepository : ISeverityResultRepository

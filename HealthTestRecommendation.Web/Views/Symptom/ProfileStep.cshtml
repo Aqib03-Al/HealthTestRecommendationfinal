@@ -1,0 +1,88 @@
+@model ProfileStepViewModel
+@{
+    ViewData["Title"] = "Symptom assessment";
+    var gender = Model.Gender ?? "";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
+}
+
+<div class="ac-chat-wrap">
+    <partial name="_WizardChrome" model="Model.Chrome" />
+    <div class="ac-chat-log" id="ac-assessment-log">
+        <partial name="_ChatTranscript" model="Model.Transcript" />
+    </div>
+
+    <div class="ac-composer ac-composer--rise">
+        @if (Model.Kind == "Age")
+        {
+            <form asp-action="SaveAge" method="post" class="ac-inline-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+                <label class="visually-hidden" for="age-input">Age</label>
+                <div class="ac-input-row">
+                    <input class="form-control ac-text-input flex-grow-1" id="age-input" name="age" type="number" min="1" max="120" required inputmode="numeric" value="@Model.Age" placeholder="Your age" />
+                    <button type="submit" class="btn btn-primary ac-btn-send">Next</button>
+                </div>
+            </form>
+        }
+        else if (Model.Kind == "Gender")
+        {
+            <form asp-action="SaveGender" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+                <div class="ac-quick-replies" role="group" aria-label="Gender">
+                    <button type="submit" name="gender" value="Male" class="btn ac-quick-btn @(gender.Equals("Male", StringComparison.OrdinalIgnoreCase) ? "is-pref" : "")">Male</button>
+                    <button type="submit" name="gender" value="Female" class="btn ac-quick-btn @(gender.Equals("Female", StringComparison.OrdinalIgnoreCase) ? "is-pref" : "")">Female</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <form asp-action="SaveConditions" method="post" id="conditions-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+                <div class="ac-chip-grid" id="condition-chips" role="group" aria-label="Conditions">
+                    <label class="ac-chip">
+                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="diabetes" @(Model.Conditions.Contains("diabetes") ? "checked" : "") />
+                        <span class="ac-chip-label">Diabetes</span>
+                    </label>
+                    <label class="ac-chip">
+                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="hypertension" @(Model.Conditions.Contains("hypertension") ? "checked" : "") />
+                        <span class="ac-chip-label">Hypertension</span>
+                    </label>
+                    <label class="ac-chip">
+                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="asthma" @(Model.Conditions.Contains("asthma") ? "checked" : "") />
+                        <span class="ac-chip-label">Asthma</span>
+                    </label>
+                    <label class="ac-chip">
+                        <input class="ac-chip-input" type="checkbox" name="conditions" value="none" id="condition-none" @(Model.Conditions.Count == 0 ? "checked" : "") />
+                        <span class="ac-chip-label">None</span>
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-3 mt-3">Continue</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var log = document.getElementById('ac-assessment-log');
+            if (log) log.scrollTop = log.scrollHeight;
+            var none = document.getElementById('condition-none');
+            var others = document.querySelectorAll('.condition-choice');
+            if (!none) return;
+            none.addEventListener('change', function () {
+                if (none.checked) others.forEach(function (box) { box.checked = false; });
+            });
+            others.forEach(function (box) {
+                box.addEventListener('change', function () {
+                    if (box.checked) none.checked = false;
+                    if (![...others].some(function (item) { return item.checked; })) none.checked = true;
+                });
+            });
+        })();
+    </script>
+}

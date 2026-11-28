@@ -1,0 +1,35 @@
+@model SafetyViewModel
+@using HealthTestRecommendation.Web.Services
+@{
+    ViewData["Title"] = "Safety check";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
+}
+
+<div class="ac-chat-wrap">
+    <partial name="_WizardChrome" model="Model.Chrome" />
+    <div class="ac-chat-log">
+        <div class="ac-msg ac-msg--bot ac-msg--in">
+            <div class="ac-avatar" aria-hidden="true">PH</div>
+            <div class="ac-bubble-wrap">
+                <div class="ac-meta">PredictHealth Assistant</div>
+                <div class="ac-bubble">@AssessmentCopy.SafetyLead</div>
+            </div>
+        </div>
+    </div>
+
+    @foreach (var message in Model.Messages)
+    {
+        <div class="ac-safety" role="alert">@message</div>
+    }
+
+    <div class="ac-safety-actions">
+        <form asp-action="Acknowledge" method="post" class="m-0">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+            <button type="submit" class="btn btn-danger w-100 rounded-3">I understand, continue</button>
+        </form>
+        <a asp-controller="Labs" asp-action="Index" class="btn btn-outline-danger w-100 rounded-3">Find nearby hospital/lab</a>
+    </div>
+</div>

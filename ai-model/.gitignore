@@ -1,0 +1,25 @@
+# Python environment / cache
+venv/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.Python
+
+# Saved models and local artifacts (generated later)
+*.joblib
+*.pkl
+*.pickle
+
+# Raw Kaggle CSVs stay local only (large; GitHub 100 MB limit)
+# Folder structure is kept via .gitkeep files
+data/raw/**/*.csv
+
+# Generated outputs (keep folders empty in git)
+data/processed/*
+!data/processed/.gitkeep
+data/mapping/*
+!data/mapping/.gitkeep
+models/*
+!models/.gitkeep
+reports/*
+!reports/.gitkeep

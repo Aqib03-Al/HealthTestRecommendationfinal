@@ -11,9 +11,9 @@ public class AppDbContext : DbContext
     public DbSet<Symptom> Symptoms => Set<Symptom>();
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<MedicalTest> MedicalTests => Set<MedicalTest>();
-    public DbSet<SeverityRule> SeverityRules => Set<SeverityRule>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<UserResponse> UserResponses => Set<UserResponse>();
+    public DbSet<SessionSymptom> SessionSymptoms => Set<SessionSymptom>();
     public DbSet<SeverityResult> SeverityResults => Set<SeverityResult>();
     public DbSet<RecommendedTest> RecommendedTests => Set<RecommendedTest>();
     public DbSet<AdminLog> AdminLogs => Set<AdminLog>();
@@ -36,6 +36,7 @@ public class AppDbContext : DbContext
         b.Entity<Symptom>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.MlFeatureName).HasMaxLength(100);
             e.Property(x => x.Category).HasMaxLength(100);
         });
         b.Entity<Question>(e =>
@@ -52,17 +53,35 @@ public class AppDbContext : DbContext
         b.Entity<UserSession>(e =>
         {
             e.Property(x => x.SelectedSymptomIds).HasMaxLength(200);
+            e.Property(x => x.AssessmentGender).HasMaxLength(20);
+            e.Property(x => x.Conditions).HasMaxLength(200);
+            e.Property(x => x.WizardStep).HasMaxLength(40);
+            e.Property(x => x.FollowUpQueueJson).HasColumnType("nvarchar(max)");
+        });
+        b.Entity<SessionSymptom>(e =>
+        {
+            e.Property(x => x.Prompt).HasMaxLength(500);
+            e.HasOne(x => x.Session).WithMany(s => s.SessionSymptoms).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Symptom).WithMany().HasForeignKey(x => x.SymptomId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.SessionId);
         });
         b.Entity<UserResponse>(e =>
         {
             e.Property(x => x.Value).HasMaxLength(500).IsRequired();
         });
-        b.Entity<SeverityResult>(e => e.Property(x => x.AiResponseSnapshotJson).HasMaxLength(4000));
+        b.Entity<SeverityResult>(e =>
+        {
+            // Full ML JSON can exceed 4000 characters once explanations are included.
+            e.Property(x => x.AiResponseSnapshotJson).HasColumnType("nvarchar(max)");
+            e.Property(x => x.SeverityExplanation).HasMaxLength(1000);
+            e.Property(x => x.ModelVersion).HasMaxLength(50);
+        });
         b.Entity<RecommendedTest>(e =>
         {
             e.Property(x => x.Explanation).HasMaxLength(2000).IsRequired();
             e.Property(x => x.Reason).HasMaxLength(1000);
             e.Property(x => x.SeverityJustification).HasMaxLength(1000);
+            e.Property(x => x.Priority).HasMaxLength(30);
         });
 
         b.Entity<DoctorPatient>(e =>

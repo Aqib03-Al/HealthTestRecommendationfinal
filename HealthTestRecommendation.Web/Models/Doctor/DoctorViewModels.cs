@@ -24,7 +24,7 @@ public class DoctorReviewViewModel
     public string PatientName { get; set; } = "";
     public int SessionId { get; set; }
     public UserSession Session { get; set; } = null!;
-    public string RecommendationEngine { get; set; } = "JSON Rules Engine";
+    public string RecommendationEngine { get; set; } = "ML model";
     public IReadOnlyList<MedicalTest> AvailableTests { get; set; } = Array.Empty<MedicalTest>();
     public DoctorSessionReview? ExistingReview { get; set; }
 }

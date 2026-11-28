@@ -1,5 +1,6 @@
 @model HealthTestRecommendation.Web.Models.Patient.ResultsPageViewModel
 @using HealthTestRecommendation.Core.Entities
+@using HealthTestRecommendation.Web.Services
 @{
     var session = Model.Session;
     var approved = Model.DoctorReview?.TestDecisions
@@ -13,31 +14,93 @@
     </div>
 </div>
 
-@if (session.SeverityResult != null)
+@if (session.SessionSymptoms?.Count > 0)
 {
     <div class="pp-side-panel mb-3">
-        <span class="fw-bold">AI severity:</span>
-        <span class="badge bg-warning-subtle text-dark ms-1">@session.SeverityResult.SeverityLevel</span>
-    </div>
-    <h2 class="h6 fw-bold mb-2">AI suggested tests</h2>
-    <div class="row g-3 mb-4">
-        @foreach (var r in session.SeverityResult.RecommendedTests.OrderBy(x => x.MedicalTest.Name))
-        {
-            <div class="col-12">
-                <div class="pp-rec-card mb-0">
-                    <h3 class="pp-rec-title">@r.MedicalTest.Name</h3>
-                    <div class="pp-why-box mt-2">
-                        <div class="fw-bold text-uppercase small text-primary mb-1">Why this test?</div>
-                        @r.Explanation
-                    </div>
-                    @if (!string.IsNullOrWhiteSpace(r.Reason))
+        <h2 class="h6 fw-bold mb-2">Symptoms in this assessment</h2>
+        <ul class="list-unstyled mb-0">
+            @foreach (var item in session.SessionSymptoms.OrderBy(s => s.Source).ThenBy(s => s.Id))
+            {
+                <li class="mb-2">
+                    <span class="fw-semibold">@item.Symptom.Name</span>
+                    @if (item.Source == SessionSymptomSource.FollowUp)
                     {
-                        <p class="small text-muted mt-2 mb-0"><strong>Reason:</strong> @r.Reason</p>
+                        <span class="badge bg-primary-subtle text-primary ms-1">Follow-up</span>
+                        @if (!string.IsNullOrWhiteSpace(item.Prompt))
+                        {
+                            <span class="small text-muted d-block">@item.Prompt</span>
+                        }
                     }
-                </div>
-            </div>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@if (session.SeverityResult != null)
+{
+    var result = session.SeverityResult;
+    var confidenceText = result.SeverityConfidence.HasValue
+        ? $"{result.SeverityConfidence.Value * 100:0.#}%"
+        : null;
+    var priorityOrder = new[] { "Recommended", "Likely needed", "Consider" };
+    var groups = result.RecommendedTests
+        .GroupBy(t => string.IsNullOrWhiteSpace(t.Priority) ? "Suggested" : t.Priority)
+        .OrderBy(g =>
+        {
+            var index = Array.IndexOf(priorityOrder, g.Key);
+            return index < 0 ? 99 : index;
+        })
+        .ToList();
+
+    <div class="pp-side-panel mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="fw-bold">AI severity:</span>
+            <span class="badge bg-warning-subtle text-dark">@result.SeverityLevel</span>
+            <span class="fw-semibold">@SeverityAdvice.For(result.SeverityLevel)</span>
+            @if (confidenceText != null)
+            {
+                <span class="small text-muted">Confidence @confidenceText</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(result.ModelVersion))
+            {
+                <span class="small text-muted">Model @result.ModelVersion</span>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(result.SeverityExplanation))
+        {
+            <p class="mb-0">@result.SeverityExplanation</p>
         }
     </div>
+    <h2 class="h6 fw-bold mb-2">AI suggested tests</h2>
+    @foreach (var group in groups)
+    {
+        <h3 class="h6 text-secondary mt-3 mb-2">@group.Key</h3>
+        <div class="row g-3 mb-2">
+            @foreach (var r in group.OrderByDescending(x => x.Probability ?? 0))
+            {
+                <div class="col-12">
+                    <div class="pp-rec-card mb-0">
+                        <h3 class="pp-rec-title">
+                            @r.MedicalTest.Name
+                            @if (r.Probability.HasValue)
+                            {
+                                <span class="badge bg-light text-dark border ms-1">@((r.Probability.Value * 100).ToString("0.#"))%</span>
+                            }
+                        </h3>
+                        <div class="pp-why-box mt-2">
+                            <div class="fw-bold text-uppercase small text-primary mb-1">Why this test?</div>
+                            @r.Explanation
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(r.Reason))
+                        {
+                            <p class="small text-muted mt-2 mb-0"><strong>Reason:</strong> @r.Reason</p>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
 }
 else
 {

@@ -12,10 +12,6 @@ public class AdminDashboardViewModel
 
     public string SystemStatusText { get; set; } = "Online";
 
-    public int PendingRuleUpdates { get; set; }
-    public string PendingRuleFormatted => PendingRuleUpdates < 10 ? PendingRuleUpdates.ToString("D2") : PendingRuleUpdates.ToString();
-    public bool HasPendingInactiveRules { get; set; }
-
     public IReadOnlyList<string> WeekDayLabels { get; set; } = Array.Empty<string>();
     public IReadOnlyList<int> WeeklyScreenings { get; set; } = Array.Empty<int>();
 
