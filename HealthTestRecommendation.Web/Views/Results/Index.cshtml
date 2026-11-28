@@ -1,5 +1,6 @@
 @model HealthTestRecommendation.Web.Models.Patient.ResultsPageViewModel
 @using HealthTestRecommendation.Core.Entities
+@using HealthTestRecommendation.Web.Services
 @{
     var session = Model.Session;
     var approved = Model.DoctorReview?.TestDecisions
@@ -12,6 +13,29 @@
         <p>Session from @(session.SubmittedAt?.ToLocalTime().ToString("g") ?? session.StartedAt.ToLocalTime().ToString("g"))</p>
     </div>
 </div>
+
+@if (session.SessionSymptoms?.Count > 0)
+{
+    <div class="pp-side-panel mb-3">
+        <h2 class="h6 fw-bold mb-2">Symptoms in this assessment</h2>
+        <ul class="list-unstyled mb-0">
+            @foreach (var item in session.SessionSymptoms.OrderBy(s => s.Source).ThenBy(s => s.Id))
+            {
+                <li class="mb-2">
+                    <span class="fw-semibold">@item.Symptom.Name</span>
+                    @if (item.Source == SessionSymptomSource.FollowUp)
+                    {
+                        <span class="badge bg-primary-subtle text-primary ms-1">Follow-up</span>
+                        @if (!string.IsNullOrWhiteSpace(item.Prompt))
+                        {
+                            <span class="small text-muted d-block">@item.Prompt</span>
+                        }
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+}
 
 @if (session.SeverityResult != null)
 {
@@ -33,6 +57,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <span class="fw-bold">AI severity:</span>
             <span class="badge bg-warning-subtle text-dark">@result.SeverityLevel</span>
+            <span class="fw-semibold">@SeverityAdvice.For(result.SeverityLevel)</span>
             @if (confidenceText != null)
             {
                 <span class="small text-muted">Confidence @confidenceText</span>

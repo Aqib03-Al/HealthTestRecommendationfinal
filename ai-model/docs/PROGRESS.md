@@ -1,4 +1,4 @@
-Last updated: November 1, 2026
+Last updated: November 28, 2026
 
 ## Step 1 — Project structure ✅
 - Clean ai-model structure; branch ml-model; venv; raw itachi9604 data in data/raw/itchi
@@ -178,6 +178,16 @@ MVC app → `MlRecommendationService` → FastAPI. Still points at localhost:800
 
 ## Cleanup — placeholder engine removed ✅  (Oct 24, 2026)
 
+## Guided assessment — patient wizard ✅  (Nov 28, 2026)
+Ada-style one-question flow in the MVC app. No LLM. Model and `POST /predict` contract unchanged.
+
+- Symptoms seeded from `feature_list.json`: **159** active (context columns excluded). Rows with no ML name are deactivated, not deleted.
+- Follow-ups and red flags loaded from `follow_up_questions.csv` (87) and `red_flags.csv` (9). **0 CSV rows skipped** (every feature name is in the 159).
+- Wizard state is on `UserSessions` plus `SessionSymptoms` (selected vs follow-up). Old `UserResponses` still open history, doctor review, and PDFs.
+- Migration `20261128085941_GuidedAssessment` adds nullable session columns and `SessionSymptoms` only.
+- Results advice: Mild = managed at home, Moderate = see a doctor, Severe = seek emergency care.
+- Checked with FastAPI v4: fever + pain behind the eyes + bleeding gums → RF7 and Dengue NS1 / Dengue IgM/IgG; burning urination + blood in urine + flank pain → Urine RE and Ultrasound KUB; chest pain + breathlessness → RF1.
+
 ## Where we are now
-**Model v4 after gap-scan data fix (RF+RF).** Target diseases mostly fixed; holdout 8/10 with Malaria/Dengue control misses.
-Next: reseed 159 symptoms in MVC; investigate holdout H07/H08 + AC19; Step 9 pytest.
+**Model v4 after gap-scan data fix (RF+RF).** The patient app now runs the guided assessment against that model.
+Next: Step 9 pytest; holdout H07/H08 and AC19.

@@ -1,67 +1,36 @@
-@model List<HealthTestRecommendation.Core.Entities.Symptom>
+@model StartAssessmentViewModel
+@using HealthTestRecommendation.Web.Services
 @{
-    ViewData["Title"] = "Assessment chat";
-    var firstName = ViewData["UserFirstName"] as string;
+    ViewData["Title"] = "Symptom assessment";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
 }
 
-<div class="ac-chat-wrap">
-    <div class="ac-chat-header">
-        <h1 class="ac-title">Symptom assessment</h1>
-        <p class="ac-sub">
-            @if (!string.IsNullOrEmpty(firstName))
-            {
-                <text>Hi @firstName &mdash; work through a short guided chat to record what you&rsquo;re experiencing.</text>
-            }
-            else
-            {
-                <text>Work through a short guided chat to record what you&rsquo;re experiencing.</text>
-            }
-        </p>
-    </div>
+<div class="ac-chat-wrap ac-chat-wrap--welcome">
+    <partial name="_WizardChrome" model="Model.Chrome" />
 
-    <div class="ac-chat-log" id="ac-assessment-log">
-        <div class="ac-msg ac-msg--bot">
+    <div class="ac-welcome">
+        <div class="ac-welcome-glow" aria-hidden="true"></div>
+        <div class="ac-msg ac-msg--bot ac-msg--in">
             <div class="ac-avatar" aria-hidden="true">PH</div>
             <div class="ac-bubble-wrap">
                 <div class="ac-meta">PredictHealth Assistant</div>
-                <div class="ac-bubble">
-                    @if (!string.IsNullOrEmpty(firstName))
-                    {
-                        <text>Hi @firstName &mdash; which symptoms apply to you right now? You can pick more than one, then tap Continue.</text>
-                    }
-                    else
-                    {
-                        <text>Hi &mdash; which symptoms apply to you right now? You can pick more than one, then tap Continue.</text>
-                    }
+                <div class="ac-bubble ac-bubble--hero">
+                    @AssessmentCopy.Welcome(Model.FirstName)
                 </div>
             </div>
         </div>
-    </div>
-
-    <div class="ac-composer ac-composer--symptoms">
-        <form asp-action="StartSession" method="post">
+        <p class="ac-welcome-sub">One question at a time. About two minutes. Guidance for tests — not a diagnosis.</p>
+        <form asp-action="Begin" method="post" class="ac-welcome-cta">
             @Html.AntiForgeryToken()
-            <div class="ac-chip-grid" role="group" aria-label="Symptoms">
-                @foreach (var s in Model)
-                {
-                    <label class="ac-chip">
-                        <input class="ac-chip-input" type="checkbox" name="symptomIds" value="@s.Id" id="sym_@s.Id" />
-                        <span class="ac-chip-label">@s.Name</span>
-                    </label>
-                }
-            </div>
-            <div class="ac-composer-actions">
-                <button type="submit" class="btn btn-primary ac-btn-send px-4">Continue</button>
-            </div>
+            @if (Model.SessionId.HasValue)
+            {
+                <input type="hidden" name="sessionId" value="@Model.SessionId" />
+            }
+            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 fw-semibold ac-pulse-cta">
+                Let’s check how I feel
+            </button>
         </form>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        document.getElementById('ac-assessment-log')?.lastElementChild?.scrollIntoView({ block: 'end' });
-    </script>
-}

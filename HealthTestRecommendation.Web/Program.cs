@@ -30,6 +30,11 @@ builder.Services.AddHttpClient<IRecommendationService, MlRecommendationService>(
     client.Timeout = TimeSpan.FromSeconds(mlTimeout);
 });
 
+builder.Services.AddSingleton(sp =>
+{
+    var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("AssessmentCatalog");
+    return AssessmentCatalog.Load(message => logger.LogWarning("{Message}", message));
+});
 builder.Services.AddScoped<SymptomSubmissionService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ActivityLogService>();
@@ -84,8 +89,15 @@ app.MapControllerRoute(
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var catalog = scope.ServiceProvider.GetRequiredService<AssessmentCatalog>();
+    app.Logger.LogInformation(
+        "Assessment catalog: {Symptoms} symptoms, {FollowUps} follow-ups, {Flags} red flags, {Skipped} CSV rows skipped.",
+        catalog.SymptomFeatures.Count,
+        catalog.FollowUps.Count,
+        catalog.RedFlags.Count,
+        catalog.SkippedRowCount);
     await DatabaseInitializer.InitializeAsync(db);
-    await DataSeeder.SeedAsync(db, scope.ServiceProvider);
+    await DataSeeder.SeedAsync(db, scope.ServiceProvider, catalog);
 }
 
 app.Run();

@@ -1,0 +1,21 @@
+@model AssessmentChromeModel
+<div class="ac-chat-toolbar">
+    @if (Model.ShowBack && Model.SessionId > 0)
+    {
+        <form asp-action="Back" method="post" class="m-0">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="sessionId" value="@Model.SessionId" />
+            <button type="submit" class="ac-link-back ac-back-btn">&larr; Back</button>
+        </form>
+    }
+    else
+    {
+        <span></span>
+    }
+    <div class="ac-toolbar-right">
+        <span class="ac-progress">Step @Model.StepNumber of @Model.TotalSteps</span>
+    </div>
+</div>
+<div class="ac-progress-track" role="progressbar" aria-valuenow="@Model.StepNumber" aria-valuemin="1" aria-valuemax="@Model.TotalSteps" aria-label="Assessment progress">
+    <div class="ac-progress-fill" style="width:@(Model.Percent)%"></div>
+</div>

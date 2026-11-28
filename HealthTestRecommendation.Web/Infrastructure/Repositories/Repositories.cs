@@ -53,6 +53,7 @@ public class UserSessionRepository : IUserSessionRepository
     public Task<UserSession?> GetByIdWithResponsesAndResultAsync(int id, CancellationToken ct = default) => _db.UserSessions
         .Include(s => s.User)
         .Include(s => s.UserResponses).ThenInclude(r => r.Question).ThenInclude(q => q.Symptom)
+        .Include(s => s.SessionSymptoms).ThenInclude(s => s.Symptom)
         .Include(s => s.SeverityResult)!.ThenInclude(sr => sr!.RecommendedTests).ThenInclude(rt => rt.MedicalTest)
         .FirstOrDefaultAsync(s => s.Id == id, ct);
     public Task<UserSession?> GetByIdAsync(int id, CancellationToken ct = default) => _db.UserSessions.FirstOrDefaultAsync(s => s.Id == id, ct);

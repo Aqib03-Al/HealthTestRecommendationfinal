@@ -311,3 +311,335 @@
 .ac-review-fields .form-control {
     border-radius: 10px;
 }
+
+.ac-back-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.ac-progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+
+.ac-progress-fill {
+    height: 100%;
+    background: var(--pp-primary);
+    transition: width 0.35s ease;
+}
+
+.ac-msg--in {
+    animation: ac-rise 0.38s ease both;
+}
+
+.ac-composer--rise {
+    animation: ac-rise 0.42s ease 0.08s both;
+}
+
+@keyframes ac-rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.ac-welcome {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem 0 2rem;
+}
+
+.ac-welcome-glow {
+    position: absolute;
+    inset: 10% 5% auto;
+    height: 180px;
+    background: radial-gradient(ellipse at center, rgba(30, 86, 196, 0.16), transparent 70%);
+    pointer-events: none;
+}
+
+.ac-bubble--hero {
+    font-size: 1.05rem;
+    line-height: 1.5;
+}
+
+.ac-welcome-sub {
+    margin: 0;
+    color: var(--pp-muted);
+    font-size: 0.9rem;
+    max-width: 28rem;
+}
+
+.ac-welcome-cta {
+    max-width: 28rem;
+}
+
+.ac-pulse-cta {
+    box-shadow: 0 8px 24px rgba(30, 86, 196, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ac-pulse-cta:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 28px rgba(30, 86, 196, 0.34);
+}
+
+.ac-quick-btn.is-pref {
+    border-color: var(--pp-primary);
+    background: var(--pp-primary-soft);
+    color: var(--pp-primary);
+}
+
+.ac-inline-form {
+    width: 100%;
+}
+
+.ac-pill-row {
+    padding-left: 3rem;
+    margin-top: -0.35rem;
+}
+
+.ac-body-panel {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 0.85rem;
+    margin-bottom: 0.85rem;
+    align-items: start;
+}
+
+.ac-body-map {
+    position: relative;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    border: 1px solid var(--pp-border);
+    border-radius: 18px;
+    padding: 0.5rem;
+    min-height: 280px;
+}
+
+.ac-body-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.ac-body-base {
+    fill: #cbd5e1;
+}
+
+.ac-body-hotspot {
+    position: absolute;
+    border: 0;
+    background: rgba(30, 86, 196, 0.12);
+    color: var(--pp-primary);
+    font-size: 0.62rem;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 0.2rem 0.45rem;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.ac-body-hotspot:hover,
+.ac-body-hotspot.is-on {
+    background: var(--pp-primary);
+    color: #fff;
+    transform: scale(1.05);
+}
+
+.ac-hot-head { top: 6%; left: 50%; transform: translateX(-50%); }
+.ac-hot-throat { top: 16%; left: 50%; transform: translateX(-50%); }
+.ac-hot-chest { top: 28%; left: 50%; transform: translateX(-50%); }
+.ac-hot-abdomen { top: 42%; left: 50%; transform: translateX(-50%); }
+.ac-hot-back { top: 34%; right: 2%; }
+.ac-hot-urinary { top: 58%; left: 50%; transform: translateX(-50%); }
+.ac-hot-skin { bottom: 18%; left: 4%; }
+.ac-hot-general { bottom: 6%; left: 50%; transform: translateX(-50%); }
+
+.ac-body-side {
+    min-width: 0;
+}
+
+.ac-region-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--pp-muted);
+    margin: 0 0 0.5rem;
+}
+
+.ac-region-chip.is-on,
+.ac-common-chip.is-on {
+    border-color: var(--pp-primary);
+    background: var(--pp-primary-soft);
+    color: var(--pp-primary);
+}
+
+.ac-chip-pop {
+    animation: ac-pop 0.28s ease both;
+}
+
+@keyframes ac-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 640px) {
+    .ac-body-panel {
+        grid-template-columns: 1fr;
+    }
+
+    .ac-body-map {
+        max-width: 220px;
+        margin: 0 auto;
+    }
+}
+
+.ac-suggest {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0.25rem;
+    border: 1px solid var(--pp-border);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--pp-shadow);
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.ac-suggest-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+    padding: 0.55rem 0.7rem;
+    font-weight: 600;
+}
+
+.ac-suggest-item:hover,
+.ac-suggest-item:focus {
+    background: var(--pp-primary-soft);
+    color: var(--pp-primary);
+}
+
+.ac-selected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: 999px;
+    background: var(--pp-primary-soft);
+    color: var(--pp-primary);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.ac-chip-remove {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 0 0.1rem;
+    cursor: pointer;
+}
+
+.ac-common-chip {
+    cursor: pointer;
+    border: 1px solid var(--pp-border);
+    background: #fff;
+    color: var(--pp-text);
+}
+
+.ac-common-chip.is-on {
+    border-color: var(--pp-primary);
+    background: var(--pp-primary-soft);
+    color: var(--pp-primary);
+}
+
+.ac-intensity {
+    background: #fff;
+    border: 1px solid var(--pp-border);
+    border-radius: 16px;
+    padding: 1rem;
+    text-align: center;
+}
+
+.ac-emoji {
+    font-size: 2.5rem;
+    line-height: 1.2;
+}
+
+.ac-intensity-value {
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+}
+
+.ac-intensity input[type="range"] {
+    width: 100%;
+}
+
+.ac-safety {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: 16px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+}
+
+.ac-safety-actions {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+}
+
+.ac-review-label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--pp-muted);
+    margin-right: 0.35rem;
+}
+
+.ac-follow-tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    background: #fff;
+    border-radius: 999px;
+    padding: 0.1rem 0.4rem;
+}
+
+@media (max-width: 640px) {
+    .ac-quick-replies {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .ac-composer-actions .btn,
+    .ac-quick-btn {
+        width: 100%;
+    }
+}

@@ -1,4 +1,4 @@
-Last updated: November 1, 2026
+Last updated: November 28, 2026
 
 ## Phase 1 — Model (current)
 - [x] Step 1–5: setup, clean, mapping, training data, train models
@@ -23,9 +23,9 @@ Last updated: November 1, 2026
 ## Phase 2 — .NET integration
 - [x] MlRecommendationService calling FastAPI (the only recommendation service)
 - [x] Seed existing symptom `MlFeatureName` values and upsert tests from `tests.csv`
-- [ ] Full **159**-symptom reseed from feature_list.json
-- [ ] Upsert **62** tests from tests.csv
-- [ ] Add age and gender on the symptom form for every patient (gender is required on Review only when the profile is empty)
+- [x] Full **159**-symptom reseed from feature_list.json (Nov 28, 2026). Unmapped rows deactivated, not deleted
+- [x] Upsert the **62** tests from tests.csv into `SeedData/ml_tests.csv` (16 names were missing, including Ultrasound KUB)
+- [x] Guided assessment: age and gender on the first screen, prefilled from the profile and editable
 
 ## Cleanup after the ML flow is verified
 - [x] Oct 24, 2026 — placeholder JSON engine, stub service, admin recommendation page, admin symptom editing, and the unused severity table are removed. Medical test names are read-only; only descriptions can be edited.
@@ -35,5 +35,11 @@ Last updated: November 1, 2026
 - Holdout H07/H08 (Malaria/Dengue control) and AC19 (H. pylori)
 - Gap-scan leftovers: Malaria top3 MISS; Hep A/C/E, TB, Peptic ulcer PARTIAL
 
+## Guided assessment ✅  (Nov 28, 2026)
+- [x] One question per screen: start, symptom search, follow-ups (max 8), days, intensity, frequency, red-flag notice, review
+- [x] Yes on a follow-up adds that ML feature; review and results mark follow-up symptoms
+- [x] Red flags are a notice only (RF1, RF7 checked). They do not change the prediction
+- [x] Severity advice on the results page
+
 ## Suggested next step
-**159-symptom + 62-test reseed** in the MVC app, then Step 9 pytest; optionally add more Malaria/Dengue sparse rows if holdout controls stay weak.
+Step 9 pytest; optionally add more Malaria/Dengue sparse rows if holdout controls stay weak.

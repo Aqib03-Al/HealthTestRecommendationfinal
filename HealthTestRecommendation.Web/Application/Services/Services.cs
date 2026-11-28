@@ -24,28 +24,51 @@ public class SymptomSubmissionService
     public async Task<RecommendationResultDto?> SubmitAndGetRecommendationsAsync(int sessionId, int? age, string? preExistingConditions, string? gender, CancellationToken ct = default)
     {
         var session = await _sessionRepository.GetByIdWithResponsesAndResultAsync(sessionId, ct);
-        if (session == null || session.UserResponses.Count == 0) return null;
+        var guided = session?.SessionSymptoms.Count > 0;
+        if (session == null || (!guided && session.UserResponses.Count == 0)) return null;
 
         var resolvedGender = string.IsNullOrWhiteSpace(session.User?.Gender) ? gender : session.User.Gender;
-        var request = new SymptomAnalysisRequestDto
-        {
-            SessionId = sessionId,
-            Symptoms = session.UserResponses
-                .Select(r => new SymptomInputDto
-                {
-                    Id = r.SymptomId,
-                    Name = r.Question.Symptom.Name,
-                    MlFeatureName = r.Question.Symptom.MlFeatureName
-                })
-                .DistinctBy(x => x.Id)
-                .ToList(),
-            DurationDays = ParseMaxInt(session, "Duration"),
-            Frequency = ParseHighestFrequency(session),
-            Intensity = ParseMaxInt(session, "Intensity"),
-            Age = age ?? session.User?.Age,
-            Gender = resolvedGender,
-            PreExistingConditions = (preExistingConditions ?? "").Split(',', ';').Select(x => x.Trim()).Where(x => x.Length > 0).ToList()
-        };
+        var request = guided
+            ? new SymptomAnalysisRequestDto
+            {
+                SessionId = sessionId,
+                Symptoms = session.SessionSymptoms
+                    .OrderBy(s => s.Source)
+                    .ThenBy(s => s.Id)
+                    .Select(s => new SymptomInputDto
+                    {
+                        Id = s.SymptomId,
+                        Name = s.Symptom.Name,
+                        MlFeatureName = s.Symptom.MlFeatureName
+                    })
+                    .DistinctBy(x => x.Id)
+                    .ToList(),
+                DurationDays = session.DurationDays,
+                Frequency = FrequencyWord(session.Frequency),
+                Intensity = session.Intensity,
+                Age = session.AssessmentAge ?? age ?? session.User?.Age,
+                Gender = string.IsNullOrWhiteSpace(session.AssessmentGender) ? resolvedGender : session.AssessmentGender,
+                PreExistingConditions = SplitList(session.Conditions)
+            }
+            : new SymptomAnalysisRequestDto
+            {
+                SessionId = sessionId,
+                Symptoms = session.UserResponses
+                    .Select(r => new SymptomInputDto
+                    {
+                        Id = r.SymptomId,
+                        Name = r.Question.Symptom.Name,
+                        MlFeatureName = r.Question.Symptom.MlFeatureName
+                    })
+                    .DistinctBy(x => x.Id)
+                    .ToList(),
+                DurationDays = ParseMaxInt(session, "Duration"),
+                Frequency = ParseHighestFrequency(session),
+                Intensity = ParseMaxInt(session, "Intensity"),
+                Age = age ?? session.User?.Age,
+                Gender = resolvedGender,
+                PreExistingConditions = SplitList(preExistingConditions)
+            };
 
         // Call the model first. A failure must leave the session open and unsaved.
         var result = await _recommendationService.GetRecommendationsAsync(request, ct);
@@ -90,6 +113,17 @@ public class SymptomSubmissionService
 
         return result;
     }
+
+    private static List<string> SplitList(string? value) =>
+        (value ?? "").Split(',', ';').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+
+    private static string? FrequencyWord(int? frequency) => frequency switch
+    {
+        0 => "Rarely",
+        1 => "Sometimes",
+        2 => "Often",
+        _ => null
+    };
 
     private static string? ToProfileGender(string gender)
     {

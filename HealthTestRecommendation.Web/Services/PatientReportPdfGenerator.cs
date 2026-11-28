@@ -13,14 +13,15 @@ public class PatientReportPdfGenerator
         var email = session.User?.Email ?? "";
         var submitted = session.SubmittedAt?.ToLocalTime() ?? session.StartedAt.ToLocalTime();
         var severity = session.SeverityResult?.SeverityLevel.ToString() ?? "—";
+        var guided = session.SessionSymptoms?.OrderBy(s => s.Source).ThenBy(s => s.Id).ToList()
+            ?? new List<SessionSymptom>();
         var responses = session.UserResponses
             .OrderBy(r => r.Question.Symptom.DisplayOrder)
             .ThenBy(r => r.Question.OrderIndex)
             .ToList();
-        var symptoms = responses
-            .Select(r => r.Question.Symptom.Name)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var symptoms = guided.Count > 0
+            ? guided.Select(s => s.Symptom.Name + (s.Source == SessionSymptomSource.FollowUp ? " (follow-up)" : "")).ToList()
+            : responses.Select(r => r.Question.Symptom.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var tests = session.SeverityResult?.RecommendedTests
             .OrderBy(t => t.MedicalTest.Name)
             .ToList() ?? new List<RecommendedTest>();
@@ -63,6 +64,8 @@ public class PatientReportPdfGenerator
                         info.Item().Text($"Session #{session.Id} · Generated {submitted:MMMM d, yyyy h:mm tt}").FontSize(10);
                         info.Item().PaddingTop(6).Text("Severity assessment").FontSize(9).FontColor(Colors.Grey.Darken1);
                         info.Item().Text(severity).SemiBold().FontSize(11);
+                        if (session.SeverityResult != null)
+                            info.Item().Text(SeverityAdvice.For(session.SeverityResult.SeverityLevel)).FontSize(10);
                     });
 
                     if (symptoms.Count > 0)
@@ -71,6 +74,26 @@ public class PatientReportPdfGenerator
                         column.Item().Text(string.Join(", ", symptoms)).FontSize(10);
                     }
 
+                    if (guided.Count > 0)
+                    {
+                        column.Item().Text("Reported symptoms").SemiBold().FontSize(12);
+                        foreach (var item in guided)
+                        {
+                            var line = item.Source == SessionSymptomSource.FollowUp
+                                ? $"{item.Symptom.Name} — follow-up: {item.Prompt}"
+                                : item.Symptom.Name;
+                            column.Item().Text(line).FontSize(10);
+                        }
+                    }
+
+                    if (guided.Count > 0)
+                    {
+                        column.Item().Text(
+                            $"Days {session.DurationDays?.ToString() ?? "—"}, intensity {session.Intensity?.ToString() ?? "—"}/10, frequency {AssessmentFlow.FrequencyLabel(session.Frequency)}")
+                            .FontSize(10);
+                    }
+                    if (responses.Count > 0)
+                    {
                     column.Item().Text("Your responses").SemiBold().FontSize(12);
                     column.Item().Table(table =>
                     {
@@ -102,6 +125,7 @@ public class PatientReportPdfGenerator
                                 .Text(r.Question.Symptom.Name).FontSize(9);
                         }
                     });
+                    }
 
                     column.Item().PaddingTop(4).Text("Recommended tests").SemiBold().FontSize(12);
                     if (tests.Count == 0)

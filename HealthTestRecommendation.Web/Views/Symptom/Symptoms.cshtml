@@ -1,0 +1,207 @@
+@model SymptomPickViewModel
+@using System.Text.Json
+@using HealthTestRecommendation.Web.Services
+@{
+    ViewData["Title"] = "Symptom assessment";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
+}
+
+<div class="ac-chat-wrap">
+    <partial name="_WizardChrome" model="Model.Chrome" />
+    <div class="ac-chat-log" id="ac-assessment-log">
+        <partial name="_ChatTranscript" model="Model.Transcript" />
+    </div>
+
+    <form asp-action="SaveSymptoms" method="post" id="symptom-form" class="ac-composer ac-composer--symptoms ac-composer--rise">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+        <div id="selected-inputs"></div>
+
+        <div class="ac-body-panel">
+            <div class="ac-body-map" role="group" aria-label="Body regions">
+                <svg viewBox="0 0 160 320" class="ac-body-svg" aria-hidden="true">
+                    <ellipse class="ac-body-base" cx="80" cy="28" rx="22" ry="26" />
+                    <rect class="ac-body-base" x="68" y="52" width="24" height="14" rx="6" />
+                    <path class="ac-body-base" d="M38 70 C38 70 52 66 80 66 C108 66 122 70 122 70 L128 150 C128 150 112 158 80 158 C48 158 32 150 32 150 Z" />
+                    <path class="ac-body-base" d="M48 156 L52 250 C52 262 60 268 70 268 L90 268 C100 268 108 262 108 250 L112 156 Z" />
+                    <path class="ac-body-base" d="M38 78 L18 150 C16 156 20 160 26 158 L44 120 Z" />
+                    <path class="ac-body-base" d="M122 78 L142 150 C144 156 140 160 134 158 L116 120 Z" />
+                </svg>
+                <button type="button" class="ac-body-hotspot ac-hot-head" data-region="head" aria-label="Head">Head</button>
+                <button type="button" class="ac-body-hotspot ac-hot-throat" data-region="throat" aria-label="Throat">Throat</button>
+                <button type="button" class="ac-body-hotspot ac-hot-chest" data-region="chest" aria-label="Chest">Chest</button>
+                <button type="button" class="ac-body-hotspot ac-hot-abdomen" data-region="abdomen" aria-label="Stomach">Stomach</button>
+                <button type="button" class="ac-body-hotspot ac-hot-back" data-region="back" aria-label="Back">Back</button>
+                <button type="button" class="ac-body-hotspot ac-hot-urinary" data-region="urinary" aria-label="Urinary">Urinary</button>
+                <button type="button" class="ac-body-hotspot ac-hot-skin" data-region="skin" aria-label="Skin">Skin</button>
+                <button type="button" class="ac-body-hotspot ac-hot-general" data-region="general" aria-label="Whole body">Whole body</button>
+            </div>
+            <div class="ac-body-side">
+                <p class="ac-region-label" id="region-label">Tap a body area, or search below</p>
+                <div id="region-chips" class="ac-chip-grid"></div>
+                <p class="small text-muted mb-2 mt-2">Common</p>
+                <div class="ac-chip-grid" id="common-chips">
+                    @foreach (var chip in Model.Common)
+                    {
+                        <button type="button" class="ac-chip-label ac-common-chip" data-id="@chip.Id" data-region="@chip.Region">@chip.Name</button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <label class="form-label" for="symptom-search">Search all symptoms</label>
+        <input id="symptom-search" class="form-control ac-text-input mb-2" type="search" placeholder="Type what you feel…" autocomplete="off" aria-autocomplete="list" aria-controls="symptom-suggest" />
+        <ul id="symptom-suggest" class="ac-suggest" role="listbox" hidden></ul>
+        <div id="selected-chips" class="ac-chip-grid" aria-live="polite"></div>
+        <div class="ac-composer-actions">
+            <button type="submit" class="btn btn-primary ac-btn-send px-4">Continue</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const options = @Html.Raw(JsonSerializer.Serialize(Model.Options));
+            const selected = new Set(@Html.Raw(JsonSerializer.Serialize(Model.SelectedIds)));
+            const regionNames = @Html.Raw(JsonSerializer.Serialize(AssessmentCatalog.BodyRegions.ToDictionary(r => r.Id, r => r.Label)));
+            const search = document.getElementById('symptom-search');
+            const suggest = document.getElementById('symptom-suggest');
+            const chips = document.getElementById('selected-chips');
+            const inputs = document.getElementById('selected-inputs');
+            const form = document.getElementById('symptom-form');
+            const regionChips = document.getElementById('region-chips');
+            const regionLabel = document.getElementById('region-label');
+            let activeRegion = null;
+
+            function render() {
+                chips.innerHTML = '';
+                inputs.innerHTML = '';
+                selected.forEach(function (id) {
+                    const item = options.find(function (option) { return option.Id === id; });
+                    if (!item) return;
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = 'symptomIds';
+                    hidden.value = String(id);
+                    inputs.appendChild(hidden);
+
+                    const chip = document.createElement('span');
+                    chip.className = 'ac-selected-chip ac-chip-pop';
+                    chip.textContent = item.Name + ' ';
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'ac-chip-remove';
+                    remove.setAttribute('aria-label', 'Remove ' + item.Name);
+                    remove.textContent = '×';
+                    remove.addEventListener('click', function () {
+                        selected.delete(id);
+                        render();
+                    });
+                    chip.appendChild(remove);
+                    chips.appendChild(chip);
+                });
+                document.querySelectorAll('.ac-common-chip, .ac-region-chip').forEach(function (button) {
+                    const id = Number(button.getAttribute('data-id'));
+                    button.classList.toggle('is-on', selected.has(id));
+                });
+            }
+
+            function paintRegion(region) {
+                activeRegion = region;
+                document.querySelectorAll('.ac-body-hotspot').forEach(function (btn) {
+                    btn.classList.toggle('is-on', btn.getAttribute('data-region') === region);
+                });
+                regionLabel.textContent = regionNames[region]
+                    ? (regionNames[region] + ' — pick what you’re noticing')
+                    : 'Tap a body area, or search below';
+                regionChips.innerHTML = '';
+                const matches = options.filter(function (option) {
+                    return option.Region === region;
+                }).slice(0, 12);
+                matches.forEach(function (option) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'ac-chip-label ac-region-chip' + (selected.has(option.Id) ? ' is-on' : '');
+                    button.setAttribute('data-id', String(option.Id));
+                    button.textContent = option.Name;
+                    button.addEventListener('click', function () {
+                        if (selected.has(option.Id)) selected.delete(option.Id);
+                        else selected.add(option.Id);
+                        render();
+                        paintRegion(region);
+                    });
+                    regionChips.appendChild(button);
+                });
+            }
+
+            function showMatches(text) {
+                const query = text.trim().toLowerCase();
+                suggest.innerHTML = '';
+                if (query.length === 0) {
+                    suggest.hidden = true;
+                    return;
+                }
+                const matches = options.filter(function (option) {
+                    return option.Name.toLowerCase().includes(query) && !selected.has(option.Id);
+                }).slice(0, 8);
+                if (matches.length === 0) {
+                    suggest.hidden = true;
+                    return;
+                }
+                matches.forEach(function (option) {
+                    const li = document.createElement('li');
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'ac-suggest-item';
+                    button.textContent = option.Name;
+                    button.addEventListener('click', function () {
+                        selected.add(option.Id);
+                        search.value = '';
+                        suggest.hidden = true;
+                        render();
+                    });
+                    li.appendChild(button);
+                    suggest.appendChild(li);
+                });
+                suggest.hidden = false;
+            }
+
+            search.addEventListener('input', function () { showMatches(search.value); });
+            search.addEventListener('keydown', function (event) {
+                if (event.key !== 'Enter') return;
+                const first = suggest.querySelector('button');
+                if (!first) return;
+                event.preventDefault();
+                first.click();
+            });
+            document.querySelectorAll('.ac-body-hotspot').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    paintRegion(button.getAttribute('data-region'));
+                });
+            });
+            document.querySelectorAll('.ac-common-chip').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    const id = Number(button.getAttribute('data-id'));
+                    if (selected.has(id)) selected.delete(id);
+                    else selected.add(id);
+                    render();
+                });
+            });
+            form.addEventListener('submit', function (event) {
+                if (selected.size === 0) {
+                    event.preventDefault();
+                    search.setCustomValidity('Pick at least one symptom.');
+                    search.reportValidity();
+                } else {
+                    search.setCustomValidity('');
+                }
+            });
+            var log = document.getElementById('ac-assessment-log');
+            if (log) log.scrollTop = log.scrollHeight;
+            render();
+        })();
+    </script>
+}

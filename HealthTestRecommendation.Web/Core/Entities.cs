@@ -3,6 +3,7 @@ namespace HealthTestRecommendation.Core.Entities;
 public enum UserRole { Patient = 0, Admin = 1, Doctor = 2 }
 public enum SeverityLevel { Mild = 0, Moderate = 1, Severe = 2 }
 public enum DoctorTestDecisionType { Confirmed = 0, Rejected = 1, Added = 2 }
+public enum SessionSymptomSource { Selected = 0, FollowUp = 1 }
 
 public class User
 {
@@ -61,9 +62,31 @@ public class UserSession
     public DateTime? SubmittedAt { get; set; }
     public bool IsSubmitted { get; set; }
     public string? SelectedSymptomIds { get; set; }
+    public int? AssessmentAge { get; set; }
+    public string? AssessmentGender { get; set; }
+    public int? DurationDays { get; set; }
+    public int? Intensity { get; set; }
+    public int? Frequency { get; set; }
+    public string? Conditions { get; set; }
+    public string? WizardStep { get; set; }
+    public int FollowUpIndex { get; set; }
+    public string? FollowUpQueueJson { get; set; }
+    public bool RedFlagAcknowledged { get; set; }
     public User User { get; set; } = null!;
     public ICollection<UserResponse> UserResponses { get; set; } = new List<UserResponse>();
+    public ICollection<SessionSymptom> SessionSymptoms { get; set; } = new List<SessionSymptom>();
     public SeverityResult? SeverityResult { get; set; }
+}
+
+public class SessionSymptom
+{
+    public int Id { get; set; }
+    public int SessionId { get; set; }
+    public int SymptomId { get; set; }
+    public SessionSymptomSource Source { get; set; }
+    public string? Prompt { get; set; }
+    public UserSession Session { get; set; } = null!;
+    public Symptom Symptom { get; set; } = null!;
 }
 
 public class UserResponse

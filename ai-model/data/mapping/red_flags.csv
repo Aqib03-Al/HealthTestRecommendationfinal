@@ -1,0 +1,10 @@
+id,all_of,message_en,message_roman_urdu
+RF1,chest_pain;breathlessness,Chest pain with shortness of breath can be a heart emergency. Please go to the nearest hospital or call Rescue 1122 now.,Seene ka dard aur saans phoolna dil ki emergency ho sakti hai. Foran qareebi hospital jayein ya Rescue 1122 call karein.
+RF2,chest_pain;sweating,Chest pain with heavy sweating can be a heart emergency. Please go to the nearest hospital or call Rescue 1122 now.,Seene ka dard aur bohat paseena dil ki emergency ho sakti hai. Foran hospital jayein ya Rescue 1122 call karein.
+RF3,weakness_of_one_body_side,Sudden weakness on one side of the body can be a stroke. Please go to the nearest hospital or call Rescue 1122 now.,Jism ke ek taraf achanak kamzori stroke ho sakti hai. Foran hospital jayein ya Rescue 1122 call karein.
+RF4,face_drooping,Face drooping can be a stroke. Please go to the nearest hospital or call Rescue 1122 now.,Chehra ek taraf latakna stroke ho sakta hai. Foran hospital jayein ya Rescue 1122 call karein.
+RF5,slurred_speech,Sudden slurred speech can be a stroke. Please go to the nearest hospital or call Rescue 1122 now.,Achanak zabaan ladkharana stroke ho sakta hai. Foran hospital jayein ya Rescue 1122 call karein.
+RF6,stiff_neck;high_fever,High fever with a stiff neck can be meningitis. Please seek emergency care now.,Tez bukhar aur akdi hui gardan meningitis ho sakti hai. Foran emergency jayein.
+RF7,bleeding_gums;high_fever,Fever with bleeding can be severe dengue. Please see a doctor today.,Bukhar ke saath khoon aana khatarnak dengue ho sakta hai. Aaj hi doctor ko dikhayein.
+RF8,blood_in_sputum,Coughing up blood needs urgent medical attention. Please see a doctor today.,Khansi mein khoon aana fori tawajjo maangta hai. Aaj hi doctor ko dikhayein.
+RF9,altered_sensorium,Confusion or altered consciousness is an emergency. Please go to the nearest hospital now.,Hosh mein farq ya confusion emergency hai. Foran hospital jayein.

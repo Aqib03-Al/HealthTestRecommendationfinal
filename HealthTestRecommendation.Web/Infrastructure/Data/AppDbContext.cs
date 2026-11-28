@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<MedicalTest> MedicalTests => Set<MedicalTest>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<UserResponse> UserResponses => Set<UserResponse>();
+    public DbSet<SessionSymptom> SessionSymptoms => Set<SessionSymptom>();
     public DbSet<SeverityResult> SeverityResults => Set<SeverityResult>();
     public DbSet<RecommendedTest> RecommendedTests => Set<RecommendedTest>();
     public DbSet<AdminLog> AdminLogs => Set<AdminLog>();
@@ -52,6 +53,17 @@ public class AppDbContext : DbContext
         b.Entity<UserSession>(e =>
         {
             e.Property(x => x.SelectedSymptomIds).HasMaxLength(200);
+            e.Property(x => x.AssessmentGender).HasMaxLength(20);
+            e.Property(x => x.Conditions).HasMaxLength(200);
+            e.Property(x => x.WizardStep).HasMaxLength(40);
+            e.Property(x => x.FollowUpQueueJson).HasColumnType("nvarchar(max)");
+        });
+        b.Entity<SessionSymptom>(e =>
+        {
+            e.Property(x => x.Prompt).HasMaxLength(500);
+            e.HasOne(x => x.Session).WithMany(s => s.SessionSymptoms).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Symptom).WithMany().HasForeignKey(x => x.SymptomId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.SessionId);
         });
         b.Entity<UserResponse>(e =>
         {

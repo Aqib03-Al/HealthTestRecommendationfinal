@@ -45,3 +45,19 @@ Skin Scraping KOH,Detects fungal infection from a skin sample
 Pus Culture,Identifies bacteria in a skin wound or pus
 Venous Doppler Ultrasound,Checks blood flow in leg veins
 Skin Examination (Dermatologist),Clinical skin check by a dermatologist (no lab test needed)
+Stool Culture,Identifies bacteria causing diarrhea or dysentery
+Throat Swab Culture,Detects bacterial throat infection (strep)
+Ear Swab Culture,Identifies bacteria in ear discharge
+Eye Swab Culture,Identifies bacteria in eye discharge
+Nasal Swab PCR,Detects whooping cough (pertussis) bacteria
+Chikungunya IgM,Detects recent chikungunya infection
+Measles IgM,Detects recent measles infection
+Mumps IgM,Detects recent mumps infection
+Serum Amylase,Checks salivary gland and pancreas inflammation
+Skin Slit Smear,Detects leishmania parasite in a skin sore
+CSF Analysis,Spinal fluid test for meningitis (done in hospital)
+Serum Ferritin,Measures iron stores in the body
+Iron Profile,Measures iron levels and iron-binding capacity
+Vitamin D (25-OH),Measures vitamin D level
+Serum Calcium,Measures calcium level in blood
+Ultrasound KUB,Ultrasound of kidneys ureters and bladder for stones

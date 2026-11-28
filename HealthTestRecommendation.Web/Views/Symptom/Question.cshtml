@@ -1,0 +1,113 @@
+@model QuestionStepViewModel
+@using HealthTestRecommendation.Web.Services
+@{
+    ViewData["Title"] = "Symptom assessment";
+    var emoji = AssessmentFlow.IntensityEmoji(Model.Intensity);
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
+}
+
+<div class="ac-chat-wrap">
+    <partial name="_WizardChrome" model="Model.Chrome" />
+    <div class="ac-chat-log" id="ac-assessment-log">
+        @if (Model.Transcript.Count > 0)
+        {
+            <partial name="_ChatTranscript" model="Model.Transcript" />
+        }
+        else
+        {
+            <div class="ac-msg ac-msg--bot ac-msg--in">
+                <div class="ac-avatar" aria-hidden="true">PH</div>
+                <div class="ac-bubble-wrap">
+                    <div class="ac-meta">PredictHealth Assistant</div>
+                    <div class="ac-bubble">@Model.Prompt</div>
+                </div>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Pill))
+        {
+            <div class="ac-pill-row"><span class="ac-symptom-pill">@Model.Pill</span></div>
+        }
+    </div>
+
+    <div class="ac-composer ac-composer--rise">
+        @if (Model.Kind == "FollowUp")
+        {
+            <form asp-action="AnswerFollowUp" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+                <input type="hidden" name="index" value="@Model.FollowUpIndex" />
+                <div class="ac-quick-replies" role="group" aria-label="Answer">
+                    <button type="submit" name="value" value="Yes" class="btn ac-quick-btn">Yes</button>
+                    <button type="submit" name="value" value="No" class="btn ac-quick-btn">No</button>
+                    <button type="submit" name="value" value="Not sure" class="btn ac-quick-btn">Not sure</button>
+                </div>
+            </form>
+        }
+        else if (Model.Kind == "Days")
+        {
+            <form asp-action="SaveDays" method="post" class="ac-inline-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+                <label class="visually-hidden" for="days-input">Days</label>
+                <div class="ac-input-row">
+                    <input class="form-control ac-text-input flex-grow-1" id="days-input" name="days" type="number" min="0" max="365" required inputmode="numeric" value="@Model.Days" placeholder="Number of days" />
+                    <button type="submit" class="btn btn-primary ac-btn-send">Next</button>
+                </div>
+            </form>
+        }
+        else if (Model.Kind == "Intensity")
+        {
+            <form asp-action="SaveIntensity" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+                <div class="ac-intensity">
+                    <div id="intensity-emoji" class="ac-emoji" aria-hidden="true">@emoji</div>
+                    <div id="intensity-value" class="ac-intensity-value">@Model.Intensity / 10</div>
+                    <input id="intensity-range" name="intensity" type="range" min="1" max="10" step="1" value="@Model.Intensity" aria-label="Intensity from 1 to 10" />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-3 mt-3">Continue</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="SaveFrequency" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
+                <div class="ac-quick-replies" role="group" aria-label="Frequency">
+                    <button type="submit" name="value" value="Rarely" class="btn ac-quick-btn">Rarely</button>
+                    <button type="submit" name="value" value="Sometimes" class="btn ac-quick-btn">Sometimes</button>
+                    <button type="submit" name="value" value="Often" class="btn ac-quick-btn">Often</button>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var log = document.getElementById('ac-assessment-log');
+            if (log) log.scrollTop = log.scrollHeight;
+            var range = document.getElementById('intensity-range');
+            if (!range) return;
+            var emoji = document.getElementById('intensity-emoji');
+            var label = document.getElementById('intensity-value');
+            function face(value) {
+                if (value <= 2) return '🙂';
+                if (value <= 4) return '😐';
+                if (value <= 6) return '😟';
+                if (value <= 8) return '😣';
+                return '😫';
+            }
+            function paint() {
+                var value = Number(range.value);
+                emoji.textContent = face(value);
+                label.textContent = value + ' / 10';
+            }
+            range.addEventListener('input', paint);
+            paint();
+        })();
+    </script>
+}

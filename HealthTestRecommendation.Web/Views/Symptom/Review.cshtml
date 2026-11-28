@@ -1,114 +1,63 @@
-@model ReviewViewModel
+@model ReviewAssessmentViewModel
+@using HealthTestRecommendation.Web.Services
 @{
     ViewData["Title"] = "Review assessment";
-    var firstName = ViewData["UserFirstName"] as string;
-    var userLabel = string.IsNullOrEmpty(firstName) ? "You" : firstName;
-    var ordered = Model.Responses
-        .OrderBy(r => r.Question.Symptom.DisplayOrder)
-        .ThenBy(r => r.Question.OrderIndex)
-        .ToList();
+    var emoji = Model.Intensity.HasValue ? AssessmentFlow.IntensityEmoji(Model.Intensity.Value) : "";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
 }
 
 <div class="ac-chat-wrap">
-    <div class="ac-chat-toolbar">
-        <a asp-controller="Symptom" asp-action="FollowUp" asp-route-sessionId="@Model.SessionId" class="ac-link-back">&larr; Edit follow-up answers</a>
-        @if (!string.IsNullOrEmpty(firstName))
-        {
-            <span class="ac-user-greet" title="Signed in">@firstName</span>
-        }
-    </div>
-
-    <div class="ac-chat-header">
-        <h1 class="ac-title">Review &amp; submit</h1>
-        <p class="ac-sub">
-            @if (!string.IsNullOrEmpty(firstName))
-            {
-                <text>@firstName, confirm your answers and add a few details so we can tailor recommendations.</text>
-            }
-            else
-            {
-                <text>Confirm your answers and add a few details so we can tailor recommendations.</text>
-            }
-        </p>
-    </div>
-
-    <div class="ac-chat-log" id="ac-assessment-log">
+    <partial name="_WizardChrome" model="Model.Chrome" />
+    <div class="ac-chat-log">
         <div class="ac-msg ac-msg--bot">
             <div class="ac-avatar" aria-hidden="true">PH</div>
             <div class="ac-bubble-wrap">
                 <div class="ac-meta">PredictHealth Assistant</div>
-                <div class="ac-bubble">
-                    @if (!string.IsNullOrEmpty(firstName))
-                    {
-                        <text>Here&rsquo;s everything we captured, @firstName. If something looks off, go back and adjust.</text>
-                    }
-                    else
-                    {
-                        <text>Here&rsquo;s everything we captured. If something looks off, go back and adjust.</text>
-                    }
-                </div>
+                <div class="ac-bubble">@AssessmentCopy.ReviewLead</div>
             </div>
         </div>
-
-        @foreach (var r in ordered)
-        {
-            <div class="ac-msg ac-msg--bot">
-                <div class="ac-avatar" aria-hidden="true">PH</div>
-                <div class="ac-bubble-wrap">
-                    <div class="ac-meta">Question</div>
-                    <div class="ac-bubble">
-                        @r.Question.QuestionText
-                        <div><span class="ac-symptom-pill">@r.Question.Symptom.Name</span></div>
-                    </div>
-                </div>
-            </div>
-            <div class="ac-msg ac-msg--user">
-                <div class="ac-bubble-wrap">
-                    <div class="ac-meta">@userLabel</div>
-                    <div class="ac-bubble">@r.Value</div>
-                </div>
-            </div>
-        }
     </div>
 
-    <div class="ac-review-card ac-review-fields">
-        <h2>Profile details</h2>
-        <form asp-action="Submit" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="sessionId" value="@Model.SessionId" />
-            <div class="mb-3">
-                <label class="form-label" for="age-input">Age</label>
-                <input class="form-control" id="age-input" name="age" value="@Model.Age" type="number" min="1" max="120" required />
+    <div class="ac-review-card">
+        <h2>Your assessment</h2>
+        <div class="mb-3">
+            <div class="ac-review-label">Symptoms</div>
+            <div class="ac-chip-grid">
+                @foreach (var symptom in Model.Symptoms)
+                {
+                    <span class="ac-selected-chip">
+                        @symptom.Name
+                        @if (symptom.FromFollowUp)
+                        {
+                            <span class="ac-follow-tag">Follow-up</span>
+                        }
+                    </span>
+                }
             </div>
-            @if (string.IsNullOrWhiteSpace(Model.Gender))
+            @foreach (var symptom in Model.Symptoms.Where(s => s.FromFollowUp && !string.IsNullOrWhiteSpace(s.Prompt)))
             {
-                <div class="mb-3">
-                    <label class="form-label" for="gender-input">Gender</label>
-                    <select class="form-select" id="gender-input" name="gender" required>
-                        <option value="">Select</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                    </select>
-                </div>
+                <p class="small text-muted mb-1">@symptom.Name — added after “@symptom.Prompt”</p>
             }
-            else
-            {
-                <p class="small text-muted mb-3">Gender on file: <strong>@Model.Gender</strong></p>
-            }
-            <div class="mb-3">
-                <label class="form-label" for="conditions-input">Pre-existing conditions</label>
-                <input class="form-control" id="conditions-input" name="preExistingConditions" value="@Model.PreExistingConditions" placeholder="Optional — e.g. diabetes, hypertension" />
-            </div>
-            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 fw-semibold">Get recommendations</button>
-        </form>
+        </div>
+        <p class="mb-1"><span class="ac-review-label">Age</span> @Model.Age</p>
+        <p class="mb-1"><span class="ac-review-label">Gender</span> @Model.Gender</p>
+        <p class="mb-1"><span class="ac-review-label">Days</span> @Model.Days</p>
+        <p class="mb-1"><span class="ac-review-label">Intensity</span> @emoji @Model.Intensity / 10</p>
+        <p class="mb-1"><span class="ac-review-label">Frequency</span> @Model.Frequency</p>
+        <p class="mb-0"><span class="ac-review-label">Conditions</span> @Model.ConditionsLabel</p>
+        <div class="d-grid gap-2 mt-3">
+            <form asp-action="Edit" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.SessionId" />
+                <button type="submit" class="btn btn-outline-primary w-100 rounded-3">Edit</button>
+            </form>
+            <form asp-action="Submit" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.SessionId" />
+                <button type="submit" class="btn btn-primary w-100 rounded-3">Submit</button>
+            </form>
+        </div>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        document.getElementById('ac-assessment-log')?.lastElementChild?.scrollIntoView({ block: 'end' });
-    </script>
-}

@@ -76,32 +76,3 @@ namespace HealthTestRecommendation.Web.Models.Account
         public string? CurrentImageUrl { get; set; }
     }
 }
-
-namespace HealthTestRecommendation.Web.Models.Symptom
-{
-    public class ChatLineVm
-    {
-        public bool IsAssistant { get; set; }
-        public string Body { get; set; } = string.Empty;
-    }
-
-    public class FollowUpViewModel
-    {
-        public int SessionId { get; set; }
-        public Question CurrentQuestion { get; set; } = null!;
-        public string CurrentSymptomName { get; set; } = string.Empty;
-        public List<ChatLineVm> Transcript { get; set; } = new();
-        public int StepNumber { get; set; }
-        public int TotalSteps { get; set; }
-        public List<string>? ChoiceOptions { get; set; }
-    }
-
-    public class ReviewViewModel
-    {
-        public int SessionId { get; set; }
-        public List<UserResponse> Responses { get; set; } = new();
-        public int? Age { get; set; }
-        public string? Gender { get; set; }
-        public string? PreExistingConditions { get; set; }
-    }
-}
