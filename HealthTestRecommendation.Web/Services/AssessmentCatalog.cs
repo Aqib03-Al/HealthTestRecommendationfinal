@@ -9,6 +9,8 @@ public sealed class FollowUpQuestion
     public string QuestionRomanUrdu { get; init; } = "";
     public string AddsFeature { get; init; } = "";
     public int Order { get; init; }
+    /// <summary>Any, Male, or Female — question is shown when Any or matches patient gender.</summary>
+    public string Gender { get; init; } = "Any";
 }
 
 public sealed class RedFlagRule
@@ -119,6 +121,7 @@ public sealed class AssessmentCatalog
 
         var followUps = new List<FollowUpQuestion>();
         var skippedFollow = 0;
+        var seenPairs = new HashSet<string>(StringComparer.Ordinal);
         var line = 1;
         foreach (var row in followUpRows)
         {
@@ -132,6 +135,16 @@ public sealed class AssessmentCatalog
 
             var trigger = row[0].Trim();
             var adds = row[3].Trim();
+            var gender = row.Length >= 6 && !string.IsNullOrWhiteSpace(row[5])
+                ? NormalizeQuestionGender(row[5].Trim())
+                : "Any";
+            if (gender == null)
+            {
+                skippedFollow++;
+                log?.Invoke($"Skipping follow-up CSV row {line}: invalid gender '{row[5].Trim()}'.");
+                continue;
+            }
+
             var invalid = new List<string>();
             if (!symptoms.Contains(trigger)) invalid.Add(trigger);
             if (!symptoms.Contains(adds)) invalid.Add(adds);
@@ -142,13 +155,22 @@ public sealed class AssessmentCatalog
                 continue;
             }
 
+            var pairKey = trigger + "\0" + adds;
+            if (!seenPairs.Add(pairKey))
+            {
+                skippedFollow++;
+                log?.Invoke($"Skipping follow-up CSV row {line}: duplicate (trigger, feature) ({trigger}, {adds}).");
+                continue;
+            }
+
             followUps.Add(new FollowUpQuestion
             {
                 Trigger = trigger,
                 QuestionEn = row[1].Trim(),
                 QuestionRomanUrdu = row[2].Trim(),
                 AddsFeature = adds,
-                Order = int.TryParse(row[4].Trim(), out var order) ? order : 0
+                Order = int.TryParse(row[4].Trim(), out var order) ? order : 0,
+                Gender = gender
             });
         }
 
@@ -193,17 +215,20 @@ public sealed class AssessmentCatalog
 
     /// <summary>
     /// Questions for the selected triggers, in selection order then CSV order.
-    /// Skips a question whose feature is already selected. Stops at 8.
+    /// Skips a question whose feature is already selected or whose gender does not match.
+    /// Stops at 8.
     /// </summary>
-    public IReadOnlyList<FollowUpQuestion> BuildQueue(IReadOnlyList<string> selectedFeatures)
+    public IReadOnlyList<FollowUpQuestion> BuildQueue(IReadOnlyList<string> selectedFeatures, string? patientGender = null)
     {
         var present = new HashSet<string>(selectedFeatures, StringComparer.Ordinal);
+        var gender = NormalizePatientGender(patientGender);
         var queue = new List<FollowUpQuestion>();
         foreach (var trigger in selectedFeatures)
         {
             if (!_byTrigger.TryGetValue(trigger, out var questions)) continue;
             foreach (var question in questions)
             {
+                if (!MatchesGender(question.Gender, gender)) continue;
                 if (present.Contains(question.AddsFeature)) continue;
                 queue.Add(question);
                 if (queue.Count == MaxFollowUps) return queue;
@@ -211,6 +236,33 @@ public sealed class AssessmentCatalog
         }
 
         return queue;
+    }
+
+    public static string? NormalizeQuestionGender(string value)
+    {
+        if (value.Equals("Any", StringComparison.OrdinalIgnoreCase)) return "Any";
+        if (value.Equals("Male", StringComparison.OrdinalIgnoreCase)) return "Male";
+        if (value.Equals("Female", StringComparison.OrdinalIgnoreCase)) return "Female";
+        return null;
+    }
+
+    public static string? NormalizePatientGender(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (value.Equals("Male", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("M", StringComparison.OrdinalIgnoreCase))
+            return "Male";
+        if (value.Equals("Female", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("F", StringComparison.OrdinalIgnoreCase))
+            return "Female";
+        return null;
+    }
+
+    public static bool MatchesGender(string questionGender, string? patientGender)
+    {
+        if (questionGender.Equals("Any", StringComparison.OrdinalIgnoreCase)) return true;
+        if (patientGender == null) return true;
+        return questionGender.Equals(patientGender, StringComparison.OrdinalIgnoreCase);
     }
 
     public IReadOnlyList<RedFlagRule> Match(IEnumerable<string> features)

@@ -1,88 +1,150 @@
-trigger_symptom,question_en,question_roman_urdu,adds_feature_if_yes,order
-high_fever,Do you also have chills or shivering?,Kya kapkapi bhi hoti hai?,chills,1
-high_fever,Do you sweat a lot when the fever goes down?,Kya bukhar utarte waqt bohat paseena aata hai?,sweating,2
-high_fever,Do you have pain behind the eyes?,Kya aankhon ke peeche dard hai?,pain_behind_the_eyes,3
-high_fever,Have you noticed bleeding gums or red spots on the skin?,Kya masoorhon se khoon ya jild pe laal nishan hain?,bleeding_gums,4
-high_fever,Do you have stomach pain with the fever?,Kya bukhar ke saath pet mein dard hai?,abdominal_pain,5
-high_fever,Do you have a stiff neck?,Kya gardan akad gayi hai?,stiff_neck,6
-mild_fever,Do you have a runny nose or sneezing?,Kya naak beh rahi hai ya cheenkein aa rahi hain?,runny_nose,1
-mild_fever,Do you have a sore throat?,Kya gala kharab hai?,throat_irritation,2
-mild_fever,Do you have body or muscle pain?,Kya jism ya pathon mein dard hai?,muscle_pain,3
-cough,Do you cough up phlegm (mucus)?,Kya khansi mein balgham aata hai?,phlegm,1
-cough,Have you seen blood in your sputum?,Kya balgham mein khoon aata hai?,blood_in_sputum,2
-cough,Do you sweat at night?,Kya raat ko paseena aata hai?,night_sweats,3
-cough,Have you lost weight without trying?,Kya baghair koshish ke wazan kam hua hai?,weight_loss,4
-cough,Do you hear a whistling sound (wheezing) when breathing?,Kya saans lete waqt seeti ki awaaz aati hai?,wheezing,5
-cough,Do you feel short of breath?,Kya saans phoolti hai?,breathlessness,6
-headache,Do you feel weakness on one side of the body?,Kya jism ke ek taraf kamzori hai?,weakness_of_one_body_side,1
-headache,Is your speech slurred?,Kya bolne mein zabaan ladkharati hai?,slurred_speech,2
-headache,Does bright light bother your eyes?,Kya tez roshni se takleef hoti hai?,sensitivity_to_light,3
-headache,Do you feel dizzy?,Kya chakkar aate hain?,dizziness,4
-headache,Do you see blurred or distorted vision?,Kya nazar dhundli ya tedhi lagti hai?,blurred_and_distorted_vision,5
-stomach_pain,Do you feel burning or acidity in the stomach or chest?,Kya pet ya seene mein jalan / acidity hoti hai?,acidity,1
-stomach_pain,Do you feel bloated or full after small meals (indigestion)?,Kya khana hazam nahi hota / pet bhara bhara lagta hai?,indigestion,2
-stomach_pain,Have you vomited?,Kya ulti hui hai?,vomiting,3
-stomach_pain,Have you seen blood in your stool?,Kya pakhane mein khoon aata hai?,bloody_stool,4
-abdominal_pain,Do you have loose motions (diarrhoea)?,Kya dast lag rahe hain?,diarrhoea,1
-abdominal_pain,Do you have constipation?,Kya qabz hai?,constipation,2
-abdominal_pain,Do you feel nausea?,Kya matli (ji kharab) hota hai?,nausea,3
-abdominal_pain,Are your eyes or skin yellow?,Kya aankhein ya jild peeli hain?,yellowing_of_eyes,4
-diarrhoea,Is there blood in the stool?,Kya pakhane mein khoon hai?,bloody_stool,1
-diarrhoea,Have you vomited?,Kya ulti hui hai?,vomiting,2
-diarrhoea,Do you feel very thirsty or have a dry mouth (dehydration)?,Kya bohat pyaas lagti hai ya munh sookh raha hai?,dehydration,3
-diarrhoea,Do you have stomach cramps?,Kya pet mein marod uthte hain?,cramps,4
-vomiting,Do you have loose motions?,Kya dast bhi lag rahe hain?,diarrhoea,1
-vomiting,Do you have a headache?,Kya sar mein dard hai?,headache,2
-vomiting,Do you feel very weak or dehydrated?,Kya bohat kamzori ya pani ki kami mehsoos hoti hai?,dehydration,3
-burning_micturition,Do you need to urinate very often?,Kya baar baar peshab aata hai?,polyuria,1
-burning_micturition,Have you seen blood in the urine?,Kya peshab mein khoon aata hai?,blood_in_urine,2
-burning_micturition,Do you have pain in the side of your back (kidney area)?,Kya kamar ke side (gurde ki jagah) dard hai?,flank_pain,3
-burning_micturition,Does the urine smell bad?,Kya peshab se badboo aati hai?,foul_smell_of_urine,4
-burning_micturition,Do you have a high fever?,Kya tez bukhar hai?,high_fever,5
-flank_pain,Does the pain spread to the groin?,Kya dard naaf ke neeche / ran tak jata hai?,pain_radiating_to_groin,1
-flank_pain,Have you seen blood in the urine?,Kya peshab mein khoon aata hai?,blood_in_urine,2
-flank_pain,Do you feel burning while urinating?,Kya peshab mein jalan hoti hai?,burning_micturition,3
-flank_pain,Do you have fever with chills?,Kya kapkapi ke saath bukhar hai?,chills,4
-chest_pain,Do you feel short of breath?,Kya saans phoolti hai?,breathlessness,1
-chest_pain,Are you sweating a lot?,Kya bohat paseena aa raha hai?,sweating,2
-chest_pain,Do you feel your heart beating fast?,Kya dil tez dhadakta hai?,fast_heart_rate,3
-chest_pain,Do you feel burning in the chest after meals?,Kya khane ke baad seene mein jalan hoti hai?,acidity,4
-fatigue,Is your skin or are your lips pale?,Kya jild ya hont peele / zard lagte hain?,pale_skin,1
-fatigue,Do you feel very thirsty and urinate often?,Kya bohat pyaas lagti hai aur baar baar peshab aata hai?,excessive_thirst,2
-fatigue,Do you feel dizzy?,Kya chakkar aate hain?,dizziness,3
-fatigue,Do you have bone or muscle pain?,Kya haddiyon ya pathon mein dard hai?,bone_pain,4
-fatigue,Are your eyes or skin yellow?,Kya aankhein ya jild peeli hain?,yellowing_of_eyes,5
-breathlessness,Do you hear wheezing when breathing?,Kya saans mein seeti ki awaaz aati hai?,wheezing,1
-breathlessness,Do you have a cough?,Kya khansi hai?,cough,2
-breathlessness,Do you have chest pain?,Kya seene mein dard hai?,chest_pain,3
-breathlessness,Is your skin pale?,Kya jild zard hai?,pale_skin,4
-yellowing_of_eyes,Is your urine dark?,Kya peshab ka rang gehra hai?,dark_urine,1
-yellowing_of_eyes,Do you feel nausea or loss of appetite?,Kya matli ya bhook kam lagti hai?,loss_of_appetite,2
-yellowing_of_eyes,Do you have itching on the body?,Kya jism pe kharish hai?,itching,3
-yellowing_of_eyes,Do you have fever?,Kya bukhar hai?,mild_fever,4
-itching,Is the itching worse at night?,Kya raat ko kharish zyada hoti hai?,itching_worse_at_night,1
-itching,Is there a rash between the fingers?,Kya ungliyon ke beech daane hain?,rash_between_fingers,2
-itching,Is there a red skin rash?,Kya jild pe laal daane / rash hai?,skin_rash,3
-itching,Is the skin peeling or scaly?,Kya jild utar rahi hai ya khushk chhilke hain?,skin_peeling,4
-skin_rash,Do you have a high fever?,Kya tez bukhar hai?,high_fever,1
-skin_rash,Does the rash itch?,Kya rash mein kharish hai?,itching,2
-skin_rash,Are there fluid-filled blisters?,Kya paani wale chhale hain?,blister,3
-skin_rash,Do you have joint pain?,Kya jodon mein dard hai?,joint_pain,4
-throat_irritation,Is it painful to swallow?,Kya nigalne mein dard hota hai?,painful_swallowing,1
-throat_irritation,Do you have a high fever?,Kya tez bukhar hai?,high_fever,2
-throat_irritation,Are your tonsils swollen?,Kya gale ke ghadood (tonsils) soojhe hue hain?,swollen_tonsils,3
-throat_irritation,Do you have a runny nose or sneezing?,Kya naak beh rahi hai ya cheenkein aati hain?,runny_nose,4
-joint_pain,Are the joints swollen?,Kya jod soojhe hue hain?,swelling_joints,1
-joint_pain,Is it mainly knee pain?,Kya zyada tar ghutne mein dard hai?,knee_pain,2
-joint_pain,Are the joints stiff in the morning?,Kya subah jod akde hote hain?,movement_stiffness,3
-joint_pain,Do you have a high fever?,Kya tez bukhar hai?,high_fever,4
-back_pain,Do you have pain in the side of your back (kidney area)?,Kya kamar ke side (gurde ki jagah) dard hai?,flank_pain,1
-back_pain,Do you have neck pain?,Kya gardan mein dard hai?,neck_pain,2
-back_pain,Do you have bone pain or muscle weakness?,Kya haddiyon mein dard ya pathon mein kamzori hai?,bone_pain,3
-dizziness,Is your skin pale?,Kya jild zard hai?,pale_skin,1
-dizziness,Do you have a headache?,Kya sar dard hai?,headache,2
-dizziness,Do you feel the room spinning?,Kya kamra ghoomta hua lagta hai?,spinning_movements,3
-dizziness,Do you lose balance while walking?,Kya chalte waqt tawazun bigadta hai?,loss_of_balance,4
-ear_pain,Is there discharge from the ear?,Kya kaan se paani / peep nikalti hai?,ear_discharge,1
-ear_pain,Is your hearing reduced?,Kya sunai kam deta hai?,reduced_hearing,2
-ear_pain,Do you have fever?,Kya bukhar hai?,mild_fever,3
+trigger_symptom,question_en,question_roman_urdu,adds_feature_if_yes,order,gender
+high_fever,Do you also have chills or shivering?,Kya kapkapi bhi hoti hai?,chills,1,Any
+high_fever,Do you sweat a lot when the fever goes down?,Kya bukhar utarte waqt bohat paseena aata hai?,sweating,2,Any
+high_fever,Do you have pain behind the eyes?,Kya aankhon ke peeche dard hai?,pain_behind_the_eyes,3,Any
+high_fever,Have you noticed bleeding gums or red spots on the skin?,Kya masoorhon se khoon ya jild pe laal nishan hain?,bleeding_gums,4,Any
+high_fever,Do you have stomach pain with the fever?,Kya bukhar ke saath pet mein dard hai?,abdominal_pain,5,Any
+high_fever,Do you have a stiff neck?,Kya gardan akad gayi hai?,stiff_neck,6,Any
+mild_fever,Do you have a runny nose or sneezing?,Kya naak beh rahi hai ya cheenkein aa rahi hain?,runny_nose,1,Any
+mild_fever,Do you have a sore throat?,Kya gala kharab hai?,throat_irritation,2,Any
+mild_fever,Do you have body or muscle pain?,Kya jism ya pathon mein dard hai?,muscle_pain,3,Any
+cough,Do you cough up phlegm (mucus)?,Kya khansi mein balgham aata hai?,phlegm,1,Any
+cough,Have you seen blood in your sputum?,Kya balgham mein khoon aata hai?,blood_in_sputum,2,Any
+cough,Do you sweat at night?,Kya raat ko paseena aata hai?,night_sweats,3,Any
+cough,Have you lost weight without trying?,Kya baghair koshish ke wazan kam hua hai?,weight_loss,4,Any
+cough,Do you hear a whistling sound (wheezing) when breathing?,Kya saans lete waqt seeti ki awaaz aati hai?,wheezing,5,Any
+cough,Do you feel short of breath?,Kya saans phoolti hai?,breathlessness,6,Any
+headache,Do you feel weakness on one side of the body?,Kya jism ke ek taraf kamzori hai?,weakness_of_one_body_side,1,Any
+headache,Is your speech slurred?,Kya bolne mein zabaan ladkharati hai?,slurred_speech,2,Any
+headache,Does bright light bother your eyes?,Kya tez roshni se takleef hoti hai?,sensitivity_to_light,3,Any
+headache,Do you feel dizzy?,Kya chakkar aate hain?,dizziness,4,Any
+headache,Do you see blurred or distorted vision?,Kya nazar dhundli ya tedhi lagti hai?,blurred_and_distorted_vision,5,Any
+stomach_pain,Do you feel burning or acidity in the stomach or chest?,Kya pet ya seene mein jalan / acidity hoti hai?,acidity,1,Any
+stomach_pain,Do you feel bloated or full after small meals (indigestion)?,Kya khana hazam nahi hota / pet bhara bhara lagta hai?,indigestion,2,Any
+stomach_pain,Have you vomited?,Kya ulti hui hai?,vomiting,3,Any
+stomach_pain,Have you seen blood in your stool?,Kya pakhane mein khoon aata hai?,bloody_stool,4,Any
+abdominal_pain,Do you have loose motions (diarrhoea)?,Kya dast lag rahe hain?,diarrhoea,1,Any
+abdominal_pain,Do you have constipation?,Kya qabz hai?,constipation,2,Any
+abdominal_pain,Do you feel nausea?,Kya matli (ji kharab) hota hai?,nausea,3,Any
+abdominal_pain,Are your eyes or skin yellow?,Kya aankhein ya jild peeli hain?,yellowing_of_eyes,4,Any
+diarrhoea,Is there blood in the stool?,Kya pakhane mein khoon hai?,bloody_stool,1,Any
+diarrhoea,Have you vomited?,Kya ulti hui hai?,vomiting,2,Any
+diarrhoea,Do you feel very thirsty or have a dry mouth (dehydration)?,Kya bohat pyaas lagti hai ya munh sookh raha hai?,dehydration,3,Any
+diarrhoea,Do you have stomach cramps?,Kya pet mein marod uthte hain?,cramps,4,Any
+vomiting,Do you have loose motions?,Kya dast bhi lag rahe hain?,diarrhoea,1,Any
+vomiting,Do you have a headache?,Kya sar mein dard hai?,headache,2,Any
+vomiting,Do you feel very weak or dehydrated?,Kya bohat kamzori ya pani ki kami mehsoos hoti hai?,dehydration,3,Any
+burning_micturition,Do you need to urinate very often?,Kya baar baar peshab aata hai?,polyuria,1,Any
+burning_micturition,Have you seen blood in the urine?,Kya peshab mein khoon aata hai?,blood_in_urine,2,Any
+burning_micturition,Do you have pain in the side of your back (kidney area)?,Kya kamar ke side (gurde ki jagah) dard hai?,flank_pain,3,Any
+burning_micturition,Does the urine smell bad?,Kya peshab se badboo aati hai?,foul_smell_of_urine,4,Any
+burning_micturition,Do you have a high fever?,Kya tez bukhar hai?,high_fever,5,Any
+flank_pain,Does the pain spread to the groin?,Kya dard naaf ke neeche / ran tak jata hai?,pain_radiating_to_groin,1,Any
+flank_pain,Have you seen blood in the urine?,Kya peshab mein khoon aata hai?,blood_in_urine,2,Any
+flank_pain,Do you feel burning while urinating?,Kya peshab mein jalan hoti hai?,burning_micturition,3,Any
+flank_pain,Do you have fever with chills?,Kya kapkapi ke saath bukhar hai?,chills,4,Any
+chest_pain,Do you feel short of breath?,Kya saans phoolti hai?,breathlessness,1,Any
+chest_pain,Are you sweating a lot?,Kya bohat paseena aa raha hai?,sweating,2,Any
+chest_pain,Do you feel your heart beating fast?,Kya dil tez dhadakta hai?,fast_heart_rate,3,Any
+chest_pain,Do you feel burning in the chest after meals?,Kya khane ke baad seene mein jalan hoti hai?,acidity,4,Any
+fatigue,Is your skin or are your lips pale?,Kya jild ya hont peele / zard lagte hain?,pale_skin,1,Any
+fatigue,Do you feel very thirsty and urinate often?,Kya bohat pyaas lagti hai aur baar baar peshab aata hai?,excessive_thirst,2,Any
+fatigue,Do you feel dizzy?,Kya chakkar aate hain?,dizziness,3,Any
+fatigue,Do you have bone or muscle pain?,Kya haddiyon ya pathon mein dard hai?,bone_pain,4,Any
+fatigue,Are your eyes or skin yellow?,Kya aankhein ya jild peeli hain?,yellowing_of_eyes,5,Any
+breathlessness,Do you hear wheezing when breathing?,Kya saans mein seeti ki awaaz aati hai?,wheezing,1,Any
+breathlessness,Do you have a cough?,Kya khansi hai?,cough,2,Any
+breathlessness,Do you have chest pain?,Kya seene mein dard hai?,chest_pain,3,Any
+breathlessness,Is your skin pale?,Kya jild zard hai?,pale_skin,4,Any
+yellowing_of_eyes,Is your urine dark?,Kya peshab ka rang gehra hai?,dark_urine,1,Any
+yellowing_of_eyes,Do you feel nausea or loss of appetite?,Kya matli ya bhook kam lagti hai?,loss_of_appetite,2,Any
+yellowing_of_eyes,Do you have itching on the body?,Kya jism pe kharish hai?,itching,3,Any
+yellowing_of_eyes,Do you have fever?,Kya bukhar hai?,mild_fever,4,Any
+itching,Is the itching worse at night?,Kya raat ko kharish zyada hoti hai?,itching_worse_at_night,1,Any
+itching,Is there a rash between the fingers?,Kya ungliyon ke beech daane hain?,rash_between_fingers,2,Any
+itching,Is there a red skin rash?,Kya jild pe laal daane / rash hai?,skin_rash,3,Any
+itching,Is the skin peeling or scaly?,Kya jild utar rahi hai ya khushk chhilke hain?,skin_peeling,4,Any
+skin_rash,Do you have a high fever?,Kya tez bukhar hai?,high_fever,1,Any
+skin_rash,Does the rash itch?,Kya rash mein kharish hai?,itching,2,Any
+skin_rash,Are there fluid-filled blisters?,Kya paani wale chhale hain?,blister,3,Any
+skin_rash,Do you have joint pain?,Kya jodon mein dard hai?,joint_pain,4,Any
+throat_irritation,Is it painful to swallow?,Kya nigalne mein dard hota hai?,painful_swallowing,1,Any
+throat_irritation,Do you have a high fever?,Kya tez bukhar hai?,high_fever,2,Any
+throat_irritation,Are your tonsils swollen?,Kya gale ke ghadood (tonsils) soojhe hue hain?,swollen_tonsils,3,Any
+throat_irritation,Do you have a runny nose or sneezing?,Kya naak beh rahi hai ya cheenkein aati hain?,runny_nose,4,Any
+joint_pain,Are the joints swollen?,Kya jod soojhe hue hain?,swelling_joints,1,Any
+joint_pain,Is it mainly knee pain?,Kya zyada tar ghutne mein dard hai?,knee_pain,2,Any
+joint_pain,Are the joints stiff in the morning?,Kya subah jod akde hote hain?,movement_stiffness,3,Any
+joint_pain,Do you have a high fever?,Kya tez bukhar hai?,high_fever,4,Any
+back_pain,Do you have pain in the side of your back (kidney area)?,Kya kamar ke side (gurde ki jagah) dard hai?,flank_pain,1,Any
+back_pain,Do you have neck pain?,Kya gardan mein dard hai?,neck_pain,2,Any
+back_pain,Do you have bone pain or muscle weakness?,Kya haddiyon mein dard ya pathon mein kamzori hai?,bone_pain,3,Any
+dizziness,Is your skin pale?,Kya jild zard hai?,pale_skin,1,Any
+dizziness,Do you have a headache?,Kya sar dard hai?,headache,2,Any
+dizziness,Do you feel the room spinning?,Kya kamra ghoomta hua lagta hai?,spinning_movements,3,Any
+dizziness,Do you lose balance while walking?,Kya chalte waqt tawazun bigadta hai?,loss_of_balance,4,Any
+ear_pain,Is there discharge from the ear?,Kya kaan se paani / peep nikalti hai?,ear_discharge,1,Any
+ear_pain,Is your hearing reduced?,Kya sunai kam deta hai?,reduced_hearing,2,Any
+ear_pain,Do you have fever?,Kya bukhar hai?,mild_fever,3,Any
+stomach_pain,Do you feel full after eating very little?,Kya thora sa khane se hi pait bhar jata hai?,early_satiety,20,Any
+stomach_pain,Is the pain in the upper right side of your tummy under the ribs?,Kya dard pait ke upar daayein taraf pasliyon ke neeche hai?,upper_right_abdominal_pain,21,Any
+stomach_pain,Is the pain in the lower right side of your tummy?,Kya dard pait ke neeche daayein taraf hai?,lower_right_abdominal_pain,22,Any
+abdominal_pain,Is the pain in the lower right side of your tummy?,Kya dard pait ke neeche daayein taraf hai?,lower_right_abdominal_pain,20,Any
+abdominal_pain,Is the pain in the upper right side of your tummy under the ribs?,Kya dard pait ke upar daayein taraf pasliyon ke neeche hai?,upper_right_abdominal_pain,21,Any
+abdominal_pain,Does the pain ease when you lean forward or bring your knees to your chest?,Kya aage jhukne ya ghutne seene se lagane par dard kam hota hai?,pain_relieved_by_leaning_forward,22,Any
+abdominal_pain,Does the pain spread to your back?,Kya dard kamar tak jata hai?,back_pain,23,Any
+upper_right_abdominal_pain,Does the pain spread to your right shoulder?,Kya dard daayein kandhe tak jata hai?,pain_radiating_to_right_shoulder,1,Any
+upper_right_abdominal_pain,Has your skin or the white of your eyes turned yellow?,Kya jild ya aankhon ki safedi peeli ho gayi hai?,yellowish_skin,2,Any
+upper_right_abdominal_pain,Do you have a high temperature?,Kya tez bukhar hai?,high_fever,3,Any
+lower_right_abdominal_pain,Did the pain start around your belly button?,Kya dard naaf ke aas paas se shuru hua tha?,abdominal_pain,1,Any
+lower_right_abdominal_pain,Have you lost your appetite?,Kya bhook khatam ho gayi hai?,loss_of_appetite,2,Any
+lower_right_abdominal_pain,Do you have a high temperature?,Kya tez bukhar hai?,high_fever,3,Any
+burning_micturition,Do you have pain in the penis scrotum testicles or bottom?,Kya penis/fotay ya pakhane ki jagah dard hai?,testicular_pain,20,Male
+burning_micturition,Do you have pain when you ejaculate?,Kya inzaal ke waqt dard hota hai?,painful_ejaculation,21,Male
+burning_micturition,Do you have unusual vaginal discharge?,Kya aam se mukhtalif safed pani (discharge) aata hai?,abnormal_vaginal_discharge,22,Female
+weak_urine_stream,Do you feel your bladder is not fully empty after peeing?,Kya peshab ke baad lagta hai masana poora khali nahi hua?,incomplete_bladder_emptying,1,Male
+weak_urine_stream,Do you need to pee more often or get up at night to pee?,Kya baar baar ya raat ko uth kar peshab aata hai?,continuous_feel_of_urine,2,Male
+abnormal_menstruation,Do you have excess hair growth on face or body?,Kya chehre ya jism par zyada baal aate hain?,excessive_hair_growth,20,Female
+abnormal_menstruation,Do you have thick dark patches of skin on the neck or armpits?,Kya gardan ya baghal mein moti kaali jild hai?,dark_patches_on_neck_or_armpits,21,Female
+abnormal_menstruation,Are your periods very heavy?,Kya periods mein bohat zyada khoon aata hai?,heavy_menstrual_bleeding,22,Female
+abnormal_menstruation,Do you have pain in the lower tummy (pelvis)?,Kya pait ke bilkul neeche (pelvis) dard hai?,pelvic_pain,23,Female
+pelvic_pain,Do you have unusual vaginal discharge?,Kya aam se mukhtalif discharge aata hai?,abnormal_vaginal_discharge,1,Female
+pelvic_pain,Do you bleed between periods or after sex?,Kya periods ke darmiyan ya intercourse ke baad khoon aata hai?,bleeding_between_periods,2,Female
+pelvic_pain,Do you have pain during sex?,Kya intercourse ke waqt dard hota hai?,pain_during_intercourse,3,Female
+pelvic_pain,Do you feel bloated or is your tummy swollen?,Kya pait phoola hua mehsoos hota hai?,distention_of_abdomen,4,Female
+pelvic_pain,Do you have a high temperature?,Kya tez bukhar hai?,high_fever,5,Female
+heavy_menstrual_bleeding,Are your periods painful?,Kya periods mein dard hota hai?,painful_periods,1,Female
+heavy_menstrual_bleeding,Do you need to pee more often than usual?,Kya peshab aam se zyada aata hai?,continuous_feel_of_urine,2,Female
+abnormal_vaginal_discharge,Do you have itching or soreness in or around the vagina?,Kya andaruni hissay mein khujli ya jalan hai?,vaginal_itching_or_soreness,1,Female
+abnormal_vaginal_discharge,Do you have pain in the lower tummy (pelvis)?,Kya pait ke bilkul neeche dard hai?,pelvic_pain,2,Female
+breast_pain,Do you have a swollen area or hard lump in the breast?,Kya chhati mein soojan ya sakht gilti hai?,breast_lump_or_swelling,1,Female
+breast_pain,Do you have discharge from the nipple?,Kya nipple se pani/discharge aata hai?,nipple_discharge,2,Female
+breast_pain,Do you have a high temperature?,Kya tez bukhar hai?,high_fever,3,Female
+joint_pain,Is the pain in your big toe?,Kya dard paon ke angoothe mein hai?,big_toe_pain,20,Any
+joint_pain,Is the skin over the joint hot red and swollen?,Kya jor ki jild garam laal aur sooji hui hai?,warm_red_joint,21,Any
+back_pain,Does sharp burning pain go down the back of your leg?,Kya tez jalta hua dard taang ke peeche neeche tak jata hai?,shooting_leg_pain,20,Any
+back_pain,Have you broken a bone after a minor fall?,Kya halki si girne se koi haddi tooti hai?,fracture_after_minor_injury,21,Any
+back_pain,Has your back become curved or have you got shorter?,Kya kamar jhuk gayi hai ya qad chhota ho gaya hai?,stooped_posture_or_height_loss,22,Any
+shooting_leg_pain,Do you have pins and needles in your leg or foot?,Kya taang ya paon mein sui chubhne jaisa mehsoos hota hai?,tingling_in_legs,1,Any
+shooting_leg_pain,Do you have numbness in your leg or foot?,Kya taang ya paon sun ho jata hai?,numbness_in_legs,2,Any
+shooting_leg_pain,Do you feel weakness in your leg?,Kya taang mein kamzori hai?,weakness_in_limbs,3,Any
+itching,Is your skin dry cracked or scaly?,Kya jild khushk phati hui ya chilke wali hai?,dry_cracked_skin,20,Any
+itching,Is there a painful lump filled with pus?,Kya pus wala dard bhara daana/phoda hai?,painful_pus_filled_lump,21,Any
+skin_tingling_or_burning_pain,Is there a rash on only one side of your body?,Kya daane sirf jism ki ek taraf hain?,one_sided_rash,1,Any
+skin_tingling_or_burning_pain,Have fluid-filled blisters appeared?,Kya pani wale chhaale ban gaye hain?,blister,2,Any
+painful_pus_filled_lump,Is the skin around it hot painful and swollen?,Kya aas paas ki jild garam dard wali aur sooji hui hai?,warm_swollen_skin,1,Any
+painful_pus_filled_lump,Do you have a high temperature or feel shivery?,Kya tez bukhar ya kapkapi hai?,high_fever,2,Any
+thick_discoloured_nails,Are your nails brittle or crumbly?,Kya naakhun bhurbhure ya tootne wale hain?,brittle_nails,1,Any
+thick_discoloured_nails,Is the nail lifting off?,Kya naakhun apni jagah se utar raha hai?,nail_separating_from_bed,2,Any
+chest_pain,Does the pain come on with exertion stress or cold weather?,Kya dard mehnat ghabrahat ya thand mein shuru hota hai?,chest_pain_on_exertion,20,Any
+chest_pain,Does the pain spread to your arm neck jaw or shoulder?,Kya dard baazu gardan jabray ya kandhe tak jata hai?,pain_radiating_to_arm_or_jaw,21,Any
+breathlessness,Are you out of breath when lying flat?,Kya seedha letne par saans phoolti hai?,breathlessness_lying_flat,20,Any
+breathlessness,Are your feet ankles or legs swollen?,Kya paon takhne ya taangein sooji hui hain?,swollen_legs,21,Any
+breathlessness,Do you cough at night?,Kya raat ko khansi hoti hai?,cough_at_night,22,Any
+toothache,Do you get sharp pain with hot cold or sweet things?,Kya garam thanda ya meetha lagne par tez dard hota hai?,tooth_sensitivity,1,Any
+toothache,Are there white brown or black spots on the tooth?,Kya daant par safed bhoore ya kaale nishan hain?,tooth_discolouration,2,Any
+toothache,Do your gums hurt?,Kya masoorhon mein dard hai?,gum_pain,3,Any
+toothache,Is your face or jaw swollen?,Kya chehra ya jabra sooja hua hai?,swollen_jaw,4,Any
+toothache,Do you have a high temperature?,Kya tez bukhar hai?,high_fever,5,Any
+ear_pain,Do you have itching or irritation in or around the ear?,Kya kaan mein ya aas paas khujli hai?,ear_itching,20,Any
+ear_pain,Does your ear feel blocked or full?,Kya kaan band ya bhara hua lagta hai?,ear_fullness,21,Any
