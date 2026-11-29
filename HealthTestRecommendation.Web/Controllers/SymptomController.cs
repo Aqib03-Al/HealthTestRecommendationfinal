@@ -70,7 +70,11 @@ public class SymptomController : Controller
         session.AssessmentAge ??= user.Age;
         session.AssessmentGender ??= user.Gender;
         if (string.IsNullOrWhiteSpace(session.Conditions) && !string.IsNullOrWhiteSpace(user.PreExistingConditions))
-            session.Conditions = string.Join(",", MlInputMapper.MapConditions(Split(user.PreExistingConditions)));
+        {
+            var mapped = MlInputMapper.MapConditions(Split(user.PreExistingConditions));
+            if (mapped.Count > 0)
+                session.Conditions = string.Join(",", mapped);
+        }
         session.WizardStep = AssessmentSteps.Age;
         await _db.SaveChangesAsync(ct);
         if (!sessionId.HasValue)
@@ -178,9 +182,26 @@ public class SymptomController : Controller
     {
         var owned = await RequireDraftAsync(sessionId, ct);
         if (owned.Error != null) return owned.Error;
+
+        var posted = (conditions ?? Array.Empty<string>())
+            .Select(value => (value ?? "").Trim().ToLowerInvariant())
+            .Where(value => value.Length > 0)
+            .Distinct()
+            .ToList();
+        var choseNone = posted.Contains("none");
         var keys = NormalizeConditions(conditions);
+
+        if (posted.Count == 0 || (!choseNone && keys.Count == 0))
+        {
+            TempData["Error"] = "Please select at least one condition, or None.";
+            return RedirectToAction(nameof(Conditions), new { sessionId });
+        }
+
+        if (choseNone)
+            keys = new List<string>();
+
         var session = owned.Session!;
-        session.Conditions = keys.Count == 0 ? null : string.Join(",", keys);
+        session.Conditions = choseNone || keys.Count == 0 ? "none" : string.Join(",", keys);
         session.User.PreExistingConditions = keys.Count == 0
             ? null
             : string.Join(", ", keys.Select(AssessmentFlow.ConditionLabel));
@@ -214,7 +235,8 @@ public class SymptomController : Controller
                 Id = match.Id,
                 Feature = match.Feature,
                 Name = chip.Label,
-                Region = match.Region
+                Region = match.Region,
+                RegionLabel = match.RegionLabel
             });
         }
 
@@ -509,7 +531,9 @@ public class SymptomController : Controller
         if (session.WizardStep != AssessmentSteps.Review) return ToStep(session);
         SetPage();
         ViewData["Title"] = "Review assessment";
-        var keys = (session.Conditions ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var conditionKeys = ConditionSet(session.Conditions)
+            .Where(key => !key.Equals("none", StringComparison.OrdinalIgnoreCase))
+            .ToList();
         return View(new ReviewAssessmentViewModel
         {
             SessionId = sessionId,
@@ -529,7 +553,9 @@ public class SymptomController : Controller
             Days = session.DurationDays,
             Intensity = session.Intensity,
             Frequency = AssessmentFlow.FrequencyLabel(session.Frequency),
-            ConditionsLabel = keys.Length == 0 ? "None" : string.Join(", ", keys.Select(AssessmentFlow.ConditionLabel))
+            ConditionsLabel = conditionKeys.Count == 0
+                ? "None"
+                : string.Join(", ", conditionKeys.Select(AssessmentFlow.ConditionLabel))
         });
     }
 
@@ -663,12 +689,17 @@ public class SymptomController : Controller
             .OrderBy(s => s.DisplayOrder)
             .Select(s => new { s.Id, s.Name, Feature = s.MlFeatureName! })
             .ToListAsync(ct);
-        return rows.Select(s => new SymptomOptionVm
+        return rows.Select(s =>
         {
-            Id = s.Id,
-            Name = s.Name,
-            Feature = s.Feature,
-            Region = AssessmentCatalog.RegionForFeature(s.Feature)
+            var region = BodyMapCatalog.PrimaryRegion(s.Feature);
+            return new SymptomOptionVm
+            {
+                Id = s.Id,
+                Name = s.Name,
+                Feature = s.Feature,
+                Region = region,
+                RegionLabel = BodyMapCatalog.RegionLabel(region)
+            };
         }).ToList();
     }
 
@@ -741,7 +772,9 @@ public class SymptomController : Controller
         if (currentStep == AssessmentSteps.Symptoms)
         {
             lines.Add(Bot(AssessmentCopy.Conditions, false));
-            var keys = ConditionSet(session.Conditions);
+            var keys = ConditionSet(session.Conditions)
+                .Where(key => !key.Equals("none", StringComparison.OrdinalIgnoreCase))
+                .ToList();
             lines.Add(UserLine(keys.Count == 0 ? "None" : string.Join(", ", keys.Select(AssessmentFlow.ConditionLabel)), false));
         }
 
@@ -799,7 +832,14 @@ public class SymptomController : Controller
     private static HashSet<string> ConditionSet(string? conditions)
     {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in MlInputMapper.MapConditions(Split(conditions)))
+        var parts = Split(conditions).ToList();
+        if (parts.Any(part => part.Equals("none", StringComparison.OrdinalIgnoreCase)))
+        {
+            set.Add("none");
+            return set;
+        }
+
+        foreach (var key in MlInputMapper.MapConditions(parts))
             set.Add(key);
         return set;
     }

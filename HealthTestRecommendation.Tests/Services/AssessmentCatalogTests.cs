@@ -70,6 +70,25 @@ public class AssessmentCatalogTests
     }
 
     [Fact]
+    public void Body_map_maps_chest_back_and_filters_chip_lists()
+    {
+        Assert.Contains("chest_pain", BodyMapCatalog.FeaturesFor("chest"));
+        Assert.Contains("chest_pain", BodyMapCatalog.FeaturesFor("chest", "heart"));
+        Assert.Contains("back_pain", BodyMapCatalog.FeaturesFor("back"));
+        Assert.Contains("flank_pain", BodyMapCatalog.FeaturesFor("urinary"));
+        Assert.Equal("chest", BodyMapCatalog.PrimaryRegion("chest_pain"));
+        Assert.Equal("Chest", BodyMapCatalog.RegionLabel("chest"));
+
+        var wholeBodyChips = BodyMapCatalog.ChipFeaturesFor("general");
+        Assert.DoesNotContain("family_history", wholeBodyChips);
+        Assert.DoesNotContain("coma", wholeBodyChips);
+        Assert.DoesNotContain("acute_liver_failure", wholeBodyChips);
+        Assert.Equal("high_fever", wholeBodyChips[0]);
+        Assert.True(wholeBodyChips.Count > BodyMapCatalog.MaxVisibleChips);
+        Assert.Contains(BodyMapCatalog.HistoryFeatures, h => h.Feature == "family_history");
+    }
+
+    [Fact]
     public void Red_flags_match_only_when_every_feature_is_present()
     {
         var catalog = RealCatalog();

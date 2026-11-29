@@ -3,63 +3,55 @@
 @{
     ViewData["Title"] = "Symptom assessment";
     var emoji = AssessmentFlow.IntensityEmoji(Model.Intensity);
+    var subtitle = Model.Kind switch
+    {
+        "Days" => AssessmentCopy.DaysSub,
+        "Intensity" => AssessmentCopy.IntensitySub,
+        "Frequency" => AssessmentCopy.FrequencySub,
+        _ => string.IsNullOrWhiteSpace(Model.Pill) ? "Please answer Yes, No, or Not sure." : $"About: {Model.Pill}"
+    };
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
 }
 
-<div class="ac-chat-wrap">
+<div class="ac-chat-wrap ac-ada-wrap">
     <partial name="_WizardChrome" model="Model.Chrome" />
-    <div class="ac-chat-log" id="ac-assessment-log">
-        @if (Model.Transcript.Count > 0)
-        {
-            <partial name="_ChatTranscript" model="Model.Transcript" />
-        }
-        else
-        {
-            <div class="ac-msg ac-msg--bot ac-msg--in">
-                <div class="ac-avatar" aria-hidden="true">PH</div>
-                <div class="ac-bubble-wrap">
-                    <div class="ac-meta">PredictHealth Assistant</div>
-                    <div class="ac-bubble">@Model.Prompt</div>
-                </div>
-            </div>
-        }
-        @if (!string.IsNullOrWhiteSpace(Model.Pill))
-        {
-            <div class="ac-pill-row"><span class="ac-symptom-pill">@Model.Pill</span></div>
-        }
-    </div>
 
-    <div class="ac-composer ac-composer--rise">
+    <div class="ac-ada-screen ac-composer--rise">
+        <header class="ac-ada-header">
+            <h1 class="ac-ada-title">@Model.Prompt</h1>
+            <p class="ac-ada-sub">@subtitle</p>
+        </header>
+
         @if (Model.Kind == "FollowUp")
         {
-            <form asp-action="AnswerFollowUp" method="post">
+            <form asp-action="AnswerFollowUp" method="post" class="ac-ada-body">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
                 <input type="hidden" name="index" value="@Model.FollowUpIndex" />
-                <div class="ac-quick-replies" role="group" aria-label="Answer">
-                    <button type="submit" name="value" value="Yes" class="btn ac-quick-btn">Yes</button>
-                    <button type="submit" name="value" value="No" class="btn ac-quick-btn">No</button>
-                    <button type="submit" name="value" value="Not sure" class="btn ac-quick-btn">Not sure</button>
+                <div class="ac-ada-choice-stack" role="group" aria-label="Answer">
+                    <button type="submit" name="value" value="Yes" class="ac-ada-choice">Yes</button>
+                    <button type="submit" name="value" value="No" class="ac-ada-choice">No</button>
+                    <button type="submit" name="value" value="Not sure" class="ac-ada-choice">Not sure</button>
                 </div>
             </form>
         }
         else if (Model.Kind == "Days")
         {
-            <form asp-action="SaveDays" method="post" class="ac-inline-form">
+            <form asp-action="SaveDays" method="post" class="ac-ada-body">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
                 <label class="visually-hidden" for="days-input">Days</label>
-                <div class="ac-input-row">
-                    <input class="form-control ac-text-input flex-grow-1" id="days-input" name="days" type="number" min="0" max="365" required inputmode="numeric" value="@Model.Days" placeholder="Number of days" />
-                    <button type="submit" class="btn btn-primary ac-btn-send">Next</button>
+                <input class="form-control ac-text-input ac-ada-input" id="days-input" name="days" type="number" min="0" max="365" required inputmode="numeric" value="@Model.Days" placeholder="Number of days" autofocus />
+                <div class="ac-ada-actions">
+                    <button type="submit" class="btn btn-primary ac-ada-continue">Continue</button>
                 </div>
             </form>
         }
         else if (Model.Kind == "Intensity")
         {
-            <form asp-action="SaveIntensity" method="post">
+            <form asp-action="SaveIntensity" method="post" class="ac-ada-body">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
                 <div class="ac-intensity">
@@ -67,18 +59,20 @@
                     <div id="intensity-value" class="ac-intensity-value">@Model.Intensity / 10</div>
                     <input id="intensity-range" name="intensity" type="range" min="1" max="10" step="1" value="@Model.Intensity" aria-label="Intensity from 1 to 10" />
                 </div>
-                <button type="submit" class="btn btn-primary w-100 rounded-3 mt-3">Continue</button>
+                <div class="ac-ada-actions">
+                    <button type="submit" class="btn btn-primary ac-ada-continue">Continue</button>
+                </div>
             </form>
         }
         else
         {
-            <form asp-action="SaveFrequency" method="post">
+            <form asp-action="SaveFrequency" method="post" class="ac-ada-body">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
-                <div class="ac-quick-replies" role="group" aria-label="Frequency">
-                    <button type="submit" name="value" value="Rarely" class="btn ac-quick-btn">Rarely</button>
-                    <button type="submit" name="value" value="Sometimes" class="btn ac-quick-btn">Sometimes</button>
-                    <button type="submit" name="value" value="Often" class="btn ac-quick-btn">Often</button>
+                <div class="ac-ada-choice-stack" role="group" aria-label="Frequency">
+                    <button type="submit" name="value" value="Rarely" class="ac-ada-choice">Rarely</button>
+                    <button type="submit" name="value" value="Sometimes" class="ac-ada-choice">Sometimes</button>
+                    <button type="submit" name="value" value="Often" class="ac-ada-choice">Often</button>
                 </div>
             </form>
         }
@@ -88,8 +82,6 @@
 @section Scripts {
     <script>
         (function () {
-            var log = document.getElementById('ac-assessment-log');
-            if (log) log.scrollTop = log.scrollHeight;
             var range = document.getElementById('intensity-range');
             if (!range) return;
             var emoji = document.getElementById('intensity-emoji');

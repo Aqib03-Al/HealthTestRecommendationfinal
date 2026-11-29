@@ -7,30 +7,25 @@
     <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
 }
 
-<div class="ac-chat-wrap ac-chat-wrap--welcome">
+<div class="ac-chat-wrap ac-ada-wrap">
     <partial name="_WizardChrome" model="Model.Chrome" />
 
-    <div class="ac-welcome">
-        <div class="ac-welcome-glow" aria-hidden="true"></div>
-        <div class="ac-msg ac-msg--bot ac-msg--in">
-            <div class="ac-avatar" aria-hidden="true">PH</div>
-            <div class="ac-bubble-wrap">
-                <div class="ac-meta">PredictHealth Assistant</div>
-                <div class="ac-bubble ac-bubble--hero">
-                    @AssessmentCopy.Welcome(Model.FirstName)
-                </div>
-            </div>
-        </div>
-        <p class="ac-welcome-sub">One question at a time. About two minutes. Guidance for tests — not a diagnosis.</p>
-        <form asp-action="Begin" method="post" class="ac-welcome-cta">
+    <div class="ac-ada-screen ac-ada-screen--welcome ac-composer--rise">
+        <header class="ac-ada-header">
+            <h1 class="ac-ada-title">@AssessmentCopy.Welcome(Model.FirstName)</h1>
+            <p class="ac-ada-sub">@AssessmentCopy.WelcomeSub</p>
+        </header>
+        <form asp-action="Begin" method="post" class="ac-ada-body">
             @Html.AntiForgeryToken()
             @if (Model.SessionId.HasValue)
             {
                 <input type="hidden" name="sessionId" value="@Model.SessionId" />
             }
-            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 fw-semibold ac-pulse-cta">
-                Let’s check how I feel
-            </button>
+            <div class="ac-ada-actions">
+                <button type="submit" class="btn btn-primary btn-lg ac-ada-continue ac-pulse-cta">
+                    Start assessment
+                </button>
+            </div>
         </form>
     </div>
 </div>
