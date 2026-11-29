@@ -1,66 +1,84 @@
 @model ProfileStepViewModel
+@using HealthTestRecommendation.Web.Services
 @{
     ViewData["Title"] = "Symptom assessment";
     var gender = Model.Gender ?? "";
+    var title = Model.Kind switch
+    {
+        "Age" => AssessmentCopy.Age,
+        "Gender" => AssessmentCopy.Gender,
+        _ => AssessmentCopy.Conditions
+    };
+    var subtitle = Model.Kind switch
+    {
+        "Age" => AssessmentCopy.AgeSub,
+        "Gender" => AssessmentCopy.GenderSub,
+        _ => AssessmentCopy.ConditionsSub
+    };
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/assessment-chat.css" asp-append-version="true" />
 }
 
-<div class="ac-chat-wrap">
+<div class="ac-chat-wrap ac-ada-wrap">
     <partial name="_WizardChrome" model="Model.Chrome" />
-    <div class="ac-chat-log" id="ac-assessment-log">
-        <partial name="_ChatTranscript" model="Model.Transcript" />
-    </div>
 
-    <div class="ac-composer ac-composer--rise">
+    <div class="ac-ada-screen ac-composer--rise">
+        <header class="ac-ada-header">
+            <h1 class="ac-ada-title">@title</h1>
+            <p class="ac-ada-sub">@subtitle</p>
+        </header>
+
         @if (Model.Kind == "Age")
         {
-            <form asp-action="SaveAge" method="post" class="ac-inline-form">
+            <form asp-action="SaveAge" method="post" class="ac-ada-body">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
                 <label class="visually-hidden" for="age-input">Age</label>
-                <div class="ac-input-row">
-                    <input class="form-control ac-text-input flex-grow-1" id="age-input" name="age" type="number" min="1" max="120" required inputmode="numeric" value="@Model.Age" placeholder="Your age" />
-                    <button type="submit" class="btn btn-primary ac-btn-send">Next</button>
+                <input class="form-control ac-text-input ac-ada-input" id="age-input" name="age" type="number" min="1" max="120" required inputmode="numeric" value="@Model.Age" placeholder="Age in years" autofocus />
+                <div class="ac-ada-actions">
+                    <button type="submit" class="btn btn-primary ac-ada-continue">Continue</button>
                 </div>
             </form>
         }
         else if (Model.Kind == "Gender")
         {
-            <form asp-action="SaveGender" method="post">
+            <form asp-action="SaveGender" method="post" class="ac-ada-body">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
-                <div class="ac-quick-replies" role="group" aria-label="Gender">
-                    <button type="submit" name="gender" value="Male" class="btn ac-quick-btn @(gender.Equals("Male", StringComparison.OrdinalIgnoreCase) ? "is-pref" : "")">Male</button>
-                    <button type="submit" name="gender" value="Female" class="btn ac-quick-btn @(gender.Equals("Female", StringComparison.OrdinalIgnoreCase) ? "is-pref" : "")">Female</button>
+                <div class="ac-ada-choice-stack" role="group" aria-label="Sex at birth">
+                    <button type="submit" name="gender" value="Male" class="ac-ada-choice @(gender.Equals("Male", StringComparison.OrdinalIgnoreCase) ? "is-pref" : "")">Male</button>
+                    <button type="submit" name="gender" value="Female" class="ac-ada-choice @(gender.Equals("Female", StringComparison.OrdinalIgnoreCase) ? "is-pref" : "")">Female</button>
                 </div>
             </form>
         }
         else
         {
-            <form asp-action="SaveConditions" method="post" id="conditions-form">
+            <form asp-action="SaveConditions" method="post" id="conditions-form" class="ac-ada-body" novalidate>
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="sessionId" value="@Model.Chrome.SessionId" />
-                <div class="ac-chip-grid" id="condition-chips" role="group" aria-label="Conditions">
-                    <label class="ac-chip">
-                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="diabetes" @(Model.Conditions.Contains("diabetes") ? "checked" : "") />
-                        <span class="ac-chip-label">Diabetes</span>
+                <p id="conditions-error" class="ac-field-error" hidden role="alert">Please select at least one condition, or None.</p>
+                <div class="ac-ada-choice-stack" id="condition-chips" role="group" aria-label="Conditions" aria-describedby="conditions-error">
+                    <label class="ac-ada-check">
+                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="diabetes" @(Model.Conditions.Contains("diabetes") ? "checked" : null) />
+                        <span>Diabetes</span>
                     </label>
-                    <label class="ac-chip">
-                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="hypertension" @(Model.Conditions.Contains("hypertension") ? "checked" : "") />
-                        <span class="ac-chip-label">Hypertension</span>
+                    <label class="ac-ada-check">
+                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="hypertension" @(Model.Conditions.Contains("hypertension") ? "checked" : null) />
+                        <span>Hypertension</span>
                     </label>
-                    <label class="ac-chip">
-                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="asthma" @(Model.Conditions.Contains("asthma") ? "checked" : "") />
-                        <span class="ac-chip-label">Asthma</span>
+                    <label class="ac-ada-check">
+                        <input class="ac-chip-input condition-choice" type="checkbox" name="conditions" value="asthma" @(Model.Conditions.Contains("asthma") ? "checked" : null) />
+                        <span>Asthma</span>
                     </label>
-                    <label class="ac-chip">
-                        <input class="ac-chip-input" type="checkbox" name="conditions" value="none" id="condition-none" @(Model.Conditions.Count == 0 ? "checked" : "") />
-                        <span class="ac-chip-label">None</span>
+                    <label class="ac-ada-check">
+                        <input class="ac-chip-input" type="checkbox" name="conditions" value="none" id="condition-none" @(Model.Conditions.Contains("none") ? "checked" : null) />
+                        <span>None</span>
                     </label>
                 </div>
-                <button type="submit" class="btn btn-primary w-100 rounded-3 mt-3">Continue</button>
+                <div class="ac-ada-actions">
+                    <button type="submit" class="btn btn-primary ac-ada-continue">Continue</button>
+                </div>
             </form>
         }
     </div>
@@ -69,19 +87,40 @@
 @section Scripts {
     <script>
         (function () {
-            var log = document.getElementById('ac-assessment-log');
-            if (log) log.scrollTop = log.scrollHeight;
+            var form = document.getElementById('conditions-form');
+            if (!form) return;
             var none = document.getElementById('condition-none');
             var others = document.querySelectorAll('.condition-choice');
-            if (!none) return;
+            var error = document.getElementById('conditions-error');
+
+            function anyChecked() {
+                return none.checked || [...others].some(function (box) { return box.checked; });
+            }
+
+            function showError(show) {
+                if (!error) return;
+                error.hidden = !show;
+            }
+
             none.addEventListener('change', function () {
                 if (none.checked) others.forEach(function (box) { box.checked = false; });
+                showError(false);
             });
             others.forEach(function (box) {
                 box.addEventListener('change', function () {
                     if (box.checked) none.checked = false;
-                    if (![...others].some(function (item) { return item.checked; })) none.checked = true;
+                    showError(false);
                 });
+            });
+
+            form.addEventListener('submit', function (event) {
+                if (anyChecked()) {
+                    showError(false);
+                    return;
+                }
+                event.preventDefault();
+                showError(true);
+                none.focus();
             });
         })();
     </script>

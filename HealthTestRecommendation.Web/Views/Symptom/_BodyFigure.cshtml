@@ -1,0 +1,19 @@
+<div class="ac-figure-card">
+    <div class="ac-view-toggle" role="group" aria-label="Body view">
+        <button type="button" class="ac-view-pill is-on" data-view="front" id="view-front">Front</button>
+        <button type="button" class="ac-view-pill" data-view="back" id="view-back">Back</button>
+    </div>
+
+    <div class="ac-figure-stage" id="body-front">
+        <partial name="_BodyMapFront" />
+    </div>
+
+    <div class="ac-figure-stage" id="body-back" hidden>
+        <partial name="_BodyMapBack" />
+    </div>
+
+    <div class="ac-extra-regions">
+        <button type="button" class="ac-extra-chip" data-region="skin" aria-label="Skin">Skin</button>
+        <button type="button" class="ac-extra-chip" data-region="general" aria-label="Whole body, fever, tiredness, weakness">Whole body <span>(fever, tiredness, weakness)</span></button>
+    </div>
+</div>

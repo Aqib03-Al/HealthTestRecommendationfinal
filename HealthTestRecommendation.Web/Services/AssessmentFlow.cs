@@ -32,16 +32,34 @@ public static class AssessmentCopy
 {
     public static string Welcome(string? firstName) =>
         string.IsNullOrEmpty(firstName)
-            ? "Let’s check how you’re feeling — a few short questions, then clear next steps."
-            : $"Hi {firstName}. Let’s check how you’re feeling — a few short questions, then clear next steps.";
+            ? "Let’s understand what you’re feeling"
+            : $"Hello {firstName}. Let’s understand what you’re feeling";
 
-    public const string Age = "First, how old are you?";
-    public const string Gender = "Got it. Which gender should we use for this check?";
-    public const string Conditions = "Any of these conditions apply to you?";
-    public const string Symptoms = "Show us where it bothers you most — tap the body, or search if you’re not sure.";
+    public const string WelcomeSub =
+        "A few short clinical questions. About two minutes. This suggests useful tests — it is not a diagnosis.";
+
+    public const string Age = "How old are you?";
+    public const string AgeSub = "This helps tailor what we ask next.";
+
+    public const string Gender = "What is your sex at birth?";
+    public const string GenderSub = "Some symptoms and risks differ by sex.";
+
+    public const string Conditions = "Do any of these apply to you?";
+    public const string ConditionsSub = "Select all that apply, or choose None.";
+
+    public const string Symptoms = "What are you feeling?";
+    public const string SymptomsSub =
+        "Pick at least one symptom. Tap the body where it hurts, or search below — you can add more than one.";
+
     public const string Days = "How many days have you been feeling like this?";
-    public const string Intensity = "On a scale of 1 to 10, how strong is it right now?";
+    public const string DaysSub = "An approximate number is fine.";
+
+    public const string Intensity = "How strong is it right now?";
+    public const string IntensitySub = "1 is very mild. 10 is the worst you can imagine.";
+
     public const string Frequency = "How often are you noticing it?";
+    public const string FrequencySub = "Choose the option that fits best.";
+
     public const string SafetyLead = "Please read this carefully before we continue. It doesn’t change the test suggestions.";
     public const string ReviewLead = "Here’s everything I’ll send. Change anything that looks off, then submit.";
 

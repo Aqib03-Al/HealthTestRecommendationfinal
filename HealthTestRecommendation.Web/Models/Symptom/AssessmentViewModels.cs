@@ -40,6 +40,7 @@ public class SymptomOptionVm
     public string Name { get; set; } = "";
     public string Feature { get; set; } = "";
     public string Region { get; set; } = "general";
+    public string RegionLabel { get; set; } = "Whole body";
 }
 
 public class SymptomPickViewModel

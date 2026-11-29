@@ -47,38 +47,7 @@ public sealed class AssessmentCatalog
         ("Sore throat", "throat_irritation")
     };
 
-    /// <summary>Simple body regions for the symptom picker. General covers fever/fatigue and anything else.</summary>
-    public static readonly (string Id, string Label)[] BodyRegions =
-    {
-        ("head", "Head"),
-        ("throat", "Throat"),
-        ("chest", "Chest"),
-        ("abdomen", "Stomach"),
-        ("back", "Back"),
-        ("urinary", "Urinary"),
-        ("skin", "Skin"),
-        ("general", "Whole body")
-    };
-
-    public static string RegionForFeature(string feature) => feature switch
-    {
-        "headache" or "dizziness" or "pain_behind_the_eyes" or "blurred_and_distorted_vision"
-            or "sensitivity_to_light" or "slurred_speech" or "weakness_of_one_body_side"
-            or "face_drooping" or "spinning_movements" or "loss_of_balance" => "head",
-        "throat_irritation" or "patches_in_throat" or "swollen_tonsils" or "painful_swallowing"
-            or "runny_nose" or "continuous_sneezing" or "sinus_pressure" => "throat",
-        "chest_pain" or "cough" or "breathlessness" or "phlegm" or "blood_in_sputum"
-            or "wheezing" or "fast_heart_rate" or "palpitations" or "whooping_cough" => "chest",
-        "stomach_pain" or "abdominal_pain" or "belly_pain" or "diarrhoea" or "nausea"
-            or "vomiting" or "constipation" or "bloody_stool" or "acidity" or "indigestion"
-            or "cramps" or "distention_of_abdomen" or "swelling_of_stomach" => "abdomen",
-        "back_pain" or "flank_pain" or "neck_pain" or "pain_radiating_to_groin" => "back",
-        "burning_micturition" or "blood_in_urine" or "foul_smell_of_urine" or "polyuria"
-            or "continuous_feel_of_urine" or "dark_urine" or "yellow_urine" or "reduced_urine" => "urinary",
-        "itching" or "skin_rash" or "itching_worse_at_night" or "rash_between_fingers"
-            or "skin_peeling" or "blister" or "red_spots_over_body" or "nodal_skin_eruptions" => "skin",
-        _ => "general"
-    };
+    public static string RegionForFeature(string feature) => BodyMapCatalog.PrimaryRegion(feature);
 
     private readonly Dictionary<string, List<FollowUpQuestion>> _byTrigger;
 
