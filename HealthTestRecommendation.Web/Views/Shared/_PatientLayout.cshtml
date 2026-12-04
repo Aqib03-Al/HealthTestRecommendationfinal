@@ -66,7 +66,7 @@
                     My Profile
                 </a>
             </nav>
-            <div class="px-3 pb-2">
+            <div class="px-3 pb-4 mt-auto">
                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-grid">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-outline-danger btn-sm rounded-3 fw-semibold">
@@ -74,14 +74,6 @@
                         Logout
                     </button>
                 </form>
-            </div>
-            <div class="pp-help-card mt-auto">
-                <h3>Need a doctor?</h3>
-                <p class="small mb-2">Send your assessment to our clinic doctor for review.</p>
-                <a asp-controller="Consult" asp-action="Index" class="btn btn-sm btn-success w-100 fw-semibold">
-                    <span class="material-symbols-outlined align-middle" style="font-size:18px;">medical_services</span>
-                    Contact doctor
-                </a>
             </div>
         </aside>
         <div class="app-sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>

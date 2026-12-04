@@ -138,40 +138,19 @@ else
             <div class="fw-bold small text-uppercase text-primary">Health advice</div>
             <p class="mb-0">@Model.DoctorReview.HealthAdvice</p>
         </div>
-        <a asp-controller="Consult" asp-action="Index" class="btn btn-sm btn-outline-success mt-3">Open consultation page</a>
     </div>
 }
 else if (Model.IsAssignedToDoctor && Model.HasPendingDoctorReview)
 {
-    <div class="alert alert-info py-2 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <span>Your consultation was sent to @(Model.AssignedDoctorName ?? "the doctor"). Review is pending.</span>
-        <a asp-controller="Consult" asp-action="Index" class="btn btn-sm btn-outline-primary">View status</a>
+    <div class="alert alert-info py-2 mb-4">
+        Your consultation was sent to @(Model.AssignedDoctorName ?? "the doctor"). Review is pending.
     </div>
 }
 
-<div class="mt-2 d-flex flex-wrap gap-2 align-items-center">
-    @if (session.SeverityResult != null)
-    {
-        <a asp-controller="Consult" asp-action="Index" class="btn btn-outline-success">
-            <span class="material-symbols-outlined align-middle" style="font-size:20px;">medical_services</span>
-            Contact doctor
-        </a>
-        @if (!Model.IsAssignedToDoctor || Model.HasPendingDoctorReview)
-        {
-            <form asp-controller="Consult" asp-action="Doctor" method="post" class="d-inline">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="sessionId" value="@session.Id" />
-                <button type="submit" class="btn btn-success">
-                    Send this assessment
-                </button>
-            </form>
-        }
-    }
+<div class="mt-2">
     <a asp-controller="Results" asp-action="DownloadReport" asp-route-sessionId="@session.Id" class="btn btn-success">
         <span class="material-symbols-outlined align-middle" style="font-size:20px;">download</span>
         Download PDF report
     </a>
-    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">Back to dashboard</a>
-    <a asp-controller="Dashboard" asp-action="History" class="btn btn-outline-primary">Test history</a>
 </div>
 
