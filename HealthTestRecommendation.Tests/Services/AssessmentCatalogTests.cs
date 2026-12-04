@@ -10,21 +10,56 @@ public class AssessmentCatalogTests
     private static AssessmentCatalog RealCatalog() => AssessmentCatalog.Load();
 
     [Fact]
-    public void Real_files_skip_no_rows_and_keep_159_symptoms()
+    public void Real_files_skip_no_rows_and_keep_205_symptoms()
     {
         var catalog = RealCatalog();
 
-        Assert.Equal(159, catalog.SymptomFeatures.Count);
+        Assert.Equal(205, catalog.SymptomFeatures.Count);
         Assert.Equal(0, catalog.SkippedFollowUpRows);
         Assert.Equal(0, catalog.SkippedRedFlagRows);
-        Assert.Equal(87, catalog.FollowUps.Count);
-        Assert.Equal(9, catalog.RedFlags.Count);
+        Assert.Equal(149, catalog.FollowUps.Count);
+        Assert.Equal(12, catalog.RedFlags.Count);
         Assert.DoesNotContain("age", catalog.SymptomFeatures);
         Assert.Contains("flank_pain", catalog.SymptomFeatures);
         Assert.Contains("pain_radiating_to_groin", catalog.SymptomFeatures);
         Assert.Contains("face_drooping", catalog.SymptomFeatures);
         Assert.Contains("itching_worse_at_night", catalog.SymptomFeatures);
         Assert.Contains("rash_between_fingers", catalog.SymptomFeatures);
+        Assert.Contains("weak_urine_stream", catalog.SymptomFeatures);
+        Assert.Contains("abnormal_menstruation", catalog.SymptomFeatures);
+        Assert.Contains("toothache", catalog.SymptomFeatures);
+        Assert.Contains(catalog.FollowUps, q => q.Gender == "Female" && q.AddsFeature == "excessive_hair_growth");
+        Assert.Contains(catalog.RedFlags, f => f.Id == "RF10");
+    }
+
+    [Fact]
+    public void Follow_up_queue_respects_patient_gender()
+    {
+        var catalog = RealCatalog();
+        var male = catalog.BuildQueue(new[] { "burning_micturition", "abnormal_menstruation" }, "Male");
+        Assert.Contains(male, q => q.AddsFeature == "testicular_pain");
+        Assert.DoesNotContain(male, q => q.AddsFeature == "abnormal_vaginal_discharge");
+        Assert.DoesNotContain(male, q => q.AddsFeature == "excessive_hair_growth");
+
+        var female = catalog.BuildQueue(new[] { "abnormal_menstruation" }, "Female");
+        Assert.Contains(female, q => q.AddsFeature == "excessive_hair_growth");
+        Assert.Contains(female, q => q.AddsFeature == "heavy_menstrual_bleeding");
+        Assert.DoesNotContain(female, q => q.AddsFeature == "testicular_pain");
+
+        var femaleBurn = catalog.BuildQueue(new[] { "burning_micturition" }, "Female");
+        Assert.Contains(femaleBurn, q => q.AddsFeature == "abnormal_vaginal_discharge");
+        Assert.DoesNotContain(femaleBurn, q => q.AddsFeature == "testicular_pain");
+    }
+
+    [Fact]
+    public void Gender_only_symptoms_are_hidden_from_the_other_sex()
+    {
+        Assert.True(BodyMapCatalog.IsVisibleForGender("weak_urine_stream", "Male"));
+        Assert.False(BodyMapCatalog.IsVisibleForGender("weak_urine_stream", "Female"));
+        Assert.True(BodyMapCatalog.IsVisibleForGender("abnormal_menstruation", "Female"));
+        Assert.False(BodyMapCatalog.IsVisibleForGender("abnormal_menstruation", "Male"));
+        Assert.True(BodyMapCatalog.IsVisibleForGender("chest_pain", "Male"));
+        Assert.True(BodyMapCatalog.IsVisibleForGender("chest_pain", "Female"));
     }
 
     [Fact]
@@ -76,6 +111,10 @@ public class AssessmentCatalogTests
         Assert.Contains("chest_pain", BodyMapCatalog.FeaturesFor("chest", "heart"));
         Assert.Contains("back_pain", BodyMapCatalog.FeaturesFor("back"));
         Assert.Contains("flank_pain", BodyMapCatalog.FeaturesFor("urinary"));
+        Assert.Contains("lower_right_abdominal_pain", BodyMapCatalog.FeaturesFor("stomach"));
+        Assert.Contains("weak_urine_stream", BodyMapCatalog.FeaturesFor("urinary"));
+        Assert.Contains("toothache", BodyMapCatalog.FeaturesFor("head"));
+        Assert.Contains("fracture_after_minor_injury", BodyMapCatalog.FeaturesFor("back"));
         Assert.Equal("chest", BodyMapCatalog.PrimaryRegion("chest_pain"));
         Assert.Equal("Chest", BodyMapCatalog.RegionLabel("chest"));
 
@@ -98,6 +137,12 @@ public class AssessmentCatalogTests
 
         var chest = catalog.Match(new[] { "chest_pain", "breathlessness" });
         Assert.Equal("RF1", Assert.Single(chest).Id);
+
+        var radiating = catalog.Match(new[] { "chest_pain", "pain_radiating_to_arm_or_jaw" });
+        Assert.Equal("RF10", Assert.Single(radiating).Id);
+
+        var pelvic = catalog.Match(new[] { "pelvic_pain", "high_fever" });
+        Assert.Equal("RF11", Assert.Single(pelvic).Id);
     }
 
     [Fact]

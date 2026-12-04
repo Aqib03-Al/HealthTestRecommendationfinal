@@ -188,6 +188,37 @@ Ada-style one-question flow in the MVC app. No LLM. Model and `POST /predict` co
 - Results advice: Mild = managed at home, Moderate = see a doctor, Severe = seek emergency care.
 - Checked with FastAPI v4: fever + pain behind the eyes + bleeding gums → RF7 and Dengue NS1 / Dengue IgM/IgG; burning urination + blood in urine + flank pain → Urine RE and Ultrasound KUB; chest pain + breathlessness → RF1.
 
+## Step 6f — +24 diseases / +14 tests expansion ⏳  (Nov 29, 2026)  version still **v4**
+Data paste validated; `prepare_data.py` now accepts strict Gender `Male`/`Female`.
+**Data:** 703 clean; **88** diseases; **205** symptoms; **76** tests; **5624** rows.
+
+### Step 6f-tests — force tree tests model ✅
+`train.py` restricts tests selection to DecisionTree/RandomForest (NB still in CV
+table). Note in metrics: RF chosen for SHAP; NB CV micro was **0.0083** higher.
+OOF retuned tests_threshold=**0.3**. Severity unchanged (RF, t_severe=0.45).
+
+| metric | NB tests (interim) | **RF tests (now)** |
+|--------|--------------------|--------------------|
+| Tests micro F1 | 0.852 | **0.930** |
+| Tests macro F1 | 0.773 | **0.860** |
+| Acceptance | 20/20 | **20/20** (19 PASS + 1 PASS-CONSIDER) |
+| Holdout | 9/10 | **8/10** (FAIL H07 Malaria, H08 Dengue) |
+| Gap scan | 33/13/6 | **39 / 10 / 3** |
+| New diseases check | 24/24 | **20/24** (FAIL BPH, Gout, Osteoporosis, Eczema) |
+
+Severity analysis (report only): `reports/severity_analysis.txt`.
+TEST Severe→Moderate=42; worst OOF: Prostatitis, Measles, PID, Pneumonia, Hep B
+(all BaseSeverity=Moderate). New BaseSeverity=Severe diseases (Angina/HF/Appendicitis/
+pancreatitis) are 100% Severe labels — not a label-generation issue.
+
+## Step 6f wiring — follow-ups / red flags / UI / tests ✅  (Nov 29, 2026)
+- Appended `follow_up_questions_new.csv` → **149** follow-ups; added `gender` column (Any/Male/Female).
+- Guided assessment filters follow-ups and symptom chips by patient gender.
+- Appended RF10–RF12 (chest radiating / pelvic+fever / swollen jaw+breathlessness).
+- Body-map regions updated for new symptoms; male/female-only chip lists.
+- Seeded **14** new tests into `SeedData/ml_tests.csv` (76 total), same upsert as Ultrasound KUB.
+- Catalogue: **205** symptoms; **0** CSV rows skipped.
+
 ## Where we are now
-**Model v4 after gap-scan data fix (RF+RF).** The patient app now runs the guided assessment against that model.
-Next: Step 9 pytest; holdout H07/H08 and AC19.
+**Model v4 (RF+RF) + end-to-end wiring.** Severity recall still low (0.782); optional
+fixes not applied. Next: Step 9 pytest / holdout control rows.

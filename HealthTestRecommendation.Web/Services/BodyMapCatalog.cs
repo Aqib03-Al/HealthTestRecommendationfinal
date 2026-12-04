@@ -30,6 +30,39 @@ public static class BodyMapCatalog
         "stomach_bleeding"
     };
 
+    /// <summary>Visible only when patient gender is Male.</summary>
+    public static readonly HashSet<string> MaleOnlyFeatures = new(StringComparer.Ordinal)
+    {
+        "weak_urine_stream",
+        "incomplete_bladder_emptying",
+        "testicular_pain",
+        "painful_ejaculation"
+    };
+
+    /// <summary>Visible only when patient gender is Female.</summary>
+    public static readonly HashSet<string> FemaleOnlyFeatures = new(StringComparer.Ordinal)
+    {
+        "heavy_menstrual_bleeding",
+        "painful_periods",
+        "abnormal_vaginal_discharge",
+        "vaginal_itching_or_soreness",
+        "bleeding_between_periods",
+        "breast_lump_or_swelling",
+        "nipple_discharge",
+        "excessive_hair_growth",
+        "abnormal_menstruation"
+    };
+
+    public static bool IsVisibleForGender(string feature, string? patientGender)
+    {
+        var gender = AssessmentCatalog.NormalizePatientGender(patientGender);
+        if (MaleOnlyFeatures.Contains(feature))
+            return gender == null || gender == "Male";
+        if (FemaleOnlyFeatures.Contains(feature))
+            return gender == null || gender == "Female";
+        return true;
+    }
+
     /// <summary>Optional medical-history / risk factors (collapsible UI).</summary>
     public static readonly IReadOnlyList<HistoryFeature> HistoryFeatures = new[]
     {
@@ -132,7 +165,11 @@ public static class BodyMapCatalog
             }),
             new BodySubArea("ears", "Ears", new[]
             {
-                "ear_pain", "ear_discharge", "reduced_hearing"
+                "ear_pain", "ear_discharge", "reduced_hearing", "ear_itching", "ear_fullness"
+            }),
+            new BodySubArea("teeth", "Teeth & gums", new[]
+            {
+                "toothache", "tooth_sensitivity", "tooth_discolouration", "gum_pain", "swollen_jaw"
             }),
             new BodySubArea("nerves", "Brain & nerves", new[]
             {
@@ -155,11 +192,17 @@ public static class BodyMapCatalog
             new BodySubArea("breathing", "Breathing & lungs", new[]
             {
                 "cough", "breathlessness", "phlegm", "blood_in_sputum", "wheezing", "whooping_cough",
-                "congestion", "mucoid_sputum", "rusty_sputum", "chest_pain"
+                "congestion", "mucoid_sputum", "rusty_sputum", "chest_pain", "chest_pain_on_exertion",
+                "pain_radiating_to_arm_or_jaw", "breathlessness_lying_flat", "cough_at_night"
             }),
             new BodySubArea("heart", "Heart", new[]
             {
-                "chest_pain", "fast_heart_rate", "palpitations"
+                "chest_pain", "fast_heart_rate", "palpitations", "chest_pain_on_exertion",
+                "pain_radiating_to_arm_or_jaw"
+            }),
+            new BodySubArea("breast", "Breast", new[]
+            {
+                "breast_pain", "breast_lump_or_swelling", "nipple_discharge"
             })
         }),
         new("stomach", "Stomach", "front", true, new[]
@@ -170,7 +213,9 @@ public static class BodyMapCatalog
                 "constipation", "bloody_stool", "acidity", "indigestion", "cramps",
                 "distention_of_abdomen", "swelling_of_stomach", "loss_of_appetite", "passage_of_gases",
                 "stomach_bleeding", "ulcers_on_tongue", "pain_during_bowel_movements",
-                "pain_in_anal_region", "irritation_in_anus", "worms_in_stool"
+                "pain_in_anal_region", "irritation_in_anus", "worms_in_stool",
+                "early_satiety", "upper_right_abdominal_pain", "lower_right_abdominal_pain",
+                "pain_relieved_by_leaning_forward", "pain_radiating_to_right_shoulder"
             })
         }),
         new("urinary", "Urinary / pelvis", "front", true, new[]
@@ -179,7 +224,11 @@ public static class BodyMapCatalog
             {
                 "burning_micturition", "blood_in_urine", "foul_smell_of_urine", "polyuria",
                 "continuous_feel_of_urine", "dark_urine", "yellow_urine", "reduced_urine",
-                "flank_pain", "pain_radiating_to_groin", "spotting_urination", "bladder_discomfort"
+                "flank_pain", "pain_radiating_to_groin", "spotting_urination", "bladder_discomfort",
+                "weak_urine_stream", "incomplete_bladder_emptying", "testicular_pain",
+                "painful_ejaculation", "pelvic_pain", "heavy_menstrual_bleeding", "painful_periods",
+                "abnormal_vaginal_discharge", "vaginal_itching_or_soreness", "bleeding_between_periods",
+                "pain_during_intercourse", "infertility", "abnormal_menstruation"
             })
         }),
         new("limbs", "Arms, legs & joints", "both", true, new[]
@@ -190,7 +239,9 @@ public static class BodyMapCatalog
                 "small_dents_in_nails", "weakness_in_limbs", "muscle_pain", "joint_pain",
                 "swelling_joints", "movement_stiffness", "knee_pain", "hip_joint_pain",
                 "painful_walking", "swollen_legs", "swollen_blood_vessels", "prominent_veins_on_calf",
-                "muscle_weakness", "muscle_wasting"
+                "muscle_weakness", "muscle_wasting", "big_toe_pain", "warm_red_joint",
+                "shooting_leg_pain", "tingling_in_legs", "numbness_in_legs",
+                "thick_discoloured_nails", "nail_separating_from_bed"
             })
         }),
         new("back", "Back", "back", true, new[]
@@ -198,7 +249,8 @@ public static class BodyMapCatalog
             new BodySubArea("back", "Upper & lower back", new[]
             {
                 "back_pain", "neck_pain", "flank_pain", "pain_radiating_to_groin",
-                "muscle_pain", "muscle_weakness", "bone_pain"
+                "muscle_pain", "muscle_weakness", "bone_pain",
+                "fracture_after_minor_injury", "stooped_posture_or_height_loss"
             })
         }),
         new("skin", "Skin", "extra", false, new[]
@@ -208,7 +260,10 @@ public static class BodyMapCatalog
                 "itching", "skin_rash", "itching_worse_at_night", "rash_between_fingers",
                 "skin_peeling", "blister", "red_spots_over_body", "nodal_skin_eruptions",
                 "dischromic_patches", "silver_like_dusting", "yellow_crust_ooze", "scurring",
-                "blackheads", "pus_filled_pimples", "skin_ulcer", "bruising", "internal_itching"
+                "blackheads", "pus_filled_pimples", "skin_ulcer", "bruising", "internal_itching",
+                "dry_cracked_skin", "painful_pus_filled_lump", "warm_swollen_skin",
+                "skin_tingling_or_burning_pain", "one_sided_rash", "excessive_hair_growth",
+                "dark_patches_on_neck_or_armpits"
             })
         }),
         new("general", "Whole body", "extra", false, new[]
@@ -222,7 +277,10 @@ public static class BodyMapCatalog
                 "pale_skin", "yellowish_skin", "acute_liver_failure", "fluid_overload",
                 "enlarged_thyroid", "family_history", "history_of_alcohol_consumption",
                 "receiving_blood_transfusion", "receiving_unsterile_injections",
-                "extra_marital_contacts", "slow_healing_wound"
+                "extra_marital_contacts", "slow_healing_wound",
+                "dry_cracked_skin", "painful_pus_filled_lump", "warm_swollen_skin",
+                "skin_tingling_or_burning_pain", "one_sided_rash", "excessive_hair_growth",
+                "dark_patches_on_neck_or_armpits"
             })
         })
     };

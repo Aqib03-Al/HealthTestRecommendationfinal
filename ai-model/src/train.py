@@ -55,6 +55,8 @@ MACRO_F1_DROP_MAX = 0.03
 # Prefer RandomForest when its CV score is within this margin of the best model
 # (comparable accuracy + TreeSHAP + better-calibrated probabilities).
 RF_NEAR_TIE_MARGIN = 0.005
+# Tests selection is limited to tree models so TreeSHAP explanations work.
+TREE_TESTS_MODELS = ("DecisionTree", "RandomForest")
 METRICS_V4_NB_PATH = MODELS_DIR / "metrics_v4_nb.json"
 RF_NEAR_TIE_REASON = (
     f"CV score within {RF_NEAR_TIE_MARGIN} of best; chose RandomForest for "
@@ -486,7 +488,10 @@ def _print_cv_table(rows: list[dict], best_sev: str, best_tests: str) -> None:
         print("  ".join(line[i].ljust(widths[i]) for i in range(len(headers))))
     print("=" * len(bar))
     print(f"Best SEVERITY: {best_sev}  (highest CV severity macro F1)")
-    print(f"Best TESTS:    {best_tests}  (highest CV tests micro F1, tie-break macro F1)")
+    print(
+        f"Best TESTS:    {best_tests}  "
+        "(tree models only for SHAP; highest CV tests micro F1, tie-break macro F1)"
+    )
 
 
 def _print_final_table(argmax_scores: dict, rule_scores: dict, tests_scores: dict) -> None:
@@ -781,7 +786,10 @@ def train_all() -> dict:
 
     sev_base_reason = "highest CV severity macro F1 on TRAIN GroupKFold"
     tests_base_reason = (
-        "highest CV tests micro F1 on TRAIN GroupKFold; tie-break CV macro F1"
+        "highest CV tests micro F1 among tree models "
+        f"({', '.join(TREE_TESTS_MODELS)}) on TRAIN GroupKFold; "
+        "tie-break CV macro F1; NaiveBayes kept in CV table only "
+        "(excluded from selection for TreeSHAP explainability)"
     )
     # Severity: highest mean, then lower std. Near-tie still keys off mean gap only.
     best_sev_row, sev_reason = _choose_with_rf_near_tie(
@@ -801,17 +809,36 @@ def train_all() -> dict:
     best_sev_row = next(
         row for row in cv_rows if row["model_name"] == best_sev_row["model_name"]
     )
+    # Tests: tree models only (SHAP TreeExplainer). NB still reported in CV.
+    tree_tests_rows = [
+        row for row in cv_rows if row["model_name"] in TREE_TESTS_MODELS
+    ]
+    if not tree_tests_rows:
+        raise RuntimeError("No tree-model CV rows available for tests selection")
     best_tst_row, tests_reason = _choose_with_rf_near_tie(
-        cv_rows,
+        tree_tests_rows,
         score_key="tests_micro_mean",
         secondary_keys=["tests_macro_mean"],
         base_reason=tests_base_reason,
     )
+    nb_row = next(row for row in cv_rows if row["model_name"] == "NaiveBayes")
+    nb_gap = float(nb_row["tests_micro_mean"]) - float(best_tst_row["tests_micro_mean"])
+    if nb_gap > 0:
+        tests_model_selection_note = (
+            f"{best_tst_row['model_name']} chosen for SHAP explainability; "
+            f"NaiveBayes CV micro F1 was {nb_gap:.4f} higher"
+        )
+    else:
+        tests_model_selection_note = (
+            f"{best_tst_row['model_name']} chosen for SHAP explainability; "
+            f"NaiveBayes CV micro F1 was {-nb_gap:.4f} lower or equal"
+        )
     best_severity_name = best_sev_row["model_name"]
     best_tests_name = best_tst_row["model_name"]
     _print_cv_table(cv_rows, best_severity_name, best_tests_name)
     print(f"Severity choice reason: {sev_reason}")
     print(f"Tests choice reason:    {tests_reason}")
+    print(f"Tests selection note:   {tests_model_selection_note}")
 
     sev_params = sev_rf_params if best_severity_name == "RandomForest" else None
     tst_params = tst_rf_params if best_tests_name == "RandomForest" else None
@@ -915,7 +942,11 @@ def train_all() -> dict:
             "best_tests_reason": tests_reason,
             "best_tests_cv_micro_f1_mean": best_tst_row["tests_micro_mean"],
             "best_tests_cv_macro_f1_mean": best_tst_row["tests_macro_mean"],
+            "tests_model_selection_note": tests_model_selection_note,
+            "tests_selection_pool": list(TREE_TESTS_MODELS),
             "rf_near_tie_margin": RF_NEAR_TIE_MARGIN,
+            "naivebayes_tests_cv_micro_f1_mean": nb_row["tests_micro_mean"],
+            "naivebayes_tests_cv_macro_f1_mean": nb_row["tests_macro_mean"],
         },
         "rf_params": rf_params,
         "rf_severity_grid": sev_rf_grid,

@@ -15,6 +15,8 @@ Last updated: November 28, 2026
       face_drooping, duration_overrides.csv, holdout_cases.csv (eval only).
       Version still "v4". Gap PASS 39→40; target diseases improved;
       acceptance 19/20; holdout 8/10 (H07 Malaria, H08 Dengue fail)
+- [x] Step 6f: +24 diseases / +14 tests — prepare+train done (v4 overwrite;
+      RF sev + RF tests). Follow-ups/red flags/UI wired (Nov 29, 2026)
 - [x] Step 7: src/explain.py — SHAP reasons for severity and each test, fallback to feature importance; priority Recommended / Likely needed / Consider
 - [x] Step 8: api/main.py — FastAPI: POST /predict, GET /health, GET /symptoms, GET /tests
 - [ ] Step 9: tests/ — pytest for model and API
@@ -35,11 +37,12 @@ Last updated: November 28, 2026
 - Holdout H07/H08 (Malaria/Dengue control) and AC19 (H. pylori)
 - Gap-scan leftovers: Malaria top3 MISS; Hep A/C/E, TB, Peptic ulcer PARTIAL
 
-## Guided assessment ✅  (Nov 28, 2026)
+## Guided assessment ✅  (Nov 28, 2026; extended Nov 29)
 - [x] One question per screen: start, symptom search, follow-ups (max 8), days, intensity, frequency, red-flag notice, review
 - [x] Yes on a follow-up adds that ML feature; review and results mark follow-up symptoms
-- [x] Red flags are a notice only (RF1, RF7 checked). They do not change the prediction
+- [x] Red flags are a notice only (RF1–RF12). They do not change the prediction
 - [x] Severity advice on the results page
+- [x] Gender-aware follow-ups + gender-filtered symptom chips; 14 new tests seeded
 
 ## Suggested next step
 Step 9 pytest; optionally add more Malaria/Dengue sparse rows if holdout controls stay weak.

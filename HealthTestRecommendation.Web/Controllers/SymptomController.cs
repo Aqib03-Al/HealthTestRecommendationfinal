@@ -219,7 +219,7 @@ public class SymptomController : Controller
         if (session.WizardStep != AssessmentSteps.Symptoms) return ToStep(session);
 
         SetPage();
-        var options = await ActiveSymptomsAsync(ct);
+        var options = await ActiveSymptomsAsync(session.AssessmentGender, ct);
         var selected = session.SessionSymptoms
             .Where(s => s.Source == SessionSymptomSource.Selected)
             .OrderBy(s => s.Id)
@@ -258,6 +258,9 @@ public class SymptomController : Controller
         var session = owned.Session!;
         var posted = (symptomIds ?? Array.Empty<int>()).Where(id => id > 0).Distinct().ToList();
         var known = await _db.Symptoms.Where(s => s.IsActive && s.MlFeatureName != null && posted.Contains(s.Id)).ToListAsync(ct);
+        known = known
+            .Where(s => BodyMapCatalog.IsVisibleForGender(s.MlFeatureName!, session.AssessmentGender))
+            .ToList();
         var byId = known.ToDictionary(s => s.Id);
         var ordered = posted.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
         if (ordered.Count == 0)
@@ -277,7 +280,8 @@ public class SymptomController : Controller
             });
         }
 
-        var queue = AssessmentFlow.ToAnswers(_catalog.BuildQueue(ordered.Select(s => s.MlFeatureName!).ToList()));
+        var queue = AssessmentFlow.ToAnswers(
+            _catalog.BuildQueue(ordered.Select(s => s.MlFeatureName!).ToList(), session.AssessmentGender));
         session.FollowUpQueueJson = AssessmentFlow.WriteQueue(queue);
         session.FollowUpIndex = 0;
         session.RedFlagAcknowledged = false;
@@ -682,25 +686,27 @@ public class SymptomController : Controller
         }
     }
 
-    private async Task<List<SymptomOptionVm>> ActiveSymptomsAsync(CancellationToken ct)
+    private async Task<List<SymptomOptionVm>> ActiveSymptomsAsync(string? gender, CancellationToken ct)
     {
         var rows = await _db.Symptoms.AsNoTracking()
             .Where(s => s.IsActive && s.MlFeatureName != null)
             .OrderBy(s => s.DisplayOrder)
             .Select(s => new { s.Id, s.Name, Feature = s.MlFeatureName! })
             .ToListAsync(ct);
-        return rows.Select(s =>
-        {
-            var region = BodyMapCatalog.PrimaryRegion(s.Feature);
-            return new SymptomOptionVm
+        return rows
+            .Where(s => BodyMapCatalog.IsVisibleForGender(s.Feature, gender))
+            .Select(s =>
             {
-                Id = s.Id,
-                Name = s.Name,
-                Feature = s.Feature,
-                Region = region,
-                RegionLabel = BodyMapCatalog.RegionLabel(region)
-            };
-        }).ToList();
+                var region = BodyMapCatalog.PrimaryRegion(s.Feature);
+                return new SymptomOptionVm
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    Feature = s.Feature,
+                    Region = region,
+                    RegionLabel = BodyMapCatalog.RegionLabel(region)
+                };
+            }).ToList();
     }
 
     private AssessmentChromeModel Chrome(UserSession session, bool includeSafety = false)

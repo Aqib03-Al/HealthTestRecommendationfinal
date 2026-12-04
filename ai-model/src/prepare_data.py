@@ -430,7 +430,8 @@ def validate_mapping() -> tuple[pd.DataFrame, pd.DataFrame]:
     if bad_severity:
         errors.append(f"Invalid BaseSeverity values: {bad_severity}")
 
-    allowed_gender = {"Any", "Female-mostly", "Male-mostly"}
+    # Male/Female = strict (always that sex). *-mostly = probabilistic.
+    allowed_gender = {"Any", "Female-mostly", "Male-mostly", "Male", "Female"}
     bad_gender = sorted(
         set(disease_profile["Gender"].astype(str).str.strip()) - allowed_gender
     )
@@ -519,6 +520,10 @@ def _sample_gender(gender_rule: str, rng: np.random.Generator) -> int:
     rule = gender_rule.strip()
     if rule == "Any":
         return int(rng.random() < 0.5)
+    if rule == "Male":
+        return 1
+    if rule == "Female":
+        return 0
     if rule == "Male-mostly":
         return int(rng.random() < GENDER_MOSTLY_PROB)
     if rule == "Female-mostly":
