@@ -125,7 +125,55 @@
 {
     <div class="pp-side-panel">
         <h2 class="h6 fw-bold mb-3">Your assessments</h2>
-        <div class="table-responsive">
+        <div class="ph-stack-cards d-sm-none">
+            @foreach (var s in Model.SubmittedSessions)
+            {
+                <article class="ph-stack-card">
+                    <div class="ph-stack-row">
+                        <span class="ph-stack-label">Date</span>
+                        <span class="ph-stack-value ph-stack-date">@s.Label</span>
+                    </div>
+                    <div class="ph-stack-row">
+                        <span class="ph-stack-label">Severity</span>
+                        <span class="ph-stack-value">@s.Severity</span>
+                    </div>
+                    <div class="ph-stack-row">
+                        <span class="ph-stack-label">Consult</span>
+                        <span class="ph-stack-value">
+                            @if (s.IsCurrentConsult)
+                            {
+                                <span class="badge bg-primary-subtle text-primary">Active</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </span>
+                    </div>
+                    <div class="ph-stack-row">
+                        <span class="ph-stack-label">Doctor</span>
+                        <span class="ph-stack-value">
+                            @if (s.HasDoctorReview)
+                            {
+                                <span class="badge bg-success-subtle text-success">Reviewed</span>
+                            }
+                            else if (s.IsCurrentConsult && Model.Status == PatientConsultStatusKind.PendingReview)
+                            {
+                                <span class="badge bg-warning-subtle text-dark">Pending</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </span>
+                    </div>
+                    <div class="ph-stack-actions">
+                        <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@s.SessionId" class="btn btn-outline-primary w-100">View</a>
+                    </div>
+                </article>
+            }
+        </div>
+        <div class="table-responsive d-none d-sm-block">
             <table class="table table-sm align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -140,7 +188,7 @@
                     @foreach (var s in Model.SubmittedSessions)
                     {
                         <tr>
-                            <td>@s.Label</td>
+                            <td class="text-nowrap">@s.Label</td>
                             <td>@s.Severity</td>
                             <td>
                                 @if (s.IsCurrentConsult)

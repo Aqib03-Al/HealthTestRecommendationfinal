@@ -19,20 +19,23 @@ public class PatientsController : Controller
     private readonly IUserSessionRepository _sessions;
     private readonly DoctorConsultService _consult;
     private readonly ActivityLogService _activityLog;
+    private readonly AssessmentCatalog _catalog;
 
     public PatientsController(
         AppDbContext db,
         IUserSessionRepository sessions,
         DoctorConsultService consult,
-        ActivityLogService activityLog)
+        ActivityLogService activityLog,
+        AssessmentCatalog catalog)
     {
         _db = db;
         _sessions = sessions;
         _consult = consult;
         _activityLog = activityLog;
+        _catalog = catalog;
     }
 
-    public async Task<IActionResult> Review(int patientId, CancellationToken ct)
+    public async Task<IActionResult> Review(int patientId, bool edit = false, CancellationToken ct = default)
     {
         ViewData["Title"] = "Review recommendation";
         ViewData["DoctorNav"] = "dashboard";
@@ -67,16 +70,31 @@ public class PatientsController : Controller
             .ToListAsync(ct);
 
         var existingReview = await _consult.GetReviewForSessionAsync(sessionId.Value, ct);
+        var features = session.SessionSymptoms?
+            .Select(s => s.Symptom.MlFeatureName)
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Cast<string>()
+            ?? Enumerable.Empty<string>();
+        var redFlags = _catalog.Match(features).Select(f => f.MessageEn).Where(m => !string.IsNullOrWhiteSpace(m)).ToList();
+
+        var isEditMode = existingReview == null || edit;
 
         return View(new DoctorReviewViewModel
         {
             PatientId = patientId,
             PatientName = assignment.Patient.Name,
+            PatientAge = session.AssessmentAge ?? assignment.Patient.Age,
+            PatientGender = session.AssessmentGender ?? assignment.Patient.Gender,
             SessionId = sessionId.Value,
             Session = session,
             RecommendationEngine = FormatModelLabel(session.SeverityResult?.ModelVersion),
+            SeverityAdviceText = session.SeverityResult != null
+                ? SeverityAdvice.For(session.SeverityResult.SeverityLevel)
+                : null,
+            RedFlagMessages = redFlags,
             AvailableTests = tests,
-            ExistingReview = existingReview
+            ExistingReview = existingReview,
+            IsEditMode = isEditMode
         });
     }
 

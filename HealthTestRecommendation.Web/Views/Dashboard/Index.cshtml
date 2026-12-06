@@ -4,12 +4,7 @@
 }
 <div class="pp-topbar">
     <div class="pp-welcome">
-        <h1>Hello, @Model.UserName</h1>
-        <p>Welcome back to your health overview.</p>
-        @if (Model.InProgressSessionCount > 0)
-        {
-            <p class="small text-primary fw-semibold mb-0 mt-2">You have @Model.InProgressSessionCount symptom analysis(es) in progress — <a asp-controller="Symptom" asp-action="Index">continue</a>.</p>
-        }
+        <h1>Welcome back, @Model.UserName</h1>
     </div>
     <div class="d-flex align-items-center gap-2">
         <img src="@Model.AvatarUrl" width="42" height="42" class="rounded-circle border" alt="" />

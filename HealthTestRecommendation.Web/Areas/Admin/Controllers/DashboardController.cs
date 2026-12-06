@@ -180,9 +180,7 @@ public class DashboardController : Controller
         }
 
         user.Name = model.Name.Trim();
-        user.Age = model.Age;
-        user.Gender = string.IsNullOrWhiteSpace(model.Gender) ? null : model.Gender.Trim();
-        user.PreExistingConditions = string.IsNullOrWhiteSpace(model.PreExistingConditions) ? null : model.PreExistingConditions.Trim();
+        // Age / Gender / PreExistingConditions are patient fields — not updated for Admin.
 
         if (!string.IsNullOrWhiteSpace(model.NewPassword))
             user.PasswordHash = _auth.HashPassword(model.NewPassword);

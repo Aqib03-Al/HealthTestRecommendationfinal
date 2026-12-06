@@ -1,11 +1,39 @@
 .doc-sidebar .doc-logo-mark {
-    background: linear-gradient(135deg, #0d9488, #0f766e);
+    background: linear-gradient(145deg, #0f766e 0%, #14b8a6 100%);
 }
 
 .doc-body .adm-nav-link.active {
-    border-left-color: #0d9488;
+    background: #f0fdfa;
+    color: #0f766e;
+    border-left-color: #14b8a6;
 }
 
 .doc-pending-badge {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
+}
+
+.doc-review-form {
+    padding-bottom: 1rem;
+}
+
+.doc-review-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    margin-top: 0.5rem;
+    background: #fff;
+    border: 1px solid var(--adm-border, #e2e8f0);
+    border-radius: 12px;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+}
+
+@media (max-width: 575.98px) {
+    .doc-review-actions .btn {
+        width: 100%;
+        min-height: 44px;
+    }
 }

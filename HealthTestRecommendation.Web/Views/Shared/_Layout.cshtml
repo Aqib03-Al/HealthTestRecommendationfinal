@@ -3,27 +3,22 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - PredictHealth</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <title>@ViewData["Title"] - Pre-Check</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" asp-append-version="true" />
+    <partial name="_BootstrapCss" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
-    <style>
-        .brand-icon { font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24; }
-    </style>
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="ph-body bg-light">
     <header class="ph-site-header sticky-top shadow-sm">
         <nav class="navbar navbar-expand-lg navbar-light">
             <div class="container py-2">
-                <a class="navbar-brand ph-brand py-0" asp-controller="Home" asp-action="Index">
-                    <span class="ph-brand-mark" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 4v16M4 12h16" stroke="white" stroke-width="2.5" stroke-linecap="round" />
-                        </svg>
-                    </span>
-                    <span class="ph-brand-text">PredictHealth</span>
+                <a class="navbar-brand ph-brand py-0 d-inline-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    @{ ViewData["LogoSize"] = "32"; }
+                    <partial name="_Logo" />
+                    <span class="ph-brand-text">Pre-Check</span>
                 </a>
                 <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -97,15 +92,12 @@
         <div class="container">
             <div class="row g-4 pb-4">
                 <div class="col-md-4">
-                    <a class="ph-brand mb-2 d-inline-flex" asp-controller="Home" asp-action="Index">
-                        <span class="ph-brand-mark" style="width:36px;height:36px;border-radius:10px;">
-                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:20px;height:20px;">
-                                <path d="M12 4v16M4 12h16" stroke="white" stroke-width="2.5" stroke-linecap="round" />
-                            </svg>
-                        </span>
-                        <span class="ph-brand-text" style="font-size:1.1rem;">PredictHealth</span>
+                    <a class="ph-brand mb-2 d-inline-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                        @{ ViewData["LogoSize"] = "36"; }
+                        <partial name="_Logo" />
+                        <span class="ph-brand-text" style="font-size:1.1rem;">Pre-Check</span>
                     </a>
-                    <p class="text-muted small mb-0 mt-2" style="max-width: 18rem;">AI-powered diagnostics guidance. Get smarter test recommendations — not a clinical diagnosis.</p>
+                    <p class="text-muted small mb-0 mt-2" style="max-width: 18rem;">Test guidance before your doctor visit. Pre-Check does not diagnose diseases or replace a doctor.</p>
                 </div>
                 <div class="col-6 col-md-2">
                     <h6 class="text-uppercase mb-3">Product</h6>
@@ -131,7 +123,7 @@
                 </div>
             </div>
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top border-light-subtle">
-                <p class="text-muted small mb-0">&copy; @DateTime.UtcNow.Year PredictHealth. All rights reserved.</p>
+                <p class="text-muted small mb-0">&copy; @DateTime.UtcNow.Year Pre-Check — FYP, COMSATS University Islamabad, Vehari Campus</p>
                 <div class="ph-social d-flex gap-3 align-items-center">
                     <a href="#" aria-label="X" class="d-inline-flex text-decoration-none">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
@@ -143,7 +135,7 @@
             </div>
         </div>
     </footer>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <partial name="_BootstrapJs" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -6,7 +6,7 @@
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <h1 class="display-6 fw-bold mb-2 text-center" style="letter-spacing: -0.02em;">How it works</h1>
-        <p class="text-muted text-center mb-5">End-to-end flow from registration to explainable test suggestions.</p>
+        <p class="text-muted text-center mb-5">Get the right tests before your doctor visit — Pre-Check does not diagnose diseases.</p>
 
         <div class="ph-how mb-5">
             <div class="ph-how-item">
@@ -15,8 +15,8 @@
                     <div class="ph-how-line"></div>
                 </div>
                 <div class="ph-how-body pb-1">
-                    <h3 class="h5 fw-bold">Register or sign in</h3>
-                    <p>Create a patient account with basic demographics and optional health notes for safer suggestions.</p>
+                    <h3 class="h5 fw-bold">Select symptoms on the body map</h3>
+                    <p>Tap where it hurts or search what you feel. You can add more than one area.</p>
                 </div>
             </div>
             <div class="ph-how-item">
@@ -25,8 +25,8 @@
                     <div class="ph-how-line"></div>
                 </div>
                 <div class="ph-how-body pb-1">
-                    <h3 class="h5 fw-bold">Select symptoms</h3>
-                    <p>Choose what you feel now (or recently). You can refine with severity, timing, and associated signs.</p>
+                    <h3 class="h5 fw-bold">Answer a few follow-up questions</h3>
+                    <p>Short adaptive questions help Pre-Check understand context without claiming a diagnosis.</p>
                 </div>
             </div>
             <div class="ph-how-item">
@@ -34,29 +34,9 @@
                     <span class="ph-how-dot">3</span>
                     <div class="ph-how-line"></div>
                 </div>
-                <div class="ph-how-body pb-1">
-                    <h3 class="h5 fw-bold">Answer follow-up questions</h3>
-                    <p>Short adaptive questionnaires help the engine understand risk context without claiming a diagnosis.</p>
-                </div>
-            </div>
-            <div class="ph-how-item">
-                <div class="ph-how-rail">
-                    <span class="ph-how-dot">4</span>
-                    <div class="ph-how-line"></div>
-                </div>
-                <div class="ph-how-body pb-1">
-                    <h3 class="h5 fw-bold">Severity-aware analysis</h3>
-                    <p>Inputs are combined into a structured profile used only to rank general screening tests, not to label illness.</p>
-                </div>
-            </div>
-            <div class="ph-how-item">
-                <div class="ph-how-rail">
-                    <span class="ph-how-dot">5</span>
-                    <div class="ph-how-line"></div>
-                </div>
                 <div class="ph-how-body">
-                    <h3 class="h5 fw-bold">Results with explanations</h3>
-                    <p>View suggested tests and why each one matters. Export or discuss the summary with your doctor.</p>
+                    <h3 class="h5 fw-bold">Get your tests with reasons</h3>
+                    <p>Download a PDF report, find nearby labs, and walk into your doctor visit with reports ready.</p>
                 </div>
             </div>
         </div>
@@ -64,11 +44,11 @@
         <div class="d-flex flex-wrap gap-3 justify-content-center">
             @if (isLoggedIn)
             {
-                <a asp-controller="Symptom" asp-action="Index" class="btn ph-btn-primary-lg">Start symptom analysis</a>
+                <a asp-controller="Symptom" asp-action="Index" class="btn ph-btn-primary-lg">Start symptom check</a>
             }
             else
             {
-                <a asp-controller="Account" asp-action="Register" class="btn ph-btn-primary-lg">Start symptom analysis</a>
+                <a asp-controller="Account" asp-action="Register" class="btn ph-btn-primary-lg">Start symptom check</a>
             }
             <a asp-controller="Home" asp-action="Index" class="btn ph-btn-outline-lg">Back to home</a>
         </div>

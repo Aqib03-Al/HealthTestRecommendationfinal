@@ -149,29 +149,21 @@ else if (Model.IsAssignedToDoctor && Model.HasPendingDoctorReview)
     </div>
 }
 
+@* Page-specific actions only — Dashboard / History / Contact doctor live in the sidebar. *@
 <div class="mt-2 d-flex flex-wrap gap-2 align-items-center">
-    @if (session.SeverityResult != null)
-    {
-        <a asp-controller="Consult" asp-action="Index" class="btn btn-outline-success">
-            <span class="material-symbols-outlined align-middle" style="font-size:20px;">medical_services</span>
-            Contact doctor
-        </a>
-        @if (!Model.IsAssignedToDoctor || Model.HasPendingDoctorReview)
-        {
-            <form asp-controller="Consult" asp-action="Doctor" method="post" class="d-inline">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="sessionId" value="@session.Id" />
-                <button type="submit" class="btn btn-success">
-                    Send this assessment
-                </button>
-            </form>
-        }
-    }
     <a asp-controller="Results" asp-action="DownloadReport" asp-route-sessionId="@session.Id" class="btn btn-success">
         <span class="material-symbols-outlined align-middle" style="font-size:20px;">download</span>
         Download PDF report
     </a>
-    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">Back to dashboard</a>
-    <a asp-controller="Dashboard" asp-action="History" class="btn btn-outline-primary">Test history</a>
+    @if (session.SeverityResult != null && (!Model.IsAssignedToDoctor || Model.HasPendingDoctorReview))
+    {
+        <form asp-controller="Consult" asp-action="Doctor" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="sessionId" value="@session.Id" />
+            <button type="submit" class="btn btn-outline-success">
+                Send this assessment
+            </button>
+        </form>
+    }
 </div>
 

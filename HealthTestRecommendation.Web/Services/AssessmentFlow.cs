@@ -36,7 +36,7 @@ public static class AssessmentCopy
             : $"Hello {firstName}. Let’s understand what you’re feeling";
 
     public const string WelcomeSub =
-        "A few short clinical questions. About two minutes. This suggests useful tests — it is not a diagnosis.";
+        "A few short clinical questions. About two minutes. Pre-Check suggests useful tests — it is not a diagnosis.";
 
     public const string Age = "How old are you?";
     public const string AgeSub = "This helps tailor what we ask next.";

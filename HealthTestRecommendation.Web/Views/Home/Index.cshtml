@@ -5,143 +5,204 @@
     var isLoggedIn = Context.Session.IsAuthenticated();
 }
 
-<section class="ph-hero">
+<section class="ph-hero pc-reveal">
     <div class="container">
-        <div class="row align-items-center g-5 g-lg-5">
-            <div class="col-lg-6 order-lg-1 order-2">
-                <span class="ph-hero-badge">AI-powered diagnostics</span>
-                <h1>
-                    Smarter health insights,
-                    <span class="ph-accent-word">faster</span> test guidance.
-                </h1>
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-12 col-lg-6 order-lg-1 order-2">
+                <span class="ph-hero-badge">AI-POWERED TEST GUIDANCE</span>
+                <h1>Get the right tests before your doctor visit.</h1>
                 <p class="ph-hero-lead mb-4">
-                    Report your symptoms, refine severity with follow-up questions, and receive explainable recommendations for general medical tests — built for clarity and trust.
+                    Tell us your symptoms. Pre-Check suggests the essential lab tests,
+                    with a clear reason for each — so you see the doctor once, with your
+                    reports in hand.
                 </p>
                 <div class="d-flex flex-wrap gap-3">
                     @if (isLoggedIn)
                     {
-                        <a asp-controller="Symptom" asp-action="Index" class="btn ph-btn-primary-lg">Start symptom analysis</a>
+                        <a asp-controller="Symptom" asp-action="Index" class="btn ph-btn-primary-lg">Start symptom check</a>
                     }
                     else
                     {
-                        <a asp-controller="Account" asp-action="Register" class="btn ph-btn-primary-lg">Start symptom analysis</a>
+                        <a asp-controller="Account" asp-action="Register" class="btn ph-btn-primary-lg">Start symptom check</a>
                     }
-                    <a href="#how-it-works" class="btn ph-btn-outline-lg">Learn more</a>
+                    <a href="#how-it-works" class="btn ph-btn-outline-lg">See how it works</a>
                 </div>
             </div>
-            <div class="col-lg-6 order-lg-2 order-1">
-                <div class="ph-hero-img-wrap">
-                    <img src="~/images/hero-landing.jpg"
-                         alt="Healthcare professional reviewing patient care"
-                         width="600"
-                         height="750"
-                         loading="eager"
-                         fetchpriority="high"
-                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=80';" />
+            <div class="col-12 col-lg-6 order-lg-2 order-1">
+                <p class="small text-uppercase fw-bold text-muted mb-2 letter-space">Example result</p>
+                <div class="pc-mock-card" aria-hidden="true">
+                    <div class="pc-mock-head">
+                        <span class="fw-bold">Your recommendations</span>
+                        <span class="badge bg-warning-subtle text-dark">Moderate</span>
+                    </div>
+                    <p class="small text-muted mb-3">See a doctor · Confidence 52%</p>
+                    <div class="pc-mock-row">
+                        <div>
+                            <span class="fw-semibold">CBC</span>
+                            <span class="badge bg-primary-subtle text-primary ms-1">Recommended</span>
+                        </div>
+                        <span class="small text-muted">81%</span>
+                    </div>
+                    <p class="pc-mock-why small mb-2">Why this test? Checks infection and blood cell counts.</p>
+                    <div class="pc-mock-row">
+                        <div>
+                            <span class="fw-semibold">Chest X-Ray</span>
+                            <span class="badge bg-info-subtle text-info ms-1">Likely needed</span>
+                        </div>
+                        <span class="small text-muted">66%</span>
+                    </div>
+                    <div class="pc-mock-row mb-0">
+                        <div>
+                            <span class="fw-semibold">CRP</span>
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">Consider</span>
+                        </div>
+                        <span class="small text-muted">35%</span>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<section class="ph-section ph-section-alt" id="features">
+<section class="ph-section pc-reveal" id="the-problem">
     <div class="container">
-        <h2 class="ph-section-title">Advanced AI diagnostics</h2>
-        <p class="ph-section-sub">Our pipeline combines structured symptom data, severity signals, and transparent reasoning to suggest relevant screening tests.</p>
+        <h2 class="ph-section-title">The problem</h2>
+        <p class="ph-section-sub">Two doctor visits cost time and money when tests could come first.</p>
         <div class="row g-4">
-            <div class="col-md-6 col-xl-3">
-                <div class="ph-feature-card">
-                    <div class="ph-feature-icon">
-                        <span class="material-symbols-outlined" aria-hidden="true">neurology</span>
-                    </div>
-                    <h3>Symptom intelligence</h3>
-                    <p>Capture chief complaints and modifiers so the model understands context, not just keywords.</p>
+            <div class="col-md-6">
+                <div class="pc-panel pc-panel-usual h-100">
+                    <h3 class="h5 fw-bold mb-3">The usual way</h3>
+                    <ol class="pc-panel-steps mb-0">
+                        <li>Doctor visit <span class="text-muted">(fee)</span></li>
+                        <li>Lab tests</li>
+                        <li>Doctor visit again <span class="text-muted">(fee again if late)</span></li>
+                        <li>Treatment</li>
+                    </ol>
                 </div>
             </div>
-            <div class="col-md-6 col-xl-3">
-                <div class="ph-feature-card">
-                    <div class="ph-feature-icon">
-                        <span class="material-symbols-outlined" aria-hidden="true">analytics</span>
-                    </div>
-                    <h3>Severity estimation</h3>
-                    <p>Follow-up flows help estimate urgency and narrow the list of plausible test pathways.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-xl-3">
-                <div class="ph-feature-card">
-                    <div class="ph-feature-icon">
-                        <span class="material-symbols-outlined" aria-hidden="true">science</span>
-                    </div>
-                    <h3>Test recommendations</h3>
-                    <p>Receive ranked suggestions for common labs and panels aligned with reported patterns.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-xl-3">
-                <div class="ph-feature-card">
-                    <div class="ph-feature-icon">
-                        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-                    </div>
-                    <h3>Explainable output</h3>
-                    <p>Short rationales show which inputs influenced each recommendation — no black-box scores.</p>
+            <div class="col-md-6">
+                <div class="pc-panel pc-panel-prechek h-100">
+                    <h3 class="h5 fw-bold mb-3">With Pre-Check</h3>
+                    <ol class="pc-panel-steps mb-0">
+                        <li>Pre-Check</li>
+                        <li>Lab tests</li>
+                        <li>One doctor visit with reports</li>
+                        <li>Faster treatment</li>
+                    </ol>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<section class="ph-section bg-white" id="how-it-works">
+<section class="ph-section ph-section-alt pc-reveal" id="how-it-works">
     <div class="container">
         <h2 class="ph-section-title">How it works</h2>
-        <p class="ph-section-sub">Three simple steps from symptom entry to actionable test guidance.</p>
-        <div class="ph-how pt-2">
-            <div class="ph-how-item">
-                <div class="ph-how-rail">
-                    <span class="ph-how-dot">1</span>
-                    <div class="ph-how-line"></div>
-                </div>
-                <div class="ph-how-body pb-1">
-                    <h3>Describe your symptoms</h3>
-                    <p>Sign in, pick what you are experiencing, and add duration, intensity, and related factors.</p>
+        <p class="ph-section-sub">Three steps from symptoms to a clear test list.</p>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="ph-feature-card h-100 text-center">
+                    <div class="ph-feature-icon mx-auto"><span class="material-symbols-outlined">accessibility_new</span></div>
+                    <h3>1. Select symptoms</h3>
+                    <p>Tap the body map or search what you feel — add more than one area if needed.</p>
                 </div>
             </div>
-            <div class="ph-how-item">
-                <div class="ph-how-rail">
-                    <span class="ph-how-dot">2</span>
-                    <div class="ph-how-line"></div>
-                </div>
-                <div class="ph-how-body pb-1">
-                    <h3>Answer smart follow-ups</h3>
-                    <p>The system asks targeted questions to sharpen severity and narrow broad categories.</p>
+            <div class="col-md-4">
+                <div class="ph-feature-card h-100 text-center">
+                    <div class="ph-feature-icon mx-auto"><span class="material-symbols-outlined">quiz</span></div>
+                    <h3>2. Answer follow-ups</h3>
+                    <p>A few short questions refine urgency and context before tests are suggested.</p>
                 </div>
             </div>
-            <div class="ph-how-item">
-                <div class="ph-how-rail">
-                    <span class="ph-how-dot">3</span>
-                    <div class="ph-how-line"></div>
-                </div>
-                <div class="ph-how-body">
-                    <h3>Review suggested tests</h3>
-                    <p>See recommended general tests with plain-language reasons. Share results with your clinician.</p>
+            <div class="col-md-4">
+                <div class="ph-feature-card h-100 text-center">
+                    <div class="ph-feature-icon mx-auto"><span class="material-symbols-outlined">lab_profile</span></div>
+                    <h3>3. Get tests with reasons</h3>
+                    <p>Download a PDF, find nearby labs, and take clear reasons to your doctor.</p>
                 </div>
             </div>
         </div>
-        <p class="text-center mt-4 mb-0">
-            <a asp-controller="Home" asp-action="HowItWorks" class="fw-semibold text-decoration-none" style="color: var(--ph-primary);">Read the full walkthrough</a>
+    </div>
+</section>
+
+<section class="ph-section pc-reveal" id="why-trust">
+    <div class="container">
+        <h2 class="ph-section-title">Why trust it</h2>
+        <p class="ph-section-sub">Built for clarity, safety, and clinic workflow.</p>
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-3">
+                <div class="ph-feature-card h-100">
+                    <div class="ph-feature-icon"><span class="material-symbols-outlined">lightbulb</span></div>
+                    <h3>Explainable</h3>
+                    <p>A reason for every suggested test — no unexplained scores.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="ph-feature-card h-100">
+                    <div class="ph-feature-icon"><span class="material-symbols-outlined">stethoscope</span></div>
+                    <h3>Doctor review</h3>
+                    <p>A doctor can confirm, reject, or add tests after reviewing your assessment.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="ph-feature-card h-100">
+                    <div class="ph-feature-icon"><span class="material-symbols-outlined">emergency_home</span></div>
+                    <h3>Safety checks</h3>
+                    <p>Urgent symptom combinations trigger an emergency warning before you continue.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="ph-feature-card h-100">
+                    <div class="ph-feature-icon"><span class="material-symbols-outlined">map</span></div>
+                    <h3>Nearby labs &amp; PDF</h3>
+                    <p>Find labs near you and download a print-ready report for your visit.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pc-disclaimer-strip pc-reveal" role="note">
+    <div class="container">
+        <p class="mb-0">
+            Pre-Check does not diagnose diseases or replace a doctor. In an emergency, call 1122 or visit the nearest hospital.
         </p>
     </div>
 </section>
 
-<section class="ph-section ph-section-alt">
-    <div class="container" style="max-width: 900px;">
-        <div class="ph-disclaimer">
-            <div class="ph-disclaimer-icon">
-                <span class="material-symbols-outlined" aria-hidden="true">medical_information</span>
-            </div>
-            <h2>Medical disclaimer</h2>
-            <p>
-                PredictHealth provides educational information and general test guidance only. It does not diagnose diseases or replace a licensed healthcare professional.
-                Always consult a qualified clinician for interpretation of symptoms, tests, and treatment decisions.
-            </p>
-        </div>
+<section class="pc-cta-band pc-reveal">
+    <div class="container text-center">
+        <h2 class="h3 fw-bold text-white mb-2">Ready to check your symptoms?</h2>
+        <p class="text-white-50 mb-4">Essential test guidance before your doctor visit.</p>
+        @if (isLoggedIn)
+        {
+            <a asp-controller="Symptom" asp-action="Index" class="btn btn-light fw-semibold px-4" style="min-height:44px;">Start symptom check</a>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Register" class="btn btn-light fw-semibold px-4" style="min-height:44px;">Start symptom check</a>
+        }
     </div>
 </section>
+
+@section Scripts {
+<script>
+(() => {
+  const nodes = document.querySelectorAll('.pc-reveal');
+  if (!nodes.length) return;
+  if (!('IntersectionObserver' in window)) {
+    nodes.forEach(n => n.classList.add('is-visible'));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('is-visible');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+  nodes.forEach(n => io.observe(n));
+})();
+</script>
+}

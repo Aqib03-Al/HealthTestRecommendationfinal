@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using HealthTestRecommendation.Core.Entities;
 using Microsoft.AspNetCore.Http;
 
 namespace HealthTestRecommendation.Web.Models.Account

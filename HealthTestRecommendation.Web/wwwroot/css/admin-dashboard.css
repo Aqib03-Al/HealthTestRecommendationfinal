@@ -1,4 +1,4 @@
-/* PredictHealth Admin Console */
+/* Pre-Check Admin Console */
 :root {
     --adm-bg: #f8fafc;
     --adm-sidebar: #ffffff;
@@ -30,10 +30,20 @@
 
 .adm-shell {
     display: flex;
+    align-items: flex-start;
     min-height: 100vh;
 }
 
-/* Sidebar */
+/* Desktop: white rail continues under sticky sidebar on long pages */
+@media (min-width: 992px) {
+    .adm-body {
+        background:
+            linear-gradient(var(--adm-sidebar), var(--adm-sidebar)) left top / 260px 100% no-repeat fixed,
+            var(--adm-bg);
+    }
+}
+
+/* Sidebar — one viewport tall, sticky (do NOT stretch with page content) */
 .adm-sidebar {
     width: 260px;
     flex-shrink: 0;
@@ -45,6 +55,10 @@
     top: 0;
     align-self: flex-start;
     height: 100vh;
+    max-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    z-index: 2;
 }
 
 .adm-sidebar-brand {
@@ -130,10 +144,17 @@
     font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24;
 }
 
-.adm-sidebar-user {
+.adm-sidebar-footer {
     margin-top: auto;
-    padding: 1rem 1.1rem;
     border-top: 1px solid var(--adm-border);
+    padding: 0.85rem 0.75rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.adm-sidebar-user {
+    padding: 0 0.35rem;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -539,6 +560,14 @@
 
 .adm-link-all:hover {
     text-decoration: underline;
+}
+
+.adm-sticky-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #fff;
+    box-shadow: inset 0 -1px 0 var(--adm-border);
 }
 
 .adm-table {

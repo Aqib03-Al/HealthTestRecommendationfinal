@@ -1,12 +1,62 @@
-<div class="adm-toolbar mb-4">
-    <h1 class="adm-toolbar-title mb-0">Settings</h1>
+@model HealthTestRecommendation.Web.Models.Admin.SystemSettingsViewModel
+
+<div class="adm-toolbar mb-3">
+    <div>
+        <h1 class="adm-toolbar-title mb-1">System Health</h1>
+        <p class="text-muted small mb-0">Live status of the services Pre-Check depends on.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-primary" style="min-height:44px;">Check again</a>
 </div>
-<div class="adm-inner-card adm-empty-panel text-start">
-    <p class="fw-bold text-dark mb-2">Coming soon</p>
-    <p class="text-muted small mb-3">Admin console preferences (notifications, retention, API keys) are not wired yet.</p>
-    <ul class="text-muted small mb-0">
-        <li>Notification channels</li>
-        <li>Data retention policy</li>
-        <li>API keys &amp; webhooks</li>
-    </ul>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="adm-card p-3 h-100">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <h2 class="h6 fw-bold mb-0">ML Service</h2>
+                @if (Model.MlOnline)
+                {
+                    <span class="badge bg-success-subtle text-success">Online</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger-subtle text-danger">Offline</span>
+                }
+            </div>
+            @if (!Model.MlOnline)
+            {
+                <p class="small text-danger mb-0">Assessments cannot be submitted until the ML service is back online.</p>
+            }
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="adm-card p-3 h-100">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h2 class="h6 fw-bold mb-0">Database</h2>
+                @if (Model.DatabaseConnected)
+                {
+                    <span class="badge bg-success-subtle text-success">Connected</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger-subtle text-danger">Disconnected</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="adm-card p-3">
+            <h2 class="h6 fw-bold mb-2">Model</h2>
+            <p class="@(Model.MlOnline && !string.IsNullOrWhiteSpace(Model.ModelVersion) ? "mb-1" : "mb-0")">@Model.ModelLabel</p>
+            @if (Model.MlOnline && !string.IsNullOrWhiteSpace(Model.ModelVersion))
+            {
+                <p class="small text-muted mb-0">Version: @Model.ModelVersion</p>
+            }
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="adm-card p-3">
+            <h2 class="h6 fw-bold mb-1">Last checked</h2>
+            <p class="small text-muted mb-0">@Model.CheckedAtLocal.ToString("g")</p>
+        </div>
+    </div>
 </div>

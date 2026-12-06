@@ -49,8 +49,6 @@ public sealed class AssessmentCatalog
         ("Sore throat", "throat_irritation")
     };
 
-    public static string RegionForFeature(string feature) => BodyMapCatalog.PrimaryRegion(feature);
-
     private readonly Dictionary<string, List<FollowUpQuestion>> _byTrigger;
 
     public IReadOnlySet<string> SymptomFeatures { get; }

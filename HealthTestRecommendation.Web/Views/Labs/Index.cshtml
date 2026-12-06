@@ -7,25 +7,33 @@
     <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-3 align-self-start">Back to dashboard</a>
 </div>
 
+@{
+    var demoCities = Model.DemoCities
+        .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+        .Select(g => g.First())
+        .ToList();
+}
 <div class="labs-toolbar card border-0 shadow-sm mb-3">
-    <div class="card-body py-3 d-flex flex-wrap align-items-center gap-2 justify-content-between">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <button type="button" id="btn-use-location" class="btn btn-primary btn-sm rounded-3">
+    <div class="card-body py-3 labs-toolbar-body">
+        <div class="labs-toolbar-controls">
+            <button type="button" id="btn-use-location" class="btn btn-primary rounded-3 labs-loc-btn">
                 <span class="material-symbols-outlined align-middle" style="font-size:18px;">my_location</span>
                 Use my location
             </button>
-            <span class="text-muted small fw-semibold align-self-center ms-1 d-none d-sm-inline">Demo</span>
-            @foreach (var city in Model.DemoCities)
-            {
-                <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 labs-demo-city"
-                        title="Load labs near @city.Name (preset)"
-                        data-lat="@city.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                        data-lng="@city.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)">
-                    @city.Name
-                </button>
-            }
+            <div class="labs-demo-row" role="group" aria-label="Demo cities">
+                <span class="text-muted small fw-semibold labs-demo-label">Demo</span>
+                @foreach (var city in demoCities)
+                {
+                    <button type="button" class="btn btn-outline-secondary rounded-3 labs-demo-city"
+                            title="Load labs near @city.Name (preset)"
+                            data-lat="@city.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-lng="@city.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        @city.Name
+                    </button>
+                }
+            </div>
         </div>
-        <div class="d-flex flex-column align-items-end text-end gap-1">
+        <div class="labs-toolbar-status">
             <div id="labs-status" class="small text-muted" role="status">Choose location to load nearby facilities.</div>
             <div id="labs-center-readout" class="small text-muted font-monospace" aria-live="polite"></div>
         </div>
@@ -173,6 +181,7 @@
                     setCenterReadout(useLat, useLng);
                     renderLabs(useLat, useLng, data);
                     setStatus(data.sourceNote || 'Done.');
+                    requestAnimationFrame(function () { map.invalidateSize(); });
                 } catch {
                     setStatus('Network error. Check internet and try again.');
                 }
@@ -201,8 +210,16 @@
                 });
             });
 
-            map.whenReady(() => map.invalidateSize());
-            window.addEventListener('resize', () => map.invalidateSize());
+            function refreshMapSize() {
+                map.invalidateSize({ animate: false });
+            }
+            map.whenReady(refreshMapSize);
+            window.addEventListener('resize', refreshMapSize);
+            window.addEventListener('orientationchange', function () {
+                setTimeout(refreshMapSize, 250);
+            });
+            setTimeout(refreshMapSize, 100);
+            setTimeout(refreshMapSize, 400);
         })();
     </script>
 }

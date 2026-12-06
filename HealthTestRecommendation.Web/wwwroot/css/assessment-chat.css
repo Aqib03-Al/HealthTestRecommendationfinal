@@ -315,7 +315,11 @@
 .ac-back-btn {
     background: none;
     border: 0;
-    padding: 0;
+    padding: 0.35rem 0.5rem;
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
     cursor: pointer;
 }
 
@@ -786,10 +790,26 @@
 
     .ac-figure-col {
         position: static;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .ac-figure-card {
+        width: 100%;
+        max-width: 100%;
     }
 
     .ac-figure-stage {
-        max-width: 220px;
+        max-width: min(100%, 340px);
+        width: 100%;
+        margin-inline: auto;
+    }
+
+    .ac-figure-stage svg {
+        width: 100%;
+        height: auto;
+        max-width: 100%;
+        display: block;
     }
 
     .ac-leader {
@@ -899,6 +919,14 @@
     margin-top: 0.5rem;
 }
 
+.ac-safety-actions .btn,
+.ac-review-card .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .ac-review-label {
     font-size: 0.75rem;
     font-weight: 800;
@@ -924,7 +952,42 @@
     }
 
     .ac-composer-actions .btn,
-    .ac-quick-btn {
+    .ac-quick-btn,
+    .ac-btn-send,
+    .ac-show-more,
+    .ac-view-pill,
+    .ac-extra-chip,
+    .ac-chip-label,
+    .ac-common-chip,
+    .ac-ada-choice,
+    .ac-ada-continue,
+    .ac-ada-check,
+    .ac-safety-actions .btn {
+        min-height: 44px;
+    }
+
+    .ac-composer-actions .btn,
+    .ac-quick-btn,
+    .ac-btn-send,
+    .ac-ada-continue {
         width: 100%;
+    }
+
+    .ac-chip-grid {
+        gap: 0.45rem;
+    }
+
+    .ac-text-input,
+    .ac-composer .form-control {
+        min-height: 44px;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .ac-chat-wrap,
+    .ac-ada-wrap {
+        max-width: 100%;
+        padding-left: 0;
+        padding-right: 0;
     }
 }

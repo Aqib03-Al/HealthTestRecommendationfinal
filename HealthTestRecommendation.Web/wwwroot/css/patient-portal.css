@@ -1,4 +1,4 @@
-/* PredictHealth Patient Portal */
+/* Pre-Check Patient Portal */
 :root {
     --pp-primary: #1e56c4;
     --pp-primary-soft: #eff6ff;
@@ -23,7 +23,16 @@
 
 .pp-shell {
     display: flex;
+    align-items: flex-start;
     min-height: 100vh;
+}
+
+@media (min-width: 992px) {
+    .pp-body {
+        background:
+            linear-gradient(#fff, #fff) left top / 268px 100% no-repeat fixed,
+            var(--pp-bg, #f8fafc);
+    }
 }
 
 .pp-sidebar {
@@ -37,6 +46,19 @@
     top: 0;
     align-self: flex-start;
     height: 100vh;
+    max-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    z-index: 2;
+}
+
+.pp-sidebar-footer {
+    margin-top: auto;
+    border-top: 1px solid var(--pp-border);
+    padding: 0.85rem 0.75rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
 }
 
 .pp-sidebar-brand {
@@ -113,7 +135,7 @@
 }
 
 .pp-help-card {
-    margin: 1rem 0.85rem 1.25rem;
+    margin: 0;
     padding: 1rem;
     border-radius: var(--pp-radius);
     background: var(--pp-primary-soft);
@@ -428,9 +450,93 @@ a:hover .pp-side-panel--labs {
 }
 
 .labs-map {
-    min-height: 420px;
+    min-height: 300px;
     height: 55vh;
+    width: 100%;
     background: #e2e8f0;
+}
+
+.labs-toolbar-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.labs-toolbar-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+.labs-demo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 auto;
+}
+
+.labs-demo-label {
+    margin-right: 0.15rem;
+}
+
+.labs-toolbar-status {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+@media (max-width: 575.98px) {
+    .labs-loc-btn,
+    .labs-demo-city {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .labs-demo-row {
+        width: 100%;
+    }
+
+    .labs-demo-label {
+        width: 100%;
+    }
+
+    .labs-toolbar-status {
+        text-align: left !important;
+        align-items: flex-start !important;
+    }
+
+    .pp-topbar .btn,
+    .pp-side-panel .btn,
+    .pp-rec-card + .btn,
+    a.btn.btn-outline-success,
+    a.btn.btn-success,
+    a.btn.btn-primary,
+    a.btn.btn-outline-primary,
+    button.btn-success,
+    button.btn-primary {
+        min-height: 44px;
+    }
+
+    .mt-2.d-flex.flex-wrap.gap-2 > .btn,
+    .mt-2.d-flex.flex-wrap.gap-2 > form .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+@media (min-width: 576px) {
+    .labs-toolbar-body {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .labs-toolbar-status {
+        text-align: right;
+        align-items: flex-end;
+    }
 }
 
 .labs-list-item {
