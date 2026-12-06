@@ -456,6 +456,40 @@ a:hover .pp-side-panel--labs {
     background: #e2e8f0;
 }
 
+.labs-attribution {
+    line-height: 1.35;
+}
+
+.labs-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    padding: 1.5rem;
+}
+
+.labs-loading.d-none {
+    display: none !important;
+}
+
+.labs-try-again {
+    min-height: 44px;
+    margin-top: 0.35rem;
+    align-self: flex-start;
+}
+
+.labs-directions {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.labs-loc-btn,
+.labs-demo-city {
+    min-height: 44px;
+}
+
 .labs-toolbar-body {
     display: flex;
     flex-direction: column;

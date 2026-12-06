@@ -112,5 +112,15 @@ public class UserLogsController : Controller
     }
 
     private static string FormatUtc(DateTime utc)
-        => utc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+    {
+        var asUtc = utc.Kind switch
+        {
+            DateTimeKind.Utc => utc,
+            DateTimeKind.Local => utc.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(utc, DateTimeKind.Utc)
+        };
+        // Pakistan Standard Time = UTC+5 (no DST)
+        var pkt = asUtc.AddHours(5);
+        return pkt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " PKT";
+    }
 }
