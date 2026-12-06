@@ -73,63 +73,36 @@
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-lg-8">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h2 class="h5 fw-bold mb-0">Recent recommendations</h2>
-            <a asp-controller="Dashboard" asp-action="History" class="small fw-semibold text-decoration-none" style="color:var(--pp-primary);">View all history</a>
-        </div>
-        <div class="pp-dash-recs">
-        @if (Model.RecentRecommendations.Count > 0)
+<div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">Recent recommendations</h2>
+        <a asp-controller="Dashboard" asp-action="History" class="small fw-semibold text-decoration-none" style="color:var(--pp-primary);">View all history</a>
+    </div>
+    <div class="pp-dash-recs">
+    @if (Model.RecentRecommendations.Count > 0)
+    {
+        @foreach (var r in Model.RecentRecommendations)
         {
-            @foreach (var r in Model.RecentRecommendations)
-            {
-                <div class="pp-rec-card">
-                    <div class="pp-rec-head">
-                        <h3 class="pp-rec-title">@r.TestName</h3>
+            <div class="pp-rec-card">
+                <div class="pp-rec-head">
+                    <h3 class="pp-rec-title">@r.TestName</h3>
+                    <div class="d-flex align-items-center gap-3">
+                        <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@r.SessionId" class="fw-semibold small text-decoration-none" style="color:var(--pp-primary);">View</a>
                         <span class="pp-urgency @r.UrgencyBadgeClass">@r.UrgencyLabel</span>
                     </div>
-                    <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@r.SessionId" class="btn btn-sm btn-outline-primary mb-3">
-                        <span class="material-symbols-outlined align-middle" style="font-size:18px;">info</span>
-                        View explanation
-                    </a>
-                    <div class="pp-why-box">
-                        <div class="fw-bold text-uppercase small text-primary mb-1">Why this test?</div>
-                        @r.Explanation
-                    </div>
                 </div>
-            }
-        }
-        else
-        {
-            <div class="pp-rec-card text-muted">
-                No recommendations yet. Complete a <a asp-controller="Symptom" asp-action="Index">symptom analysis</a> to see suggested tests here.
+                <div class="pp-why-box">
+                    <div class="fw-bold text-uppercase small text-primary mb-1">Why this test?</div>
+                    @r.Explanation
+                </div>
             </div>
         }
+    }
+    else
+    {
+        <div class="pp-rec-card text-muted">
+            No recommendations yet. Complete a <a asp-controller="Symptom" asp-action="Index">symptom analysis</a> to see suggested tests here.
         </div>
-    </div>
-    <div class="col-lg-4">
-        @if (Model.LatestSubmittedSessionId.HasValue)
-        {
-            <div class="pp-side-panel mb-3">
-                <h3>Doctor consultation</h3>
-                <p class="small text-muted mb-3">Contact our doctor, track review status, and see your approved test plan.</p>
-                <a asp-controller="Consult" asp-action="Index" class="btn btn-success btn-sm w-100 fw-semibold">
-                    <span class="material-symbols-outlined align-middle" style="font-size:18px;">medical_services</span>
-                    Contact doctor
-                </a>
-            </div>
-        }
-
-        <a asp-controller="Labs" asp-action="Index" class="text-decoration-none text-reset d-block">
-            <div class="pp-side-panel pp-side-panel--labs h-100">
-                <h3>Nearby test centers</h3>
-                <p class="small text-muted mb-3">Open an interactive map to see hospitals and clinics near you (OpenStreetMap by default; optional Geoapify key for richer data).</p>
-                <div class="d-flex align-items-center justify-content-between gap-2">
-                    <span class="btn btn-primary btn-sm rounded-3 fw-semibold">Find nearby labs</span>
-                    <span class="material-symbols-outlined text-primary" aria-hidden="true">map</span>
-                </div>
-            </div>
-        </a>
+    }
     </div>
 </div>
