@@ -16,7 +16,33 @@
     }
     else
     {
-        <div class="table-responsive">
+        <div class="ph-stack-cards d-sm-none">
+            @foreach (var r in Model)
+            {
+                <article class="ph-stack-card">
+                    <div class="ph-stack-row">
+                        <span class="ph-stack-label">Date</span>
+                        <span class="ph-stack-value ph-stack-date">@r.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
+                    </div>
+                    <div class="ph-stack-row">
+                        <span class="ph-stack-label">Severity</span>
+                        <span class="ph-stack-value"><span class="badge bg-primary-subtle text-primary">@r.Severity</span></span>
+                    </div>
+                    <div class="ph-stack-row">
+                        <span class="ph-stack-label">Tests suggested</span>
+                        <span class="ph-stack-value">@r.RecommendationCount</span>
+                    </div>
+                    <div class="ph-stack-actions">
+                        <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@r.SessionId" class="btn btn-primary w-100">View</a>
+                        <a asp-controller="Results" asp-action="DownloadReport" asp-route-sessionId="@r.SessionId" class="btn btn-outline-success w-100">
+                            <span class="material-symbols-outlined align-middle" style="font-size:18px;">download</span> PDF
+                        </a>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <div class="table-responsive d-none d-sm-block">
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
@@ -30,7 +56,7 @@
                 @foreach (var r in Model)
                 {
                     <tr>
-                        <td>@r.SubmittedAtUtc.ToLocalTime().ToString("g")</td>
+                        <td class="text-nowrap">@r.SubmittedAtUtc.ToLocalTime().ToString("g")</td>
                         <td><span class="badge bg-primary-subtle text-primary">@r.Severity</span></td>
                         <td>@r.RecommendationCount</td>
                         <td class="text-end text-nowrap">

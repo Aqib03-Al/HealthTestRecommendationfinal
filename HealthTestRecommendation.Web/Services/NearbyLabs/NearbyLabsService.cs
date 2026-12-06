@@ -1,61 +1,151 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
 namespace HealthTestRecommendation.Web.Services.NearbyLabs;
 
 public class NearbyLabsService : INearbyLabsService
 {
+    private static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(60);
+    private const int ExpandedRadiusMeters = 15_000;
+    private const int GeoLimit = 30;
+
+    private static readonly string[] OverpassEndpoints =
+    [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter"
+    ];
+
     private readonly IHttpClientFactory _httpFactory;
     private readonly IOptions<NearbyLabsOptions> _options;
+    private readonly IMemoryCache _cache;
     private readonly ILogger<NearbyLabsService> _logger;
 
-    public NearbyLabsService(IHttpClientFactory httpFactory, IOptions<NearbyLabsOptions> options, ILogger<NearbyLabsService> logger)
+    public NearbyLabsService(
+        IHttpClientFactory httpFactory,
+        IOptions<NearbyLabsOptions> options,
+        IMemoryCache cache,
+        ILogger<NearbyLabsService> logger)
     {
         _httpFactory = httpFactory;
         _options = options;
+        _cache = cache;
         _logger = logger;
     }
 
-    public async Task<IReadOnlyList<NearbyLabResultDto>> GetNearbyAsync(double latitude, double longitude, int radiusMeters, CancellationToken cancellationToken = default)
+    public async Task<NearbyLabsQueryResult> GetNearbyAsync(
+        double latitude,
+        double longitude,
+        int radiusMeters,
+        CancellationToken cancellationToken = default)
     {
         var opt = _options.Value;
         var radius = Math.Clamp(radiusMeters, 500, 50_000);
         var max = Math.Clamp(opt.MaxResults, 1, 40);
-        var key = (opt.GeoapifyApiKey ?? "").Trim();
+        var cacheKey =
+            $"nearby-labs:{latitude.ToString("F3", CultureInfo.InvariantCulture)}:" +
+            $"{longitude.ToString("F3", CultureInfo.InvariantCulture)}:{radius}";
 
-        if (!string.IsNullOrEmpty(key))
+        if (_cache.TryGetValue(cacheKey, out NearbyLabsQueryResult? cached) && cached != null)
+            return cached;
+
+        var apiKey = ExtractApiKey(opt.GeoapifyApiKey);
+        Exception? lastError = null;
+        var anyProviderReached = false;
+
+        if (!string.IsNullOrEmpty(apiKey))
         {
             try
             {
-                var geo = await FetchGeoapifyAsync(latitude, longitude, radius, max, key, cancellationToken).ConfigureAwait(false);
-                if (geo.Count > 0)
-                    return FinalizeList(geo, latitude, longitude, max, radius);
+                var geo = await FetchGeoapifyWithRadiusRetryAsync(latitude, longitude, radius, apiKey, cancellationToken)
+                    .ConfigureAwait(false);
+                anyProviderReached = true;
+                var finalized = FinalizeList(geo, latitude, longitude, max, Math.Max(radius, ExpandedRadiusMeters));
+                var result = finalized.Count > 0
+                    ? NearbyLabsQueryResult.Ok(finalized, "geoapify")
+                    : NearbyLabsQueryResult.Empty("geoapify");
+                // Empty from Geoapify: still try Overpass for denser OSM coverage.
+                if (result.Status == "ok")
+                {
+                    _cache.Set(cacheKey, result, CacheDuration);
+                    return result;
+                }
             }
-            catch (Exception ex)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                _logger.LogWarning(ex, "Geoapify nearby labs request failed; using OpenStreetMap Overpass fallback.");
+                throw;
+            }
+            catch (Exception ex) when (IsProviderFailure(ex))
+            {
+                lastError = ex;
+                _logger.LogWarning(ex, "Geoapify nearby labs failed; trying Overpass.");
             }
         }
 
-        try
+        foreach (var endpoint in OverpassEndpoints)
         {
-            var over = await FetchOverpassAsync(latitude, longitude, radius, max, cancellationToken).ConfigureAwait(false);
-            return FinalizeList(over, latitude, longitude, max, radius);
+            try
+            {
+                var over = await FetchOverpassAsync(latitude, longitude, radius, max, endpoint, cancellationToken)
+                    .ConfigureAwait(false);
+                anyProviderReached = true;
+                var finalized = FinalizeList(over, latitude, longitude, max, radius);
+                var result = finalized.Count > 0
+                    ? NearbyLabsQueryResult.Ok(finalized, "overpass")
+                    : NearbyLabsQueryResult.Empty("overpass");
+                _cache.Set(cacheKey, result, CacheDuration);
+                return result;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex) when (IsProviderFailure(ex))
+            {
+                lastError = ex;
+                _logger.LogWarning(ex, "Overpass endpoint {Endpoint} failed; trying next provider.", endpoint);
+            }
         }
-        catch (Exception ex)
+
+        if (!anyProviderReached)
         {
-            _logger.LogError(ex, "OpenStreetMap Overpass nearby labs request failed.");
-            return Array.Empty<NearbyLabResultDto>();
+            _logger.LogError(lastError, "All nearby-labs providers failed.");
+            return NearbyLabsQueryResult.Error();
         }
+
+        // Providers responded but nothing found.
+        var empty = NearbyLabsQueryResult.Empty(string.IsNullOrEmpty(apiKey) ? "overpass" : "geoapify");
+        _cache.Set(cacheKey, empty, CacheDuration);
+        return empty;
     }
 
-    private static IReadOnlyList<NearbyLabResultDto> FinalizeList(List<NearbyLabResultDto> raw, double originLat, double originLng, int max, int radiusMeters)
+    private async Task<List<NearbyLabResultDto>> FetchGeoapifyWithRadiusRetryAsync(
+        double lat, double lng, int radiusMeters, string apiKey, CancellationToken ct)
+    {
+        var first = await FetchGeoapifyAsync(lat, lng, radiusMeters, GeoLimit, apiKey, ct).ConfigureAwait(false);
+        if (first.Count > 0)
+            return first;
+
+        if (radiusMeters < ExpandedRadiusMeters)
+        {
+            _logger.LogInformation(
+                "Geoapify returned 0 at {Radius}m; retrying at {Expanded}m.",
+                radiusMeters, ExpandedRadiusMeters);
+            return await FetchGeoapifyAsync(lat, lng, ExpandedRadiusMeters, GeoLimit, apiKey, ct).ConfigureAwait(false);
+        }
+
+        return first;
+    }
+
+    private static IReadOnlyList<NearbyLabResultDto> FinalizeList(
+        List<NearbyLabResultDto> raw, double originLat, double originLng, int max, int radiusMeters)
     {
         var radiusKm = radiusMeters / 1000.0;
-        // Drop outliers (bad OSM centroids / wrong tags) that would stretch the map far from the search center.
         var maxAllowKm = Math.Max(radiusKm * 1.25, radiusKm + 3);
 
         foreach (var r in raw)
@@ -78,68 +168,97 @@ public class NearbyLabsService : INearbyLabsService
         return list;
     }
 
-    private async Task<List<NearbyLabResultDto>> FetchGeoapifyAsync(double lat, double lng, int radiusMeters, int limit, string apiKey, CancellationToken ct)
+    private async Task<List<NearbyLabResultDto>> FetchGeoapifyAsync(
+        double lat, double lng, int radiusMeters, int limit, string apiKey, CancellationToken ct)
     {
         var client = _httpFactory.CreateClient("geoapify");
-        var categories = "healthcare.hospital,healthcare.clinic_or_praxis";
         var la = lat.ToString(CultureInfo.InvariantCulture);
         var lo = lng.ToString(CultureInfo.InvariantCulture);
-        var url =
-            "https://api.geoapify.com/v2/places?categories=" + Uri.EscapeDataString(categories) +
-            "&filter=circle:" + lo + "," + la + "," + radiusMeters.ToString(CultureInfo.InvariantCulture) +
-            "&limit=" + limit.ToString(CultureInfo.InvariantCulture) +
-            "&apiKey=" + Uri.EscapeDataString(apiKey);
 
-        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+        // Prefer hospital + clinic + laboratory; fall back if a category is rejected by the API.
+        string[] categorySets =
+        [
+            "healthcare.hospital,healthcare.clinic_or_praxis,healthcare.laboratory_testing",
+            "healthcare.hospital,healthcare.clinic_or_praxis",
+            "healthcare"
+        ];
 
-        var list = new List<NearbyLabResultDto>();
-        if (!doc.RootElement.TryGetProperty("features", out var features) || features.ValueKind != JsonValueKind.Array)
-            return list;
-
-        var i = 0;
-        foreach (var feature in features.EnumerateArray())
+        HttpResponseMessage? response = null;
+        foreach (var categories in categorySets)
         {
-            if (!feature.TryGetProperty("geometry", out var geom) || geom.ValueKind != JsonValueKind.Object) continue;
-            if (!geom.TryGetProperty("coordinates", out var coords) || coords.ValueKind != JsonValueKind.Array) continue;
-            double flat = 0, flon = 0;
-            var coordIdx = 0;
-            foreach (var c in coords.EnumerateArray())
+            response?.Dispose();
+            var url =
+                "https://api.geoapify.com/v2/places?categories=" + Uri.EscapeDataString(categories) +
+                "&filter=circle:" + lo + "," + la + "," + radiusMeters.ToString(CultureInfo.InvariantCulture) +
+                "&bias=proximity:" + lo + "," + la +
+                "&limit=" + limit.ToString(CultureInfo.InvariantCulture) +
+                "&apiKey=" + Uri.EscapeDataString(apiKey);
+
+            response = await SendWithTimeoutAsync(client, new HttpRequestMessage(HttpMethod.Get, url), ct)
+                .ConfigureAwait(false);
+            if (response.IsSuccessStatusCode)
+                break;
+            if ((int)response.StatusCode is 429 or >= 500)
             {
-                if (coordIdx == 0) flon = c.GetDouble();
-                else if (coordIdx == 1) flat = c.GetDouble();
-                coordIdx++;
+                EnsureProviderSuccess(response);
+                break;
             }
-
-            if (coordIdx < 2) continue;
-
-            if (!feature.TryGetProperty("properties", out var props) || props.ValueKind != JsonValueKind.Object) continue;
-
-            var name = TryGetString(props, "name");
-            if (string.IsNullOrWhiteSpace(name))
-                name = TryGetString(props, "formatted") ?? "Healthcare facility";
-
-            var address = TryGetString(props, "formatted");
-            var id = TryGetString(props, "place_id") ?? $"geoapify-{i++}";
-
-            list.Add(new NearbyLabResultDto
-            {
-                Id = id,
-                Name = name.Trim(),
-                Address = address,
-                Latitude = flat,
-                Longitude = flon,
-                DistanceKm = 0,
-                Source = "geoapify"
-            });
         }
 
-        return list;
+        using (response)
+        {
+            EnsureProviderSuccess(response!);
+
+
+            await using var stream = await response!.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+
+            var list = new List<NearbyLabResultDto>();
+            if (!doc.RootElement.TryGetProperty("features", out var features) || features.ValueKind != JsonValueKind.Array)
+                return list;
+
+            var i = 0;
+            foreach (var feature in features.EnumerateArray())
+            {
+                if (!feature.TryGetProperty("geometry", out var geom) || geom.ValueKind != JsonValueKind.Object) continue;
+                if (!geom.TryGetProperty("coordinates", out var coords) || coords.ValueKind != JsonValueKind.Array) continue;
+                double flat = 0, flon = 0;
+                var coordIdx = 0;
+                foreach (var c in coords.EnumerateArray())
+                {
+                    if (coordIdx == 0) flon = c.GetDouble();
+                    else if (coordIdx == 1) flat = c.GetDouble();
+                    coordIdx++;
+                }
+
+                if (coordIdx < 2) continue;
+                if (!feature.TryGetProperty("properties", out var props) || props.ValueKind != JsonValueKind.Object) continue;
+
+                var name = TryGetString(props, "name");
+                if (string.IsNullOrWhiteSpace(name))
+                    name = TryGetString(props, "formatted") ?? "Healthcare facility";
+
+                var address = TryGetString(props, "formatted");
+                var id = TryGetString(props, "place_id") ?? $"geoapify-{i++}";
+
+                list.Add(new NearbyLabResultDto
+                {
+                    Id = id,
+                    Name = name.Trim(),
+                    Address = address,
+                    Latitude = flat,
+                    Longitude = flon,
+                    DistanceKm = 0,
+                    Source = "geoapify"
+                });
+            }
+
+            return list;
+        }
     }
 
-    private async Task<List<NearbyLabResultDto>> FetchOverpassAsync(double lat, double lng, int radiusMeters, int max, CancellationToken ct)
+    private async Task<List<NearbyLabResultDto>> FetchOverpassAsync(
+        double lat, double lng, int radiusMeters, int max, string endpoint, CancellationToken ct)
     {
         var client = _httpFactory.CreateClient("overpass");
         var r = radiusMeters.ToString(CultureInfo.InvariantCulture);
@@ -147,7 +266,7 @@ public class NearbyLabsService : INearbyLabsService
         var lo = lng.ToString(CultureInfo.InvariantCulture);
         var cap = Math.Max(1, Math.Min(max, 40));
         var query = new StringBuilder()
-            .AppendLine("[out:json][timeout:25];")
+            .AppendLine("[out:json][timeout:8];")
             .AppendLine("(")
             .AppendLine($"  node[\"healthcare\"=\"laboratory\"](around:{r},{la},{lo});")
             .AppendLine($"  node[\"healthcare\"=\"clinic\"](around:{r},{la},{lo});")
@@ -162,11 +281,14 @@ public class NearbyLabsService : INearbyLabsService
             .AppendLine($"out center {cap};")
             .ToString();
 
-        using var content = new StringContent($"data={Uri.EscapeDataString(query)}", Encoding.UTF8, "application/x-www-form-urlencoded");
+        using var content = new StringContent(
+            $"data={Uri.EscapeDataString(query)}", Encoding.UTF8, "application/x-www-form-urlencoded");
         content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded") { CharSet = "utf-8" };
 
-        using var response = await client.PostAsync("https://overpass-api.de/api/interpreter", content, ct).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = content };
+        using var response = await SendWithTimeoutAsync(client, request, ct).ConfigureAwait(false);
+        EnsureProviderSuccess(response);
+
         await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
 
@@ -205,12 +327,9 @@ public class NearbyLabsService : INearbyLabsService
                 ? (TryGetString(tags, "name:en") ?? TryGetString(tags, "name") ?? TryGetString(tags, "operator"))
                 : null;
             if (string.IsNullOrWhiteSpace(name))
-                name = "Medical facility (OpenStreetMap)";
+                name = "Medical facility";
 
-            var addr = tags.ValueKind == JsonValueKind.Object
-                ? FormatOsmAddress(tags)
-                : null;
-
+            var addr = tags.ValueKind == JsonValueKind.Object ? FormatOsmAddress(tags) : null;
             var id = el.TryGetProperty("id", out var idEl) && idEl.TryGetInt64(out var osmId)
                 ? $"{type}-{osmId}"
                 : $"osm-{Guid.NewGuid():N}";
@@ -228,6 +347,74 @@ public class NearbyLabsService : INearbyLabsService
         }
 
         return list;
+    }
+
+    private static async Task<HttpResponseMessage> SendWithTimeoutAsync(
+        HttpClient client, HttpRequestMessage request, CancellationToken ct)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        linked.CancelAfter(ProviderTimeout);
+        return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linked.Token)
+            .ConfigureAwait(false);
+    }
+
+    private static void EnsureProviderSuccess(HttpResponseMessage response)
+    {
+        var code = (int)response.StatusCode;
+        if (response.IsSuccessStatusCode)
+            return;
+
+        // Never ignore rate limits / server errors — treat as provider failure.
+        if (response.StatusCode == HttpStatusCode.TooManyRequests || code >= 500)
+            throw new HttpRequestException($"Provider HTTP {(int)response.StatusCode} ({response.ReasonPhrase}).");
+
+        if (code >= 400)
+            throw new HttpRequestException($"Provider HTTP {(int)response.StatusCode} ({response.ReasonPhrase}).");
+    }
+
+    private static bool IsProviderFailure(Exception ex) =>
+        ex is HttpRequestException or TaskCanceledException or OperationCanceledException or IOException or JsonException;
+
+    /// <summary>
+    /// Accepts a bare key or a pasted Geoapify URL that contains apiKey=.
+    /// </summary>
+    internal static string ExtractApiKey(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return "";
+
+        var value = raw.Trim();
+        if (!value.Contains("apiKey=", StringComparison.OrdinalIgnoreCase))
+            return value;
+
+        try
+        {
+            // Full URL pasted by mistake — extract query param.
+            if (Uri.TryCreate(value, UriKind.Absolute, out var uri))
+            {
+                var query = uri.Query.TrimStart('?');
+                foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var kv = part.Split('=', 2);
+                    if (kv.Length == 2 && kv[0].Equals("apiKey", StringComparison.OrdinalIgnoreCase))
+                        return Uri.UnescapeDataString(kv[1]).Trim();
+                }
+            }
+        }
+        catch
+        {
+            // fall through
+        }
+
+        var idx = value.IndexOf("apiKey=", StringComparison.OrdinalIgnoreCase);
+        if (idx >= 0)
+        {
+            var rest = value[(idx + "apiKey=".Length)..];
+            var amp = rest.IndexOf('&');
+            return (amp >= 0 ? rest[..amp] : rest).Trim();
+        }
+
+        return value;
     }
 
     private static string? TryGetString(JsonElement obj, string name)

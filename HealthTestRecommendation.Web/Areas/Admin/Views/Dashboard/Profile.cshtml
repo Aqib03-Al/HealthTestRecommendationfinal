@@ -22,12 +22,8 @@
         <dd class="col-sm-9 fw-semibold">@Model.Name</dd>
         <dt class="col-sm-3 text-muted small">Email</dt>
         <dd class="col-sm-9">@Model.Email</dd>
-        <dt class="col-sm-3 text-muted small">Age</dt>
-        <dd class="col-sm-9">@(Model.Age?.ToString() ?? "—")</dd>
-        <dt class="col-sm-3 text-muted small">Gender</dt>
-        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Gender) ? "—" : Model.Gender)</dd>
-        <dt class="col-sm-3 text-muted small">Pre-existing</dt>
-        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.PreExistingConditions) ? "—" : Model.PreExistingConditions)</dd>
+        <dt class="col-sm-3 text-muted small">Role</dt>
+        <dd class="col-sm-9">Admin</dd>
     </dl>
 
     <a asp-area="Admin" asp-controller="Dashboard" asp-action="EditProfile" class="btn btn-primary">Edit profile</a>

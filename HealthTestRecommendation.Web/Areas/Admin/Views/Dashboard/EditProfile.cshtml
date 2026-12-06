@@ -35,30 +35,6 @@
             <small class="text-muted">Email cannot be changed from this page.</small>
         </div>
 
-        <div class="row g-3">
-            <div class="col-md-4">
-                <label asp-for="Age" class="form-label"></label>
-                <input asp-for="Age" class="form-control" />
-                <span asp-validation-for="Age" class="text-danger small"></span>
-            </div>
-            <div class="col-md-8">
-                <label asp-for="Gender" class="form-label"></label>
-                <select asp-for="Gender" class="form-select">
-                    <option value="">-- Select --</option>
-                    <option>Male</option>
-                    <option>Female</option>
-                    <option>Other</option>
-                </select>
-                <span asp-validation-for="Gender" class="text-danger small"></span>
-            </div>
-        </div>
-
-        <div class="mt-3">
-            <label asp-for="PreExistingConditions" class="form-label"></label>
-            <input asp-for="PreExistingConditions" class="form-control" placeholder="Optional" />
-            <span asp-validation-for="PreExistingConditions" class="text-danger small"></span>
-        </div>
-
         <hr class="my-4" />
         <h5 class="mb-3">Change password (optional)</h5>
 

@@ -4,7 +4,6 @@ scikit-learn
 shap
 joblib
 matplotlib
-seaborn
 fastapi
 uvicorn
 pytest

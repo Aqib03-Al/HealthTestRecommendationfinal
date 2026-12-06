@@ -43,12 +43,14 @@ builder.Services.AddScoped<PatientReportPdfGenerator>();
 builder.Services.Configure<NearbyLabsOptions>(builder.Configuration.GetSection("NearbyLabs"));
 builder.Services.Configure<DoctorModuleOptions>(builder.Configuration.GetSection(DoctorModuleOptions.SectionName));
 builder.Services.AddScoped<DoctorConsultService>();
+builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient("overpass", c =>
 {
-    c.Timeout = TimeSpan.FromSeconds(35);
+    // Per-request ~8s CTS in NearbyLabsService; keep client ceiling slightly higher.
+    c.Timeout = TimeSpan.FromSeconds(10);
     c.DefaultRequestHeaders.UserAgent.ParseAdd("PredictHealth-FYP/1.0 (ASP.NET Core; educational project)");
 });
-builder.Services.AddHttpClient("geoapify", c => { c.Timeout = TimeSpan.FromSeconds(25); });
+builder.Services.AddHttpClient("geoapify", c => { c.Timeout = TimeSpan.FromSeconds(10); });
 builder.Services.AddScoped<INearbyLabsService, NearbyLabsService>();
 
 builder.Services.AddDistributedMemoryCache();

@@ -22,11 +22,16 @@ public class DoctorReviewViewModel
 {
     public int PatientId { get; set; }
     public string PatientName { get; set; } = "";
+    public int? PatientAge { get; set; }
+    public string? PatientGender { get; set; }
     public int SessionId { get; set; }
     public UserSession Session { get; set; } = null!;
     public string RecommendationEngine { get; set; } = "ML model";
+    public string? SeverityAdviceText { get; set; }
+    public IReadOnlyList<string> RedFlagMessages { get; set; } = Array.Empty<string>();
     public IReadOnlyList<MedicalTest> AvailableTests { get; set; } = Array.Empty<MedicalTest>();
     public DoctorSessionReview? ExistingReview { get; set; }
+    public bool IsEditMode { get; set; }
 }
 
 public class DoctorSaveReviewModel

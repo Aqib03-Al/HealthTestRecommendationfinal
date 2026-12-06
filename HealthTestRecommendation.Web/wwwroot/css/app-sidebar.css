@@ -6,6 +6,12 @@
 }
 
 @media (max-width: 991.98px) {
+    /* Cancel desktop fixed rail paint when drawer is off-canvas */
+    .adm-body,
+    .pp-body {
+        background: #f8fafc !important;
+    }
+
     .app-mobile-bar {
         display: flex;
         align-items: center;
@@ -149,6 +155,102 @@
 
     .labs-map {
         min-height: 300px;
-        height: 50vh;
+        height: 55vh;
+    }
+
+    /* 44px tap targets for portal chrome */
+    .pp-nav-link,
+    .adm-nav-link,
+    .app-mobile-toggle,
+    .app-sidebar-close,
+    .pp-sidebar .btn,
+    .adm-sidebar .btn {
+        min-height: 44px;
+    }
+
+    .pp-nav-link,
+    .adm-nav-link {
+        display: flex;
+        align-items: center;
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+    }
+}
+
+/* Mobile stacked table cards (< 576px) — desktop tables unchanged at sm+ */
+.ph-stack-cards {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.ph-stack-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.ph-stack-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+}
+
+.ph-stack-row + .ph-stack-row {
+    border-top: 1px solid #f1f5f9;
+}
+
+.ph-stack-label {
+    flex: 0 0 38%;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #64748b;
+}
+
+.ph-stack-value {
+    flex: 1;
+    text-align: right;
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+}
+
+.ph-stack-date {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+.ph-stack-actions {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.ph-stack-actions .btn {
+    min-height: 44px;
+}
+
+@media (min-width: 576px) {
+    .ph-stack-cards.d-sm-none {
+        display: none !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .adm-logs-filters .form-control,
+    .adm-logs-filters .form-select,
+    .adm-logs-filters .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .adm-card {
+        max-width: 100%;
     }
 }

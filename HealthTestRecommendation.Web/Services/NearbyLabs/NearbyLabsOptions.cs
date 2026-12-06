@@ -20,12 +20,16 @@ public class NearbyLabsOptions
     public List<DemoCityOption> DemoCities { get; set; } =
     [
         new() { Name = "Vehari", Latitude = 30.1692, Longitude = 72.3187 },
-        new() { Name = "Multan", Latitude = 30.1978, Longitude = 71.4711 }
+        new() { Name = "Multan", Latitude = 30.1978, Longitude = 71.4711 },
+        new() { Name = "Lahore", Latitude = 31.5204, Longitude = 74.3587 },
+        new() { Name = "Islamabad", Latitude = 33.6844, Longitude = 73.0479 }
     ];
 
     public static readonly IReadOnlyList<DemoCityOption> FallbackDemoCities =
     [
         new() { Name = "Vehari", Latitude = 30.1692, Longitude = 72.3187 },
-        new() { Name = "Multan", Latitude = 30.1978, Longitude = 71.4711 }
+        new() { Name = "Multan", Latitude = 30.1978, Longitude = 71.4711 },
+        new() { Name = "Lahore", Latitude = 31.5204, Longitude = 74.3587 },
+        new() { Name = "Islamabad", Latitude = 33.6844, Longitude = 73.0479 }
     ];
 }

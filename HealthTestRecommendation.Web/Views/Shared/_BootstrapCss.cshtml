@@ -1,0 +1,31 @@
+<link id="ph-bootstrap-css"
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      onerror="this.onerror=null;this.href='@Url.Content("~/lib/bootstrap/dist/css/bootstrap.css")';" />
+<script>
+(function () {
+    var link = document.getElementById('ph-bootstrap-css');
+    if (!link) return;
+    var localHref = '@Url.Content("~/lib/bootstrap/dist/css/bootstrap.css")';
+    function useLocal() {
+        if (link.getAttribute('href') !== localHref) {
+            link.href = localHref;
+        }
+    }
+    link.addEventListener('error', useLocal);
+    // Probe after styles settle in case CDN returned a bad/blocked response without firing error.
+    function probe() {
+        var el = document.createElement('div');
+        el.className = 'visually-hidden';
+        document.documentElement.appendChild(el);
+        var ok = window.getComputedStyle(el).position === 'absolute';
+        document.documentElement.removeChild(el);
+        if (!ok) useLocal();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', probe);
+    } else {
+        probe();
+    }
+})();
+</script>

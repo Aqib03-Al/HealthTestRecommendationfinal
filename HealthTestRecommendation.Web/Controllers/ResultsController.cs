@@ -68,7 +68,7 @@ public class ResultsController : Controller
 
         var bytes = _pdf.Generate(s);
         var safeDate = (s.SubmittedAt ?? s.StartedAt).ToLocalTime().ToString("yyyy-MM-dd");
-        var fileName = $"PredictHealth-report-{sessionId}-{safeDate}.pdf";
+        var fileName = $"PreCheck-report-{sessionId}-{safeDate}.pdf";
         await _activityLog.LogUserAsync(s.UserId, "DownloadedReport", sessionId, fileName, ct);
         return File(bytes, "application/pdf", fileName);
     }
