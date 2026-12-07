@@ -231,6 +231,52 @@
     font-weight: 700;
 }
 
+.pp-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pp-stat-icon .material-symbols-outlined {
+    font-size: 22px;
+}
+
+.pp-stat-blue .pp-stat-icon {
+    background: var(--pc-soft-blue, #DBEAFE);
+    color: var(--pc-blue, #2563EB);
+}
+.pp-stat-blue .pp-card-value {
+    color: var(--pc-blue, #2563EB);
+}
+
+.pp-stat-teal .pp-stat-icon {
+    background: var(--pc-soft-teal, #CCFBF1);
+    color: var(--pc-teal, #0D9488);
+}
+.pp-stat-teal .pp-card-value {
+    color: var(--pc-teal, #0D9488);
+}
+
+.pp-stat-purple .pp-stat-icon {
+    background: var(--pc-soft-purple, #EDE9FE);
+    color: var(--pc-purple, #7C3AED);
+}
+.pp-stat-purple .pp-card-value {
+    color: var(--pc-purple, #7C3AED);
+}
+
+.pp-stat-amber .pp-stat-icon {
+    background: var(--pc-soft-amber, #FEF3C7);
+    color: var(--pc-amber, #B45309);
+}
+.pp-stat-amber .pp-card-value {
+    color: var(--pc-amber, #B45309);
+}
+
 .pp-cta-new {
     display: flex;
     flex-direction: column;

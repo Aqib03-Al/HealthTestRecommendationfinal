@@ -327,23 +327,52 @@
 }
 
 .adm-stat-icon-blue {
-    background: #dbeafe;
-    color: var(--adm-primary);
+    background: var(--pc-soft-blue, #DBEAFE);
+    color: var(--pc-blue, #2563EB);
 }
 
 .adm-stat-icon-purple {
-    background: #ede9fe;
-    color: #7c3aed;
+    background: var(--pc-soft-purple, #EDE9FE);
+    color: var(--pc-purple, #7C3AED);
 }
 
 .adm-stat-icon-green {
-    background: #d1fae5;
-    color: #059669;
+    background: var(--pc-soft-green, #D1FAE5);
+    color: var(--pc-green, #059669);
+}
+
+.adm-stat-icon-red {
+    background: var(--pc-soft-red, #FEE2E2);
+    color: var(--pc-red, #B91C1C);
 }
 
 .adm-stat-icon-orange {
-    background: #ffedd5;
-    color: #ea580c;
+    background: var(--pc-soft-amber, #FEF3C7);
+    color: var(--pc-amber, #B45309);
+}
+
+.adm-stat-value-blue {
+    color: var(--pc-blue, #2563EB);
+}
+
+.adm-stat-value-purple {
+    color: var(--pc-purple, #7C3AED);
+}
+
+.adm-stat-status-online {
+    color: var(--pc-green, #059669);
+}
+
+.adm-stat-status-offline {
+    color: var(--pc-red, #B91C1C);
+}
+
+.adm-dot-offline {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--pc-red, #B91C1C);
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.2);
 }
 
 .adm-stat-label {
@@ -523,8 +552,19 @@
 .adm-bar-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #3b82f6 0%, #1d4ed8 100%);
+    background: var(--pc-blue, #2563EB);
     transition: width 0.6s ease;
+}
+
+.adm-bar-fill-blue { background: var(--pc-blue, #2563EB); }
+.adm-bar-fill-teal { background: var(--pc-teal, #0D9488); }
+.adm-bar-fill-purple { background: var(--pc-purple, #7C3AED); }
+.adm-bar-fill-amber { background: var(--pc-amber, #B45309); }
+
+@media (prefers-reduced-motion: reduce) {
+    .adm-bar-fill {
+        transition: none !important;
+    }
 }
 
 /* Activity table */

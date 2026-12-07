@@ -1,4 +1,5 @@
 @model List<PatientHistoryRowVm>
+@using HealthTestRecommendation.Web.Services
 @{
     ViewData["Title"] = "Test History";
 }
@@ -26,7 +27,7 @@
                     </div>
                     <div class="ph-stack-row">
                         <span class="ph-stack-label">Severity</span>
-                        <span class="ph-stack-value"><span class="badge bg-primary-subtle text-primary">@r.Severity</span></span>
+                        <span class="ph-stack-value"><span class="@SeverityAdvice.BadgeClass(r.Severity)">@r.Severity</span></span>
                     </div>
                     <div class="ph-stack-row">
                         <span class="ph-stack-label">Tests suggested</span>
@@ -57,7 +58,7 @@
                 {
                     <tr>
                         <td class="text-nowrap">@r.SubmittedAtUtc.ToLocalTime().ToString("g")</td>
-                        <td><span class="badge bg-primary-subtle text-primary">@r.Severity</span></td>
+                        <td><span class="@SeverityAdvice.BadgeClass(r.Severity)">@r.Severity</span></td>
                         <td>@r.RecommendationCount</td>
                         <td class="text-end text-nowrap">
                             <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@r.SessionId" class="fw-semibold small me-2">View</a>

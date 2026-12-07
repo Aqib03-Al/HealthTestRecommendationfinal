@@ -16,7 +16,7 @@ else if (Model.Sessions.Count == 1)
     <div class="adm-card p-4">
         <p class="text-muted small mb-3">Only one session on record — no trend comparison yet.</p>
         <div><strong>Date:</strong> @s.SubmittedAtUtc.ToLocalTime().ToString("g")</div>
-        <div><strong>Severity:</strong> @s.Severity</div>
+        <div><strong>Severity:</strong> <span class="@SeverityAdvice.BadgeClass(s.Severity)">@s.Severity</span></div>
         <div><strong>AI tests:</strong> @s.RecommendationCount</div>
         <div><strong>Doctor review:</strong> @(s.HasDoctorReview ? "Yes" : "No")</div>
     </div>
@@ -38,7 +38,7 @@ else
                 {
                     <tr>
                         <td>@s.SubmittedAtUtc.ToLocalTime().ToString("g")</td>
-                        <td>@s.Severity</td>
+                        <td><span class="@SeverityAdvice.BadgeClass(s.Severity)">@s.Severity</span></td>
                         <td>@s.RecommendationCount</td>
                         <td>@(s.HasDoctorReview ? "Yes" : "—")</td>
                     </tr>
@@ -47,4 +47,3 @@ else
         </table>
     </div>
 }
-

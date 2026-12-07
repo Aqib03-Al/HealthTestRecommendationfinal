@@ -3,7 +3,11 @@
 @{
     var chartLabels = JsonSerializer.Serialize(Model.WeekDayLabels);
     var chartData = JsonSerializer.Serialize(Model.WeeklyScreenings);
+    var statusOnline = !string.Equals(Model.SystemStatusText, "Offline", StringComparison.OrdinalIgnoreCase);
+    ViewData["BannerTitle"] = "Welcome back, Admin";
+    ViewData["BannerSubtitle"] = "Here's how Pre-Check is being used.";
 }
+<partial name="_WelcomeBanner" />
 <div class="adm-toolbar">
     <h1 class="adm-toolbar-title">Dashboard Overview</h1>
 </div>
@@ -13,7 +17,7 @@
         <div class="adm-stat-card">
             <div class="adm-stat-label">Total Patients</div>
             <div class="adm-stat-top">
-                <div class="adm-stat-value">@Model.TotalPatientsFormatted</div>
+                <div class="adm-stat-value adm-stat-value-blue">@Model.TotalPatientsFormatted</div>
                 <div class="adm-stat-icon adm-stat-icon-blue">
                     <span class="material-symbols-outlined">group</span>
                 </div>
@@ -23,26 +27,25 @@
     </div>
     <div class="col-sm-6 col-xl-4">
         <div class="adm-stat-card">
-            <div class="adm-stat-label">Total Tests Conducted</div>
+            <div class="adm-stat-label">Total Tests Recommended</div>
             <div class="adm-stat-top">
-                <div class="adm-stat-value">@Model.TotalTestsFormatted</div>
+                <div class="adm-stat-value adm-stat-value-purple">@Model.TotalTestsFormatted</div>
                 <div class="adm-stat-icon adm-stat-icon-purple">
                     <span class="material-symbols-outlined">prescriptions</span>
                 </div>
             </div>
             <div class="adm-stat-trend adm-stat-trend-muted">@Model.TestsTrendLabel</div>
-            <div class="adm-muted-foot mt-1">Each row = one recommended test saved after analysis.</div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-4">
         <div class="adm-stat-card">
             <div class="adm-stat-label">System Status</div>
             <div class="adm-stat-top align-items-center">
-                <div class="adm-stat-status-row">
-                    <span class="adm-dot-online" aria-hidden="true"></span>
+                <div class="adm-stat-status-row @(statusOnline ? "adm-stat-status-online" : "adm-stat-status-offline")">
+                    <span class="@(statusOnline ? "adm-dot-online" : "adm-dot-offline")" aria-hidden="true"></span>
                     @Model.SystemStatusText
                 </div>
-                <div class="adm-stat-icon adm-stat-icon-green">
+                <div class="adm-stat-icon @(statusOnline ? "adm-stat-icon-green" : "adm-stat-icon-red")">
                     <span class="material-symbols-outlined">verified_user</span>
                 </div>
             </div>
@@ -56,7 +59,7 @@
             <div class="adm-card-head">
                 <div>
                     <h2 class="adm-card-title">Weekly Analysis Trends</h2>
-                    <p class="adm-card-sub mb-0">Recommended tests generated per day (current week, UTC).</p>
+                    <p class="adm-card-sub mb-0">Recommended tests generated per day (current week).</p>
                 </div>
             </div>
             <div class="adm-chart-wrap">
@@ -69,31 +72,36 @@
             <div class="adm-card-head">
                 <div>
                     <h2 class="adm-card-title">Top Recommended Tests</h2>
-                    <p class="adm-card-sub">Share of recommendation rows by medical test (live).</p>
+                    <p class="adm-card-sub">Share of recommendation rows by medical test.</p>
                 </div>
-                @if (Model.HasTopTests)
-                {
-                    <div><span class="adm-legend-dot"></span><span class="adm-legend-text">COUNT</span></div>
-                }
             </div>
             @if (Model.HasTopTests)
             {
+                var i = 0;
                 @foreach (var t in Model.TopRecommendedTests)
                 {
+                    var tone = (i % 4) switch
+                    {
+                        0 => "adm-bar-fill-blue",
+                        1 => "adm-bar-fill-teal",
+                        2 => "adm-bar-fill-purple",
+                        _ => "adm-bar-fill-amber"
+                    };
                     <div class="adm-bar-row">
                         <div class="adm-bar-label">
                             <span>@t.Name</span>
-                            <span>@t.Count · @t.Percent%</span>
+                            <span>@t.Count</span>
                         </div>
                         <div class="adm-bar-track">
-                            <div class="adm-bar-fill" style="width: @(t.Percent)%"></div>
+                            <div class="adm-bar-fill @tone" style="width: @(t.Percent)%"></div>
                         </div>
                     </div>
+                    i++;
                 }
             }
             else
             {
-                <div class="adm-empty-panel">No recommendation data yet. Run a patient flow to see live distribution here.</div>
+                <div class="adm-empty-panel">No recommendation data yet. Run a patient flow to see distribution here.</div>
             }
         </div>
     </div>
@@ -150,8 +158,8 @@
             const values = @Html.Raw(chartData);
             const ctx = el.getContext('2d');
             const gradient = ctx.createLinearGradient(0, 0, 0, 240);
-            gradient.addColorStop(0, 'rgba(59, 130, 246, 0.35)');
-            gradient.addColorStop(1, 'rgba(59, 130, 246, 0.02)');
+            gradient.addColorStop(0, 'rgba(13, 148, 136, 0.28)');
+            gradient.addColorStop(1, 'rgba(13, 148, 136, 0.02)');
             new Chart(ctx, {
                 type: 'line',
                 data: {
@@ -162,11 +170,11 @@
                         fill: true,
                         tension: 0.42,
                         borderWidth: 2,
-                        borderColor: '#3b82f6',
+                        borderColor: '#0D9488',
                         backgroundColor: gradient,
                         pointRadius: 0,
                         pointHoverRadius: 4,
-                        pointHoverBackgroundColor: '#1d4ed8'
+                        pointHoverBackgroundColor: '#0D9488'
                     }]
                 },
                 options: {
