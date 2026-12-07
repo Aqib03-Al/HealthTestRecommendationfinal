@@ -56,7 +56,7 @@
     <div class="pp-side-panel mb-3">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <span class="fw-bold">AI severity:</span>
-            <span class="badge bg-warning-subtle text-dark">@result.SeverityLevel</span>
+            <span class="@SeverityAdvice.BadgeClass(result.SeverityLevel)">@result.SeverityLevel</span>
             <span class="fw-semibold">@SeverityAdvice.For(result.SeverityLevel)</span>
             @if (confidenceText != null)
             {
@@ -83,6 +83,10 @@
                     <div class="pp-rec-card mb-0">
                         <h3 class="pp-rec-title">
                             @r.MedicalTest.Name
+                            @if (!string.IsNullOrWhiteSpace(r.Priority))
+                            {
+                                <span class="@SeverityAdvice.PriorityBadgeClass(r.Priority) ms-1">@r.Priority</span>
+                            }
                             @if (r.Probability.HasValue)
                             {
                                 <span class="badge bg-light text-dark border ms-1">@((r.Probability.Value * 100).ToString("0.#"))%</span>

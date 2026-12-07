@@ -256,10 +256,7 @@ public class DashboardController : Controller
         var since = DateTime.UtcNow.AddDays(-30);
         var recent = await _db.RecommendedTests.CountAsync(
             r => r.SeverityResult != null && r.SeverityResult.CalculatedAt >= since, ct);
-        if (recent == 0)
-            return "No recommendations recorded in the last 30 days.";
-        var perDay = recent / 30.0;
-        return $"{recent} recommendation row(s) in 30d · ~{perDay:0.#} / day.";
+        return $"Recommended in the last 30 days: {recent}";
     }
 
     private async Task<List<AdminActivityRow>> TryBuildActivityFeedAsync(CancellationToken ct)

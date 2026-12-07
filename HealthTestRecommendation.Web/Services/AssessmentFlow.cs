@@ -200,4 +200,36 @@ public static class SeverityAdvice
         SeverityLevel.Severe => "Seek emergency care",
         _ => "See a doctor"
     };
+
+    public static string BadgeClass(SeverityLevel level) => level switch
+    {
+        SeverityLevel.Mild => "badge pc-sev pc-sev-mild",
+        SeverityLevel.Moderate => "badge pc-sev pc-sev-moderate",
+        SeverityLevel.Severe => "badge pc-sev pc-sev-severe",
+        _ => "badge text-bg-secondary"
+    };
+
+    public static string BadgeClass(string? level)
+    {
+        if (string.IsNullOrWhiteSpace(level)) return "badge text-bg-secondary";
+        if (Enum.TryParse<SeverityLevel>(level.Trim(), ignoreCase: true, out var parsed))
+            return BadgeClass(parsed);
+        return level.Trim().ToLowerInvariant() switch
+        {
+            "mild" => "badge pc-sev pc-sev-mild",
+            "moderate" => "badge pc-sev pc-sev-moderate",
+            "severe" => "badge pc-sev pc-sev-severe",
+            _ => "badge text-bg-secondary"
+        };
+    }
+
+    public static string PriorityBadgeClass(string? priority)
+    {
+        if (string.IsNullOrWhiteSpace(priority)) return "badge pc-pri-consider";
+        var p = priority.Trim();
+        if (p.Equals("Recommended", StringComparison.OrdinalIgnoreCase)) return "badge pc-pri-recommended";
+        if (p.Equals("Likely needed", StringComparison.OrdinalIgnoreCase)) return "badge pc-pri-likely";
+        if (p.Equals("Consider", StringComparison.OrdinalIgnoreCase)) return "badge pc-pri-consider";
+        return "badge pc-pri-consider";
+    }
 }

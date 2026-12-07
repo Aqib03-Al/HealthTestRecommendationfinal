@@ -1,11 +1,19 @@
 @model PatientDashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
+    var rawName = Model.UserName?.Trim();
+    var firstName = string.IsNullOrWhiteSpace(rawName)
+        ? null
+        : rawName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+    ViewData["BannerTitle"] = string.IsNullOrWhiteSpace(firstName)
+        ? "Welcome back"
+        : $"Welcome back, {firstName}";
+    ViewData["BannerSubtitle"] = "Check your symptoms and get the right tests before your doctor visit.";
 }
+<partial name="_WelcomeBanner" />
+
 <div class="pp-topbar">
-    <div class="pp-welcome">
-        <h1>Welcome back, @Model.UserName</h1>
-    </div>
+    <div class="pp-welcome flex-grow-1"></div>
     <div class="d-flex align-items-center gap-2">
         <img src="@Model.AvatarUrl" width="42" height="42" class="rounded-circle border" alt="" />
     </div>
@@ -13,56 +21,70 @@
 
 <div class="row g-3 mb-3">
     <div class="col-md-6 col-xl-3">
-        <div class="pp-card">
-            <div class="pp-card-label">Last assessment</div>
-            @if (Model.HasLastAssessment)
-            {
-                <div class="pp-card-value">@Model.LastAssessmentDisplay</div>
-                <div class="small text-muted mt-1">@Model.LastAssessmentRelative</div>
-            }
-            else
-            {
-                <div class="pp-card-value text-muted">No completed analysis yet</div>
-                <div class="small text-muted mt-1">Start a symptom run to see your first assessment.</div>
-            }
+        <div class="pp-card pp-stat pp-stat-blue">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="min-w-0">
+                    <div class="pp-card-label">Last assessment</div>
+                    @if (Model.HasLastAssessment)
+                    {
+                        <div class="pp-card-value">@Model.LastAssessmentDisplay</div>
+                        <div class="small text-muted mt-1">@Model.LastAssessmentRelative</div>
+                    }
+                    else
+                    {
+                        <div class="pp-card-value text-muted">No completed analysis yet</div>
+                        <div class="small text-muted mt-1">Start a symptom run to see your first assessment.</div>
+                    }
+                </div>
+                <div class="pp-stat-icon" aria-hidden="true"><span class="material-symbols-outlined">event</span></div>
+            </div>
         </div>
     </div>
     <div class="col-md-6 col-xl-3">
-        <div class="pp-card">
-            <div class="pp-card-label">Recommended tests</div>
-            <div class="pp-card-value">@Model.PendingRecommendationCount from latest analysis</div>
-            @if (Model.LatestSubmittedSessionId.HasValue && Model.PendingRecommendationCount > 0)
-            {
-                <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@Model.LatestSubmittedSessionId" class="small fw-bold d-inline-block mt-2">Take action</a>
-            }
-            else if (Model.LatestSubmittedSessionId.HasValue)
-            {
-                <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@Model.LatestSubmittedSessionId" class="small fw-bold d-inline-block mt-2">View last results</a>
-            }
-            else
-            {
-                <a asp-controller="Symptom" asp-action="Index" class="small fw-bold d-inline-block mt-2">Start analysis</a>
-            }
+        <div class="pp-card pp-stat pp-stat-teal">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="min-w-0">
+                    <div class="pp-card-label">Recommended tests</div>
+                    <div class="pp-card-value">@Model.PendingRecommendationCount from latest analysis</div>
+                    @if (Model.LatestSubmittedSessionId.HasValue && Model.PendingRecommendationCount > 0)
+                    {
+                        <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@Model.LatestSubmittedSessionId" class="small fw-bold d-inline-block mt-2">Take action</a>
+                    }
+                    else if (Model.LatestSubmittedSessionId.HasValue)
+                    {
+                        <a asp-controller="Results" asp-action="Index" asp-route-sessionId="@Model.LatestSubmittedSessionId" class="small fw-bold d-inline-block mt-2">View last results</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Symptom" asp-action="Index" class="small fw-bold d-inline-block mt-2">Start analysis</a>
+                    }
+                </div>
+                <div class="pp-stat-icon" aria-hidden="true"><span class="material-symbols-outlined">science</span></div>
+            </div>
         </div>
     </div>
     <div class="col-md-6 col-xl-3">
-        <div class="pp-card">
-            <div class="pp-card-label">Severity level</div>
-            @if (Model.CurrentSeverity.HasValue)
-            {
-                <div class="d-flex align-items-center gap-2">
-                    <span class="pp-card-value">@Model.SeverityLabelUpper</span>
-                    <span class="material-symbols-outlined text-warning" style="font-size:22px;">warning</span>
+        <div class="pp-card pp-stat pp-stat-purple">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="min-w-0">
+                    <div class="pp-card-label">Severity level</div>
+                    @if (Model.CurrentSeverity.HasValue)
+                    {
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="pp-card-value">@Model.SeverityLabelUpper</span>
+                        </div>
+                        <div class="pp-severity-track mt-2">
+                            <span class="pp-severity-marker" style="left: @(Model.SeverityScorePercent)%"></span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="pp-card-value text-muted">—</div>
+                        <p class="small text-muted mb-0 mt-1">Complete an analysis to see severity.</p>
+                    }
                 </div>
-                <div class="pp-severity-track mt-2">
-                    <span class="pp-severity-marker" style="left: @(Model.SeverityScorePercent)%"></span>
-                </div>
-            }
-            else
-            {
-                <div class="pp-card-value text-muted">—</div>
-                <p class="small text-muted mb-0 mt-1">Complete an analysis to see severity.</p>
-            }
+                <div class="pp-stat-icon" aria-hidden="true"><span class="material-symbols-outlined">monitor_heart</span></div>
+            </div>
         </div>
     </div>
     <div class="col-md-6 col-xl-3">

@@ -1,3 +1,119 @@
+/* Pre-Check shared colour tokens (Patient / Doctor / Admin portals) */
+:root {
+    --pc-navy: #102A43;
+    --pc-blue: #2563EB;
+    --pc-teal: #0D9488;
+    --pc-purple: #7C3AED;
+    --pc-amber: #B45309;
+    --pc-red: #B91C1C;
+    --pc-green: #059669;
+    --pc-soft-blue: #DBEAFE;
+    --pc-soft-teal: #CCFBF1;
+    --pc-soft-purple: #EDE9FE;
+    --pc-soft-amber: #FEF3C7;
+    --pc-soft-red: #FEE2E2;
+    --pc-soft-green: #D1FAE5;
+    --pc-banner-gradient: linear-gradient(120deg, #0D9488 0%, #2563EB 100%);
+    --pc-radius: 12px;
+}
+
+/* Welcome banner — shared */
+.pc-welcome-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    background: var(--pc-banner-gradient);
+    color: #fff;
+    border-radius: var(--pc-radius);
+    padding: 1.15rem 1.35rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 8px 24px rgba(16, 42, 67, 0.12);
+}
+
+.pc-welcome-banner-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.pc-welcome-banner-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    line-height: 1.25;
+}
+
+.pc-welcome-banner-sub {
+    margin: 0.35rem 0 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.92);
+    line-height: 1.4;
+    max-width: 36rem;
+}
+
+.pc-welcome-banner-mark {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.18);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pc-welcome-banner-mark svg {
+    width: 28px;
+    height: 28px;
+    display: block;
+}
+
+@media (min-width: 576px) {
+    .pc-welcome-banner-mark {
+        display: inline-flex;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pc-welcome-banner {
+        transition: none !important;
+    }
+}
+
+/* Severity badges */
+.pc-sev {
+    font-weight: 700;
+}
+.pc-sev-mild {
+    background: var(--pc-soft-green) !important;
+    color: var(--pc-green) !important;
+}
+.pc-sev-moderate {
+    background: var(--pc-soft-amber) !important;
+    color: var(--pc-amber) !important;
+}
+.pc-sev-severe {
+    background: var(--pc-soft-red) !important;
+    color: var(--pc-red) !important;
+}
+
+/* Priority chips */
+.pc-pri-recommended {
+    background: var(--pc-soft-blue) !important;
+    color: var(--pc-blue) !important;
+}
+.pc-pri-likely {
+    background: var(--pc-soft-teal) !important;
+    color: var(--pc-teal) !important;
+}
+.pc-pri-consider {
+    background: #F1F5F9 !important;
+    color: #475569 !important;
+}
+
 /* Responsive off-canvas sidebar shared by patient, admin and doctor portals */
 .app-mobile-bar,
 .app-sidebar-close,

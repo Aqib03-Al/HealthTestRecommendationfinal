@@ -1,7 +1,24 @@
 @model DoctorDashboardViewModel
 @{
     ViewData["Title"] = "Assigned patients";
+    var raw = Context.Session.GetString("UserName")?.Trim();
+    string bannerTitle;
+    if (string.IsNullOrWhiteSpace(raw) || raw.Equals("Doctor", StringComparison.OrdinalIgnoreCase))
+    {
+        bannerTitle = "Welcome back";
+    }
+    else if (raw.StartsWith("Dr", StringComparison.OrdinalIgnoreCase))
+    {
+        bannerTitle = $"Welcome back, {raw}";
+    }
+    else
+    {
+        bannerTitle = $"Welcome back, Dr. {raw}";
+    }
+    ViewData["BannerTitle"] = bannerTitle;
+    ViewData["BannerSubtitle"] = "Patients waiting for your review.";
 }
+<partial name="_WelcomeBanner" />
 <div class="adm-page-header mb-4">
     <h1 class="adm-page-title">Assigned patients</h1>
     <p class="adm-page-sub text-muted mb-0">Patients who requested a consultation with you.</p>
@@ -29,7 +46,16 @@ else
                 </div>
                 <div class="ph-stack-row">
                     <span class="ph-stack-label">Severity</span>
-                    <span class="ph-stack-value">@(p.LatestSeverity ?? "—")</span>
+                    <span class="ph-stack-value">
+                        @if (!string.IsNullOrWhiteSpace(p.LatestSeverity))
+                        {
+                            <span class="@SeverityAdvice.BadgeClass(p.LatestSeverity)">@p.LatestSeverity</span>
+                        }
+                        else
+                        {
+                            <text>—</text>
+                        }
+                    </span>
                 </div>
                 <div class="ph-stack-row">
                     <span class="ph-stack-label">Status</span>
@@ -72,7 +98,16 @@ else
                     <tr>
                         <td class="fw-semibold">@p.PatientName</td>
                         <td class="text-nowrap">@p.LastRecommendationDisplay</td>
-                        <td>@(p.LatestSeverity ?? "—")</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(p.LatestSeverity))
+                            {
+                                <span class="@SeverityAdvice.BadgeClass(p.LatestSeverity)">@p.LatestSeverity</span>
+                            }
+                            else
+                            {
+                                <text>—</text>
+                            }
+                        </td>
                         <td>
                             @if (p.IsPendingReview)
                             {
